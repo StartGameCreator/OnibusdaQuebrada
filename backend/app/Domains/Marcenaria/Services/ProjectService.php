@@ -224,7 +224,9 @@ class ProjectService
     {
         return DB::transaction(function () use ($p, $by, $source, $snapshot, $notes, $copyRequirements, $hash) {
             $prev = $p->current_version_id;
-            $n = (int) ProjectVersion::where('project_id', $p->id)->lockForUpdate()->max('number') + 1;
+            // PostgreSQL não aceita FOR UPDATE junto com agregação (max): trava a linha do projeto e só depois lê o maior número
+            $p->newQuery()->whereKey($p->getKey())->lockForUpdate()->first();
+            $n = (int) ProjectVersion::where('project_id', $p->id)->max('number') + 1;
             $v = ProjectVersion::create(['project_id' => $p->id, 'number' => $n, 'created_by_user_id' => $by->id, 'source' => $source, 'snapshot' => $snapshot,
                 'engine_version' => ParametricEngine::VERSION, 'geometry_hash' => $hash, 'notes' => $notes]);
             if ($copyRequirements && $prev) {

@@ -24,7 +24,7 @@ class LineController extends Controller
 
         $page = TransitLine::query()
             ->publiclyVisible()
-            ->with(['company:id,trade_name', 'municipality:id,name', 'variants:id,transit_line_id,direction,origin,destination'])
+            ->with(['company:id,trade_name', 'municipality:id,name', 'variants' => fn ($q) => $q->select('id', 'transit_line_id', 'direction', 'origin', 'destination')->orderBy('direction')->orderBy('id')])
             ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
                 ->whereLikeText('code', $q.'%')
                 ->orWhereLikeText('name', '%'.$q.'%')))
@@ -46,6 +46,8 @@ class LineController extends Controller
         $line->load([
             'company:id,trade_name',
             'municipality:id,name',
+            // sem ORDER BY o PostgreSQL devolve os sentidos em qualquer ordem (linha atualizada vai para o fim)
+            'variants' => fn ($q) => $q->orderBy('direction')->orderBy('id'),
             'variants.schedules' => fn ($q) => $q->orderBy('departure_time'),
             'variants.schedules.calendar:id,code,name',
             'variants.stops',

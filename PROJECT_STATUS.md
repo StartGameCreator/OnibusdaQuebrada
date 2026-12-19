@@ -73,7 +73,7 @@ O `tsc` 7 já presente no ambiente foi usado para checar o frontend: **nenhum er
 ## Próximos passos imediatos
 1. `composer install` e `npm install` (Packagist estava **bloqueado** pela rede deste ambiente; npm acessível).
 2. `php artisan test`, `npm run typecheck`, `npm test`, `npm run build` — corrigir o que aparecer.
-3. Validar migrations em PostgreSQL (padrão do projeto desde o ADR-061).
+3. ~~Validar migrations em PostgreSQL~~ — feito em 19/12/2026 no PostgreSQL 16: `migrate --seed`, `migrate:fresh --seed` e `migrate:rollback` sem erro. A suíte rodada contra o PostgreSQL mostrou 14 testes que só falhavam lá, corrigidos: `FOR UPDATE` junto com `max()` (versão do projeto e do orçamento agora travam a linha do projeto), colunas de situação curtas demais (migração 000071) e sentidos da linha sem `ORDER BY`. As 32 falhas que restam acontecem igual no SQLite e não têm relação com o banco.
 4. Configurar Google OAuth e Reverb; testar login e WebSocket de ponta a ponta.
 
 ## Adiantado da Fase 2 (pedido em 09/12/2026)

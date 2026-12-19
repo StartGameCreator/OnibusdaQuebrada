@@ -90,7 +90,9 @@ class CommerceService
 
         return DB::transaction(function () use ($p, $by, $d, $calc, $params, $bom) {
             $number = 'ORC-'.substr($p->code, 3);
-            $version = (int) Quote::where('project_id', $p->id)->lockForUpdate()->max('version') + 1;
+            // PostgreSQL não aceita FOR UPDATE junto com agregação (max): trava a linha do projeto e só depois lê a maior versão
+            $p->newQuery()->whereKey($p->getKey())->lockForUpdate()->first();
+            $version = (int) Quote::where('project_id', $p->id)->max('version') + 1;
             $t = $calc['totals'];
             // segundo nível (ADR-070): serviços da plataforma que a equipe decidiu cobrar do cliente entram aqui,
             // somados à comissão (vão para a plataforma no split); a marcenaria recebe o mesmo de antes

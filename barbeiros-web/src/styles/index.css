@@ -1,0 +1,57 @@
+@import "tailwindcss";
+@import "@fontsource/oswald/500.css";
+@import "@fontsource/oswald/600.css";
+@import "@fontsource/oswald/700.css";
+
+/*
+ * Barbeiros da Quebrada — visual "barber shop" moderno dentro da identidade Daquebrada:
+ * preto (navalha) + creme (toalha quente) + o amarelo do ecossistema como o latão da cadeira de barbeiro.
+ * Títulos em Oswald condensada, caixa alta; texto na fonte do sistema.
+ */
+@theme {
+  --color-brand: #FFD500;
+  --color-brand-strong: #E6C000;
+  --color-ink: #121212;
+  --color-coal: #1C1B19;
+  --color-smoke: #2A2825;
+  --color-cream: #F4EFE6;
+  --color-bone: #FBF8F2;
+  --color-line: #E4DCCD;
+  --color-pole: #B3261E;      /* vermelho do poste de barbeiro, só em detalhe */
+  --color-alert: #DC2626;
+  --font-sans: "Segoe UI Variable", "Segoe UI", Inter, system-ui, -apple-system, Roboto, sans-serif;
+  --font-display: "Oswald", "Arial Narrow", Impact, sans-serif;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-bone text-ink antialiased; font-family: var(--font-sans); }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@utility display { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.01em; }
+@utility kicker { @apply text-[11px] font-bold uppercase tracking-[0.22em]; }
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 px-5 text-sm font-bold uppercase tracking-wide transition-[transform,background-color,color,border-color] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  font-family: var(--font-display);
+}
+@utility btn-brass { @apply btn bg-brand text-ink hover:bg-brand-strong; }
+@utility btn-ink { @apply btn bg-ink text-cream hover:bg-coal; }
+@utility btn-line { @apply btn border border-current/25 hover:border-current/60; }
+@utility btn-sm { @apply min-h-9 px-3 text-xs; }
+@utility card { @apply border border-line bg-white; }
+@utility field { @apply w-full border border-line bg-white px-3 py-2.5 text-sm outline-none transition focus:border-ink; }
+@utility chip { @apply inline-flex min-h-9 shrink-0 items-center gap-1.5 border border-ink/15 bg-white px-3 text-xs font-semibold uppercase tracking-wide transition hover:border-ink/40; }
+@utility chip-on { @apply border-ink bg-ink text-cream; }
+
+/* Poste de barbeiro: listras diagonais (decoração) */
+.pole { background: repeating-linear-gradient(-45deg, var(--color-brand) 0 10px, var(--color-ink) 10px 20px); }
+.pole-thin { background: repeating-linear-gradient(-45deg, var(--color-brand) 0 6px, transparent 6px 12px); }
+.grain { background-image: radial-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px); background-size: 3px 3px; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.6s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes spin-pole { to { background-position: 0 40px; } }
+.pole-anim { background: repeating-linear-gradient(-45deg, var(--color-brand) 0 8px, var(--color-cream) 8px 16px, var(--color-pole) 16px 24px, var(--color-cream) 24px 32px); background-size: 100% 45px; animation: spin-pole 1.6s linear infinite; }

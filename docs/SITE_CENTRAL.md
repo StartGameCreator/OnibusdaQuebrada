@@ -1,0 +1,52 @@
+# Daquebrada — site central (daquebrada.app.br, ADR-087)
+
+O endereço principal do ecossistema mostra todos os serviços da Daquebrada num lugar só e cuida do **login central**.
+
+- **Código:** pasta `hub-web/` (React, Vite e Tailwind, como os outros sites). Porta de desenvolvimento: 5190.
+- **Identidade:** a mesma dos outros sites. Amarelo `#FFD500`, preto `#171717`, superfícies no estilo Fluent e a fonte do sistema. A marca é o quadrado amarelo com "DQ".
+
+## Páginas
+
+O visual é institucional: fundo creme, bastante espaço, letras grandes e o amarelo só como destaque. Cada página mostra pouca coisa e leva à próxima.
+
+| Endereço | O que mostra |
+|---|---|
+| `/` | Apresentação da empresa com a ilustração das 6 áreas em volta da marca, um resumo de **Quem somos** (link para Sobre), as **6 áreas** (cada uma leva à sua página) e o convite para a conta única. |
+| `/sobre` | Missão, como a Daquebrada chegou aqui (começou pelo ônibus e cresceu ouvindo a comunidade) e os valores: feito para a quebrada, informação de verdade, dados da pessoa protegidos, economia local primeiro. Os textos não trazem números nem datas, porque nada disso foi informado. |
+| `/servicos` | As 6 áreas em cartões, cada uma com um título, um texto e os serviços que tem, mais o Lojas da Quebrada (marketplace oficial). |
+| `/servicos/:area` | Os serviços da área: o que é cada um, o que dá para fazer e o botão **Acessar**, que vira **Entrar conectado** para quem fez login. Na área Informação aparecem também as últimas matérias e o que está tocando na rádio. No fim, links para as outras áreas. |
+| `/conta-unica` | Como funciona o login central, em 4 passos, e a parte de segurança. |
+| `/conta` | Minha conta: abrir cada serviço já conectado, ver os aparelhos e sites conectados e sair de tudo. |
+
+O cadastro de serviços fica em `hub-web/src/services/catalog.ts`, com os mesmos endereços do `ecosystem.ts` dos outros sites. Serviço novo no ecossistema: acrescente aqui e na lista fechada do backend (`GoogleAuthController::FRONTS`).
+
+## Login central — como funciona
+
+1. **Entrar no site central.** A pessoa entra com o Google no site central. O pedido vai para `GET /api/v1/auth/google/redirect?app=hub`, o Google devolve para `daquebrada.app.br/auth/retorno` e o código é trocado por um token deste site.
+2. **Abrir um serviço já conectado.** Ao tocar em **Entrar conectado**, o site central chama `POST /api/v1/auth/handoff {app}`. O backend:
+   - confere o `app` numa **lista fechada** de sites (não aceita URL vinda do navegador; ficam de fora `hub` e o app nativo);
+   - gera o mesmo **código de uso único e curta duração** do login Google (`exchange_code_ttl`);
+   - registra `identity.handoff` na auditoria;
+   - devolve o endereço `https://<site>/auth/retorno?code=…`.
+3. **O site de destino troca o código.** Todos os sites já têm a página `/auth/retorno`. Ela troca o código por um token do próprio site, sem nenhuma mudança neles.
+4. **Sair de tudo.** `POST /api/v1/auth/logout-all` apaga todos os tokens da pessoa, ou seja, todos os sites e aparelhos, e registra `identity.logout_all`. Cada aparelho também pode ser encerrado em **Minha conta**.
+
+Cada site continua com o próprio token, e o login direto em cada site continua funcionando como antes.
+
+**O que não foi feito:** os sites não leem o login do site central sozinhos, sem clique. O login é guardado separadamente em cada endereço, e fazer isso sem clique exigiria mudar todos os sites. O caminho é o site central: entrar uma vez e abrir os serviços por ele.
+
+## Implantação
+
+1. **DNS:** registro A de `daquebrada.app.br` e de `www.daquebrada.app.br` para a VPS. O certificado TLS precisa incluir os dois (veja `docs/CHECKLIST_VPS.md`).
+2. **Backend, no `.env`:** `HUB_FRONTEND_URL=https://daquebrada.app.br`. Isso também libera o CORS. Depois, rode `php artisan config:cache`.
+3. **Build do site:**
+   ```bash
+   cd hub-web
+   npm ci
+   VITE_API_URL=https://api.daquebrada.app.br/api/v1 npm run build
+   ```
+4. **Nginx:** os blocos já estão em `infrastructure/nginx/production.conf`. O `www` redireciona para a raiz, e há uma CSP restrita à API.
+5. **Testes:**
+   ```bash
+   php artisan test --filter=HubLogin
+   ```

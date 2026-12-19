@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /entrar
+Disallow: /auth/
+Disallow: /painel
+Disallow: /meus-pedidos
+Disallow: /mensagens

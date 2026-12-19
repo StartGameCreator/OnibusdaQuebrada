@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 96" role="img" aria-label="Ônibus da Quebrada — Conectando pessoas e destinos">
+  <g transform="translate(8 8) scale(1.25)">
+    <rect width="64" height="64" rx="16" fill="#FFD500"/>
+    <rect x="15" y="12" width="34" height="38" rx="8" fill="#171717"/>
+    <rect x="19" y="17" width="26" height="15" rx="3" fill="#FFD500"/>
+    <circle cx="22.5" cy="40" r="3" fill="#FFFFFF"/>
+    <circle cx="41.5" cy="40" r="3" fill="#FFFFFF"/>
+    <rect x="29" y="38.5" width="6" height="3" rx="1.5" fill="#FFD500"/>
+    <rect x="18" y="50" width="7" height="5" rx="2" fill="#171717"/>
+    <rect x="39" y="50" width="7" height="5" rx="2" fill="#171717"/>
+  </g>
+  <text x="104" y="48" font-family="Segoe UI Variable, Segoe UI, Inter, system-ui, sans-serif" font-size="34" font-weight="800" fill="#171717">Ônibus <tspan fill="#171717" font-weight="400">da</tspan> Quebrada</text>
+  <text x="105" y="76" font-family="Segoe UI Variable, Segoe UI, Inter, system-ui, sans-serif" font-size="16" fill="#525252">Conectando pessoas e destinos.</text>
+</svg>

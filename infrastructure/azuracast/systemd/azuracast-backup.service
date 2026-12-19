@@ -1,0 +1,7 @@
+[Unit]
+Description=Backup do AzuraCast (Rádio da Quebrada)
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/onibus-da-quebrada/infrastructure/azuracast/backup.sh

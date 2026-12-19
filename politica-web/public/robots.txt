@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /entrar
+Disallow: /auth/
+
+Sitemap: https://api.daquebrada.app.br/api/v1/news/feed.xml?portal=politica

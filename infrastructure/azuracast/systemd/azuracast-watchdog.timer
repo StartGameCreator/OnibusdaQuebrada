@@ -1,0 +1,9 @@
+[Unit]
+Description=Executa o vigia do AzuraCast a cada minuto
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1min
+
+[Install]
+WantedBy=timers.target

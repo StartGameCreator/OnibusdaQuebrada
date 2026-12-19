@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Notícias da Quebrada — mesma identidade do Ônibus e da Rádio da Quebrada */
+@theme {
+  --color-brand: #FFD500;
+  --color-brand-strong: #E6C000;
+  --color-ink: #171717;
+  --color-paper: #FFFFFF;
+  --color-mist: #F2F2F2;
+  --color-live: #16A34A;     /* veículo em operação */
+  --color-delayed: #D97706;  /* posição atrasada */
+  --color-stale: #737373;    /* desatualizada */
+  --color-alert: #DC2626;    /* alertas e interrupções */
+
+  --font-sans: "Segoe UI Variable", "Segoe UI", Inter, system-ui, -apple-system, Roboto, sans-serif;
+
+  --radius-fluent: 14px;
+  --shadow-fluent: 0 2px 8px rgb(0 0 0 / 0.08), 0 0 1px rgb(0 0 0 / 0.12);
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-mist text-ink antialiased dark:bg-ink dark:text-paper;
+    font-family: var(--font-sans);
+  }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+/* Superfície "acrílico" inspirada no Fluent Design: transparência moderada + desfoque */
+@utility surface {
+  @apply rounded-[var(--radius-fluent)] bg-white/85 shadow-[var(--shadow-fluent)] backdrop-blur-md dark:bg-neutral-800/85;
+}
+
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition-[transform,background-color] duration-150 active:scale-[0.98] disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-brand text-ink hover:bg-brand-strong;
+}
+@utility btn-dark {
+  @apply btn bg-ink text-paper hover:bg-neutral-800 dark:bg-paper dark:text-ink;
+}
+@utility btn-ghost {
+  @apply btn bg-transparent hover:bg-black/5 dark:hover:bg-white/10;
+}
+@utility btn-danger {
+  @apply btn bg-alert text-white;
+}
+@utility field {
+  @apply min-h-12 w-full rounded-xl border border-black/10 bg-white px-4 text-base dark:border-white/15 dark:bg-neutral-900;
+}
+@utility chip {
+  @apply inline-flex min-h-9 shrink-0 items-center rounded-full border border-black/10 bg-white px-3 text-sm font-medium dark:border-white/15 dark:bg-neutral-900;
+}
+@utility chip-active {
+  @apply border-ink bg-ink text-paper dark:border-paper dark:bg-paper dark:text-ink;
+}
+@utility label {
+  @apply mb-1 block text-sm font-medium text-neutral-600 dark:text-neutral-300;
+}
+@utility safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}

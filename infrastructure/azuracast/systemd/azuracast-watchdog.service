@@ -1,0 +1,8 @@
+[Unit]
+Description=Vigia dos containers do AzuraCast (Rádio da Quebrada)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/onibus-da-quebrada/infrastructure/azuracast/watchdog.sh

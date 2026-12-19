@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /painel
+Disallow: /meus-horarios
+Disallow: /avisos
+Disallow: /auth/

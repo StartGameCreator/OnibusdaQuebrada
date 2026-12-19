@@ -1,0 +1,29 @@
+{
+  "name": "Cultura da Quebrada",
+  "short_name": "Cultura",
+  "description": "Rede da cultura independente do DF e Entorno: bandas, músicos, artesãos, artistas e projetos de incentivo.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F2F2F2",
+  "theme_color": "#FFD500",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

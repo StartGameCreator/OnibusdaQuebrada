@@ -1,0 +1,11 @@
+{
+  "name": "Barbeiros da Quebrada",
+  "short_name": "Barbeiros",
+  "description": "Barbearias da quebrada, horário marcado, fila pelo celular e feed de cortes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#121212",
+  "lang": "pt-BR",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

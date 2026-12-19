@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Identidade Daquebrada — a mesma de todos os sites (amarelo, preto e branco, superfícies Fluent) */
+@theme {
+  --color-brand: #FFD500;
+  --color-brand-strong: #E6C000;
+  --color-ink: #171717;
+  --color-paper: #FFFFFF;
+  --color-mist: #F2F2F2;
+  --color-cream: #FAF8F2;   /* fundo institucional, mais suave que o cinza dos apps */
+  --color-line: #E9E5DA;
+  --color-alert: #DC2626;
+  --font-sans: "Segoe UI Variable", "Segoe UI", Inter, system-ui, -apple-system, Roboto, sans-serif;
+  --radius-fluent: 14px;
+  --shadow-fluent: 0 2px 8px rgb(0 0 0 / 0.08), 0 0 1px rgb(0 0 0 / 0.12);
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
+  body {
+    @apply bg-cream text-ink antialiased;
+    font-family: var(--font-sans);
+  }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@utility surface {
+  @apply rounded-[var(--radius-fluent)] bg-white/90 shadow-[var(--shadow-fluent)] backdrop-blur-md;
+}
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition-[transform,background-color,box-shadow] duration-150 active:scale-[0.98] disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-brand text-ink hover:bg-brand-strong;
+}
+@utility btn-dark {
+  @apply btn bg-ink text-paper hover:bg-neutral-800;
+}
+@utility btn-ghost {
+  @apply btn bg-transparent hover:bg-black/5;
+}
+@utility btn-outline-light {
+  @apply btn border border-white/25 text-paper hover:bg-white/10;
+}
+@utility chip {
+  @apply inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 text-sm font-semibold transition-colors;
+}
+@utility chip-active {
+  @apply border-ink bg-ink text-paper;
+}
+
+/* Fundo do topo: pontos amarelos discretos, como sinais no mapa */
+.hero-dots {
+  background-image: radial-gradient(rgb(255 213 0 / 0.16) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+@keyframes float-a { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(-1deg); } }
+@keyframes float-b { 0%, 100% { transform: translateY(0) rotate(2deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
+.float-a { animation: float-a 7s ease-in-out infinite; }
+.float-b { animation: float-b 8s ease-in-out infinite; }
+
+/* Institucional: tipografia grande, respiro e sombras macias */
+@utility eyebrow {
+  @apply text-xs font-bold uppercase tracking-[0.18em] text-neutral-500;
+}
+@utility soft-card {
+  @apply rounded-3xl border border-line bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.10)];
+}
+@keyframes orbit-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+.orbit-in { animation: orbit-in 0.7s ease-out both; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.fade-up { animation: fade-up 0.6s ease-out both; }

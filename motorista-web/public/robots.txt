@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /entrar
+Disallow: /auth/
+Disallow: /painel
+Disallow: /corrida
+Disallow: /viagem/
+Disallow: /minhas-corridas

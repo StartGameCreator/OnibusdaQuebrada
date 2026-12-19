@@ -1,0 +1,15 @@
+# Copiado para /var/azuracast/docker-compose.override.yml (o AzuraCast recomenda
+# personalizar por este arquivo, nunca editando o docker-compose.yml oficial).
+# "!override" exige Docker Compose 2.24 ou mais novo. Cada estação nova usa
+# mais 3 portas (8010/8015/8016, 8020/8025/8026…): acrescente-as abaixo.
+services:
+  web:
+    # A interface web fica só em 127.0.0.1; o acesso público é pelo Nginx com TLS.
+    # As portas 8000–8499 (streaming e DJ ao vivo) seguem as do arquivo oficial.
+    ports: !override
+      - '127.0.0.1:${AZURACAST_HTTP_PORT:-8580}:${AZURACAST_HTTP_PORT:-8580}'
+      - '127.0.0.1:${AZURACAST_HTTPS_PORT:-8543}:${AZURACAST_HTTPS_PORT:-8543}'
+      - '${AZURACAST_SFTP_PORT:-2022}:${AZURACAST_SFTP_PORT:-2022}'
+      - '8000:8000'
+      - '8005:8005'
+      - '8006:8006'

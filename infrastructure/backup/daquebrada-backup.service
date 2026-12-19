@@ -1,0 +1,10 @@
+[Unit]
+Description=Backup do banco PostgreSQL e arquivos privados da Daquebrada
+After=postgresql.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/daquebrada/backup.env
+ExecStart=/var/www/onibus-da-quebrada/infrastructure/backup/backup-banco.sh
+Nice=10
+IOSchedulingClass=idle

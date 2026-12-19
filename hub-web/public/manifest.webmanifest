@@ -1,0 +1,11 @@
+{
+  "name": "Daquebrada",
+  "short_name": "Daquebrada",
+  "description": "Todos os serviços da Daquebrada num lugar só, com uma conta para tudo.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#171717",
+  "theme_color": "#FFD500",
+  "lang": "pt-BR",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

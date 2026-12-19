@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /painel
+Disallow: /conversas
+Disallow: /meus-pedidos
+Disallow: /convite

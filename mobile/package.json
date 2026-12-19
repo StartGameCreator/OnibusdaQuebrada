@@ -1,0 +1,24 @@
+{
+  "name": "onibus-da-quebrada-mobile",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Casca nativa (Capacitor) do PWA Ônibus da Quebrada — rastreamento em segundo plano para profissionais",
+  "scripts": {
+    "build:web": "npm --prefix ../frontend run build",
+    "add:android": "cap add android",
+    "add:ios": "cap add ios",
+    "sync": "npm run build:web && cap sync",
+    "open:android": "cap open android",
+    "open:ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor-community/background-geolocation": "^2.0.0",
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/ios": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1",
+    "typescript": "^5.9.0"
+  }
+}

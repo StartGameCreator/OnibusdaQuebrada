@@ -1,0 +1,12 @@
+[Unit]
+Description=Agente da Saúde do Sistema (Daquebrada)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/onibus-da-quebrada/infrastructure/health-agent/daquebrada-health-agent.py
+# Só leitura do sistema; sem acesso de escrita a /home e com /tmp próprio
+ProtectHome=read-only
+PrivateTmp=true
+NoNewPrivileges=true
+TimeoutStartSec=90

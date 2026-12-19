@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Marceneiros da Quebrada — identidade Daquebrada (amarelo, preto, grafite) + tons de madeira, Fluent Design */
+@theme {
+  --color-brand: #FFD500;
+  --color-brand-strong: #E6C000;
+  --color-ink: #171717;
+  --color-graphite: #2B2B2B;
+  --color-paper: #FFFFFF;
+  --color-mist: #F4F1EC;       /* off-white quente (serragem) */
+  --color-wood: #8B5A2B;       /* nogueira */
+  --color-wood-light: #D8B48A; /* freijó */
+  --color-wood-pale: #EFE2CF;  /* carvalho claro */
+  --color-ok: #0A7D1B;
+  --color-star: #F5B400;
+  --color-alert: #DC2626;
+
+  --font-sans: "Segoe UI Variable", "Segoe UI", Inter, system-ui, -apple-system, Roboto, sans-serif;
+
+  --radius-fluent: 14px;
+  --shadow-fluent: 0 2px 8px rgb(0 0 0 / 0.08), 0 0 1px rgb(0 0 0 / 0.12);
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-mist text-ink antialiased dark:bg-[#141210] dark:text-paper;
+    font-family: var(--font-sans);
+  }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+/* Superfície "acrílico" (Fluent): transparência moderada + desfoque */
+@utility surface {
+  @apply rounded-[var(--radius-fluent)] bg-white/90 shadow-[var(--shadow-fluent)] backdrop-blur-md dark:bg-neutral-800/85;
+}
+/* Faixa com veio de madeira (decorativa) */
+@utility woodgrain {
+  background-color: var(--color-wood);
+  background-image:
+    repeating-linear-gradient(100deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(95deg, rgb(0 0 0 / 0.08) 0 1px, transparent 1px 23px),
+    linear-gradient(180deg, rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.25));
+}
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition-[transform,background-color] duration-150 active:scale-[0.98] disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-brand text-ink hover:bg-brand-strong;
+}
+@utility btn-dark {
+  @apply btn bg-ink text-paper hover:bg-graphite dark:bg-paper dark:text-ink;
+}
+@utility btn-ghost {
+  @apply btn border border-black/10 bg-transparent hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10;
+}
+@utility btn-danger {
+  @apply btn bg-alert text-white;
+}
+@utility field {
+  @apply min-h-12 w-full rounded-xl border border-black/10 bg-white px-4 text-base dark:border-white/15 dark:bg-neutral-900;
+}
+@utility chip {
+  @apply inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-black/10 bg-white px-3 text-sm font-medium dark:border-white/15 dark:bg-neutral-900;
+}
+@utility chip-active {
+  @apply border-ink bg-ink text-paper dark:border-brand dark:bg-brand dark:text-ink;
+}
+@utility label {
+  @apply mb-1 block text-sm font-medium text-neutral-600 dark:text-neutral-300;
+}
+@utility muted {
+  @apply text-neutral-600 dark:text-neutral-400;
+}
+
+.stars { --pct: 0%; background: linear-gradient(90deg, #F5B400 var(--pct), #D4D4D4 var(--pct)); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: 1px; }

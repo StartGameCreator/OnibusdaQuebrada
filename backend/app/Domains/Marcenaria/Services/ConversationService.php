@@ -5,10 +5,10 @@ namespace App\Domains\Marcenaria\Services;
 use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Models\Conversation;
 use App\Domains\Marcenaria\Models\Message;
+use App\Domains\Marcenaria\Support\PrivateFiles;
 use App\Domains\Tracking\Exceptions\TrackingException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /** Conversa de negócio cliente ↔ marcenaria: texto, anexos (foto, áudio, vídeo, documento em disco privado) e pedidos de aprovação (ADR-067). */
@@ -55,9 +55,11 @@ class ConversationService
     {
         $mime = (string) $file->getMimeType();
         $kind = self::ATTACH_MIMES[$mime] ?? throw new TrackingException('file_type', 'Tipo de arquivo não aceito. Envie foto, áudio, vídeo MP4 ou PDF.', 422);
-        $ext = match ($mime) { 'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'application/pdf' => 'pdf', 'video/mp4' => 'mp4', 'video/quicktime' => 'mov',
-            'audio/mpeg' => 'mp3', 'audio/ogg' => 'ogg', default => 'webm' };
-        ['disk' => $disk, 'path' => $path] = \App\Domains\Marcenaria\Support\PrivateFiles::put($file, "marcenaria/chat/{$c->id}", Str::uuid().'.'.$ext);
+        $ext = match ($mime) {
+            'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'application/pdf' => 'pdf', 'video/mp4' => 'mp4', 'video/quicktime' => 'mov',
+            'audio/mpeg' => 'mp3', 'audio/ogg' => 'ogg', default => 'webm'
+        };
+        ['disk' => $disk, 'path' => $path] = PrivateFiles::put($file, "marcenaria/chat/{$c->id}", Str::uuid().'.'.$ext);
         $m = DB::transaction(function () use ($c, $u, $side, $kind, $mime, $path, $disk, $file, $caption) {
             $m = Message::create(['conversation_id' => $c->id, 'sender_user_id' => $u->id, 'sender_side' => $side, 'kind' => $kind,
                 'body' => $caption ? mb_substr(trim(strip_tags($caption)), 0, 500) : null, 'attachment_path' => $path, 'attachment_mime' => $mime,
@@ -78,7 +80,7 @@ class ConversationService
     {
         $m = Message::where('conversation_id', $c->id)->whereNotNull('attachment_path')->findOrFail($messageId);
         $disk = $m->meta['disk'] ?? 'local';
-        if (! \App\Domains\Marcenaria\Support\PrivateFiles::exists($disk, $m->attachment_path)) {
+        if (! PrivateFiles::exists($disk, $m->attachment_path)) {
             throw new TrackingException('gone', 'Arquivo não encontrado.', 404);
         }
 

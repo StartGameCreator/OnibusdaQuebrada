@@ -15,18 +15,25 @@ use Illuminate\Support\Str;
 final class ListingRules
 {
     public const DEALS = ['sale' => 'Venda', 'trade' => 'Gambira (troca)', 'donation' => 'Doação', 'service' => 'Serviço'];
+
     public const CONDITIONS = ['new' => 'Novo', 'like_new' => 'Seminovo', 'good' => 'Bom estado', 'used' => 'Usado', 'for_parts' => 'Para conserto/peças'];
+
     public const DELIVERY = ['meet' => 'Combinar encontro', 'deliver' => 'Entrego na região', 'ship' => 'Envio pelos Correios'];
+
     public const REPORT_REASONS = ['scam' => 'Golpe ou fraude', 'prohibited' => 'Produto proibido', 'wrong_category' => 'Categoria errada / veículo ou imóvel', 'offensive' => 'Conteúdo ofensivo', 'harassment' => 'Assédio na conversa', 'other' => 'Outro'];
 
     private const VEHICLES = ['carro', 'carros', 'moto', 'motos', 'motocicleta', 'caminhao', 'caminhonete', 'onibus', 'van', 'utilitario', 'sedan', 'hatch', 'suv', 'pickup', 'picape', 'jet ski', 'lancha', 'trator',
         'gol', 'palio', 'uno', 'celta', 'onix', 'hb20', 'corolla', 'civic', 'cg 160', 'cg 150', 'biz 125', 'fan 160', 'titan 160', 'fazer 250', 'xre 300', 'renavam', 'documento do carro', 'documento da moto', 'quitado ipva'];
+
     private const REAL_ESTATE = ['apartamento', 'apto', 'kitnet', 'kitinete', 'casa para alugar', 'casa a venda', 'casa para vender', 'vendo casa', 'alugo casa', 'aluga se casa', 'lote', 'terreno', 'chacara', 'sobrado', 'imovel', 'imoveis', 'barracao para alugar', 'quarto para alugar', 'alugo quarto'];
+
     private const PROHIBITED = ['arma', 'armas', 'revolver', 'pistola 9mm', 'pistola 380', 'espingarda', 'municao', 'municoes', 'airsoft', 'simulacro', 'soco ingles', 'canivete automatico',
         'maconha', 'cocaina', 'lanca perfume', 'ecstasy', 'lsd', 'droga', 'drogas', 'anabolizante', 'anabolizantes', 'ozempic', 'sibutramina', 'rivotril', 'clonazepam', 'receita medica', 'remedio controlado', 'tarja preta', 'abortivo', 'cytotec',
         'cnh falsa', 'rg falso', 'diploma falso', 'atestado medico', 'conta bancaria', 'conta laranja', 'cartao clonado', 'chip habilitado', 'seguidores', 'conta do instagram', 'conta do free fire',
         'replica', 'primeira linha', 'falsificado', 'pirata', 'desbloqueio de imei', 'troca de imei', 'roubado', 'sem nota e sem procedencia'];
+
     private const ANIMALS_SALE = ['vendo filhote', 'vendo filhotes', 'filhotes a venda', 'filhote a venda', 'vendo cachorro', 'vendo gato', 'vendo calopsita', 'vendo papagaio', 'vendo passaro', 'vendo pássaro', 'filhote de'];
+
     private const SCAM_SIGNS = ['pix antecipado', 'so pix', 'deposito antecipado', 'pagamento adiantado', 'paga o frete antes', 'envio apos pagamento', 'chama no whats', 'chama no zap', 'me chama no', 'link de pagamento', 'boleto', 'transferencia antes', 'leilao', 'caixa misteriosa'];
 
     private static function plain(string $t): string

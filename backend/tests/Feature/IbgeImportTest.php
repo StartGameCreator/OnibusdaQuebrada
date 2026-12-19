@@ -16,6 +16,7 @@ class IbgeImportTest extends TestCase
     public function test_imports_states_and_municipalities_keeping_existing_and_new_ones_inactive(): void
     {
         $this->seedBase();
+        Http::preventStrayRequests();
         Http::fake([
             '*/api/v1/localidades/estados?*' => Http::response([
                 ['id' => 53, 'sigla' => 'DF', 'nome' => 'Distrito Federal', 'regiao' => ['id' => 5, 'sigla' => 'CO', 'nome' => 'Centro-Oeste']],
@@ -23,6 +24,7 @@ class IbgeImportTest extends TestCase
             ]),
             '*/api/v1/localidades/estados/DF/municipios*' => Http::response([['id' => 5300108, 'nome' => 'Brasília']]),
             '*/api/v1/localidades/estados/BA/municipios*' => Http::response([['id' => 2927408, 'nome' => 'Salvador'], ['id' => 2910800, 'nome' => 'Feira de Santana']]),
+            '*/api/v3/malhas/estados/DF*' => Http::response(['type' => 'FeatureCollection', 'features' => []]),
             '*/api/v3/malhas/estados/BA*' => Http::response(['type' => 'FeatureCollection', 'features' => [
                 ['type' => 'Feature', 'properties' => ['codarea' => '2927408'], 'geometry' => ['type' => 'Polygon', 'coordinates' => [[[-38.6, -13.0], [-38.4, -13.0], [-38.4, -12.8], [-38.6, -12.8], [-38.6, -13.0]]]]],
             ]]),

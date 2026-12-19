@@ -12,6 +12,7 @@ use App\Domains\Transit\Models\LineVariant;
 use App\Domains\Transit\Models\TransitLine;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -39,7 +40,7 @@ class TrackingFlowTest extends TestCase
         $this->driver = $this->memberOf($this->company, 'driver', 'driver');
     }
 
-    private function start(?User $user = null): \Illuminate\Testing\TestResponse
+    private function start(?User $user = null): TestResponse
     {
         Sanctum::actingAs($user ?? $this->driver);
 

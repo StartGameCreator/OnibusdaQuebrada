@@ -6,7 +6,6 @@ use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Models\Comment;
 use App\Domains\Marcenaria\Models\ProductionOrder;
-use App\Domains\Marcenaria\Models\Workshop;
 use App\Domains\Marcenaria\Models\WorkshopMember;
 use Database\Seeders\MarcenariaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;

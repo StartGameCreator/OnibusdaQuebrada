@@ -154,7 +154,7 @@ TXT;
                 }
                 $top = $orders->first();
 
-                return ['answer' => "Maior lucro em {$per}: {$top['project']} (pedido {$top['order']}), ".R::money($top['profit'])." de lucro, margem ".number_format((float) $top['margin_pct'], 1, ',', '.').'%'
+                return ['answer' => "Maior lucro em {$per}: {$top['project']} (pedido {$top['order']}), ".R::money($top['profit']).' de lucro, margem '.number_format((float) $top['margin_pct'], 1, ',', '.').'%'
                     .($top['incomplete'] ? '. Atenção: custo incompleto (falta preço ou hora).' : '.'),
                     'table' => ['columns' => ['Projeto', 'Pedido', 'Preço', 'Custo', 'Lucro', 'Margem'], 'rows' => $orders->map(fn ($o) => [$o['project'], $o['order'], R::money($o['price']), R::money($o['cost']), R::money($o['profit']),
                         number_format((float) $o['margin_pct'], 1, ',', '.').'%'.($o['incomplete'] ? ' *' : '')])->all()], 'link' => $link('custeio')];

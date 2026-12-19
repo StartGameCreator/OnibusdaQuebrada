@@ -9,9 +9,11 @@ use App\Domains\Marcenaria\Models\Order;
 use App\Domains\Marcenaria\Models\PaymentAccount;
 use App\Domains\Marcenaria\Models\Project;
 use App\Domains\Marcenaria\Models\Quote;
+use App\Domains\Marcenaria\Models\Review;
 use App\Domains\Marcenaria\Models\Warranty;
 use App\Domains\Marcenaria\Models\WorkshopMember;
 use App\Domains\Marcenaria\Payments\MercadoPagoMarketplace;
+use App\Domains\Marcenaria\Services\ChargeService;
 use App\Domains\Marcenaria\Services\CommerceService;
 use App\Domains\Marcenaria\Services\WorkshopAccess;
 use App\Domains\Marcenaria\Support\McCatalog;
@@ -70,11 +72,11 @@ class MarceneiroCommerceController extends Controller
         $d = $r->validate(self::quoteRules());
         // segundo nível (ADR-070): registra antes para que, se o cliente for quem paga, a taxa deste orçamento já entre nele;
         // se o orçamento falhar, o uso é cancelado (e estornado da carteira, se tiver saído dela)
-        $charges = app(\App\Domains\Marcenaria\Services\ChargeService::class);
+        $charges = app(ChargeService::class);
         $event = $charges->record($charges->authorize('quote_create', $m->workshop, $r->user(), $p), $m->workshop, $r->user(), $p);
         try {
             $q = $this->commerce->createQuote($p, $r->user(), $d);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $charges->cancel($event, $r->user());
             throw $e;
         }
@@ -260,7 +262,7 @@ class MarceneiroCommerceController extends Controller
             'payment' => $last ? ['status' => $last->status, 'provider' => $last->provider, 'approved_at' => $last->approved_at?->toIso8601String()] : null,
             'checkout_enabled' => $this->mp->checkoutEnabled() && PaymentAccount::where('workshop_id', $o->workshop_id)->where('status', 'connected')->exists(),
             'warranty' => $w ? ['starts_on' => $w->starts_on->toDateString(), 'ends_on' => $w->ends_on->toDateString(), 'terms' => $w->terms] : null,
-            'reviewed' => \App\Domains\Marcenaria\Models\Review::where('order_id', $o->id)->exists(),
+            'reviewed' => Review::where('order_id', $o->id)->exists(),
             'assemblies' => MarceneiroOpsController::assemblies($o->id), 'can_schedule_assembly' => in_array($o->status, ['ready', 'in_transit'], true) && $o->kind !== 'project_only',
             'note' => 'O pagamento só aparece como aprovado depois que o Mercado Pago confirma para a plataforma (pode levar alguns minutos).']]);
     }

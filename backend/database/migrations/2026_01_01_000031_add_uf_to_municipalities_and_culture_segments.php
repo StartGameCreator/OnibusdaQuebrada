@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Culture\Support\CultureCatalog;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +32,7 @@ return new class extends Migration
             $table->index(['status', 'segment']);
         });
         // Perfis já existentes: segmento a partir da atuação principal
-        $map = \App\Domains\Culture\Support\CultureCatalog::KIND_SEGMENT;
+        $map = CultureCatalog::KIND_SEGMENT;
         foreach (DB::table('culture_profiles')->get(['id', 'kind']) as $p) {
             $seg = $map[$p->kind] ?? 'outros';
             DB::table('culture_profiles')->where('id', $p->id)->update(['segment' => $seg, 'segments' => json_encode([$seg])]);

@@ -14,7 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class OperationalSession extends Model
 {
     public const STATUS_ACTIVE = 'active';
+
     public const STATUS_ENDED = 'ended';
+
     public const STATUS_EXPIRED = 'expired';
 
     protected $fillable = [

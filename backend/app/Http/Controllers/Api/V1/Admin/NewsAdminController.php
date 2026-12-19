@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Redação: matérias, editorias, imagens e pautas recebidas. */
 class NewsAdminController extends Controller
@@ -131,7 +132,7 @@ class NewsAdminController extends Controller
         }
         $v = VideoEmbed::parse($raw);
         if (! $v) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['video' => 'Link de vídeo não reconhecido. Use um link do YouTube (youtube.com ou youtu.be) ou do Facebook (vídeo de página, /watch, /reel), ou cole o código <iframe> deles.']);
+            throw ValidationException::withMessages(['video' => 'Link de vídeo não reconhecido. Use um link do YouTube (youtube.com ou youtu.be) ou do Facebook (vídeo de página, /watch, /reel), ou cole o código <iframe> deles.']);
         }
 
         return [...$data, 'video_provider' => $v['provider'], 'video_ref' => $v['ref']];
@@ -140,7 +141,9 @@ class NewsAdminController extends Controller
     public function store(Request $request): JsonResponse
     {
         $this->writer($request);
-        $a = $this->flow->create($request->user(), $this->withVideo($this->validated($request, true)));
+        $data = $this->validated($request, true);
+        $data['body'] ??= ''; // matéria em vídeo pode vir sem texto
+        $a = $this->flow->create($request->user(), $this->withVideo($data));
 
         return response()->json(['data' => $this->present($a->load('author:id,name'))], 201);
     }

@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Domains\Culture\Models\CulturePost;
 use App\Domains\Culture\Models\CultureProfile;
-use App\Domains\Culture\Models\CultureServicePlan;
 use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Models\User;
 use App\Domains\Messenger\Events\MessengerEvent;
@@ -271,7 +270,7 @@ class CulturaTest extends TestCase
 
         $csv = $this->get('/api/v1/admin/cultura/map.csv')->assertOk();
         $body = $csv->streamedContent();
-        $this->assertStringContainsString('Dona Lia Cerâmica;Artesão(ã)', $body);
+        $this->assertStringContainsString('"Dona Lia Cerâmica";Artesão(ã)', $body);
         $this->assertStringNotContainsString('-15.81', $body);                                                                          // sem coordenada no CSV
     }
 }

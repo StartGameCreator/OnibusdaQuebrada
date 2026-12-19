@@ -56,7 +56,7 @@ class CulturaResumeTest extends TestCase
         // Equipe confere o diploma; editar o que foi conferido tira o selo
         Sanctum::actingAs(User::factory()->withRole('culture_advisor')->create());
         $this->postJson("/api/v1/admin/cultura/credentials/{$diploma}/verify", ['verified' => true])->assertOk()->assertJsonPath('data.verified', true);
-        $owner = CultureCredential::find($diploma)->profile->user;
+        $owner = User::find(CultureCredential::find($diploma)->profile->user_id);
         Sanctum::actingAs($owner);
         $this->putJson("/api/v1/cultura/me/credentials/{$diploma}", ['type' => 'diploma', 'title' => 'Licenciatura em Música', 'issuer' => 'Universidade de Brasília', 'level' => 'Licenciatura', 'year' => 2019, 'credential_code' => 'UNB-123', 'description' => 'Ênfase em canto'])->assertJsonPath('data.verified', true);
         $this->putJson("/api/v1/cultura/me/credentials/{$diploma}", ['type' => 'diploma', 'title' => 'Mestrado em Música', 'issuer' => 'Universidade de Brasília', 'year' => 2019])->assertJsonPath('data.verified', false);

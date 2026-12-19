@@ -56,6 +56,7 @@ final class PositionIngestionService
             $result = $this->validator->validate($sample, $previous, $now);
             if (! $result['accepted']) {
                 $rejected[$result['reason']] = ($rejected[$result['reason']] ?? 0) + 1;
+
                 continue;
             }
 

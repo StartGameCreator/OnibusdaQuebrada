@@ -3,8 +3,10 @@
 namespace App\Domains\News\Services;
 
 use App\Domains\Administration\Services\AuditLogger;
+use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Models\User;
 use App\Domains\News\Models\NewsArticle;
+use App\Domains\News\Models\NewsCategory;
 use App\Domains\Tracking\Exceptions\TrackingException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -49,7 +51,7 @@ class NewsWorkflow
     /** Limpa campos de texto: nada de HTML bruto no corpo (o site renderiza Markdown restrito). */
     public static function forgetHome(): void
     {
-        foreach (\App\Domains\News\Models\NewsArticle::PORTALS as $p) {
+        foreach (NewsArticle::PORTALS as $p) {
             Cache::forget("news:home:{$p}");
         }
         Cache::forget('news:home');
@@ -63,14 +65,14 @@ class NewsWorkflow
     {
         $catId = $data['news_category_id'] ?? $a?->news_category_id;
         if ($catId) {
-            $data['portal'] = \App\Domains\News\Models\NewsCategory::whereKey($catId)->value('portal') ?? 'noticias';
+            $data['portal'] = NewsCategory::whereKey($catId)->value('portal') ?? 'noticias';
         }
         $touched = array_key_exists('municipality_id', $data) || array_key_exists('state_uf', $data) || array_key_exists('geo_scope', $data);
         if ($touched) {
             $mid = array_key_exists('municipality_id', $data) ? $data['municipality_id'] : $a?->municipality_id;
             $uf = array_key_exists('state_uf', $data) ? $data['state_uf'] : $a?->state_uf;
             if ($mid) {
-                $uf = \App\Domains\Geolocation\Models\Municipality::whereKey($mid)->value('uf') ?? $uf;
+                $uf = Municipality::whereKey($mid)->value('uf') ?? $uf;
             }
             $data['state_uf'] = $uf ? strtoupper($uf) : null;
             $scope = $data['geo_scope'] ?? null;

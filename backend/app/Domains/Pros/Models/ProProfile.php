@@ -5,6 +5,8 @@ namespace App\Domains\Pros\Models;
 use App\Domains\Geolocation\Models\AdministrativeRegion;
 use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Models\User;
+use App\Domains\Pros\Support\ProCatalog;
+use App\Domains\Pros\Support\ProGeo;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -151,14 +153,14 @@ class ProProfile extends Model
             return [$this->live_lat, $this->live_lng];
         }
 
-        return \App\Domains\Pros\Support\ProGeo::point($this->lat, $this->lng, $this->municipality);
+        return ProGeo::point($this->lat, $this->lng, $this->municipality);
     }
 
     /** Redes para exibir: [{platform, label, url}] */
     public function socialLinks(): array
     {
-        return collect($this->socials ?? [])->map(fn ($url, $k) => ['platform' => $k, 'label' => \App\Domains\Pros\Support\ProCatalog::SOCIALS[$k][0] ?? $k, 'url' => $url])
-            ->filter(fn ($x) => isset(\App\Domains\Pros\Support\ProCatalog::SOCIALS[$x['platform']]))->values()->all();
+        return collect($this->socials ?? [])->map(fn ($url, $k) => ['platform' => $k, 'label' => ProCatalog::SOCIALS[$k][0] ?? $k, 'url' => $url])
+            ->filter(fn ($x) => isset(ProCatalog::SOCIALS[$x['platform']]))->values()->all();
     }
 
     public function scopeActive($q)

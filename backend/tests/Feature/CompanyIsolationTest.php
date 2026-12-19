@@ -55,7 +55,7 @@ class CompanyIsolationTest extends TestCase
         $this->getJson('/api/v1/admin/companies')->assertOk()->assertJsonCount(2, 'data');
         $this->getJson('/api/v1/admin/vehicles')->assertOk()->assertJsonCount(5, 'data');
         $this->getJson('/api/v1/admin/dashboard')->assertOk()->assertJsonPath('data.vehicles', 5)
-            ->assertJsonPath('data.ad_revenue', null);
+            ->assertJsonPath('data.ad_revenue', 0);
     }
 
     public function test_manager_approval_grants_driver_role(): void

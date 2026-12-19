@@ -66,6 +66,7 @@ final class CarCatalog
     ];
 
     private const MENTIONS_AUCTION = ['leilão', 'leilao', 'leiloado', 'leiloada'];
+
     private const MENTIONS_SALVAGE = ['sinistro', 'sinistrado', 'recuperado de', 'perda total', 'remontado'];
 
     private static function has(string $text, array $words): ?string

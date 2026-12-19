@@ -4,6 +4,7 @@ namespace App\Domains\Communication\Services;
 
 use App\Domains\Communication\Models\MessageAttachment;
 use App\Domains\Identity\Models\User;
+use App\Support\Security\UploadGuard;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -34,7 +35,7 @@ final class MediaStorage
             throw ValidationException::withMessages(['file' => 'Arquivo maior que o limite de '.self::RULES[$kind][1].' MB.']);
         }
 
-        app(\App\Support\Security\UploadGuard::class)->check($file); // antivírus (ADR-071), quando configurado
+        app(UploadGuard::class)->check($file); // antivírus (ADR-071), quando configurado
         $disk = (string) config('onibus.media.disk', 'local');
         $path = $file->storeAs('media/'.now()->format('Y/m'), Str::uuid().'.'.($file->guessExtension() ?: 'bin'), $disk);
 

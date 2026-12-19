@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1\Public;
 
+use App\Domains\Fleet\Models\Vehicle;
 use App\Domains\Tracking\Contracts\LivePositionStore;
 use App\Domains\Tracking\Data\LivePosition;
-use App\Domains\Fleet\Models\Vehicle;
 use App\Domains\Tracking\Models\OperationalSession;
 use App\Domains\Tracking\Support\Freshness;
 use App\Domains\Trip\Services\OnboardService;

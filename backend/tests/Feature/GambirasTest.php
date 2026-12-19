@@ -100,7 +100,9 @@ class GambirasTest extends TestCase
 
         $risky = $this->listing(['title' => 'iPhone 15 Pro lacrado', 'description' => 'Só pix antecipado, envio após pagamento.', 'gambira_category_id' => $this->cat('eletronicos'), 'price_cents' => 300000]);
         $this->assertSame('review', GambiraListing::find($risky)->status);
-        $this->getJson("/api/v1/gambiras/$risky")->assertNotFound();
+        $this->getJson("/api/v1/gambiras/$risky")->assertOk(); // o dono vê o próprio anúncio em análise
+        app('auth')->forgetGuards();
+        $this->getJson("/api/v1/gambiras/$risky")->assertNotFound(); // o público não vê
         $this->assertSame(1, $this->getJson('/api/v1/gambiras/search?q=PS4')->json('meta.total'));
     }
 

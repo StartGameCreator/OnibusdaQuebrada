@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api\V1\Public;
 use App\Domains\Geolocation\Models\AdministrativeRegion;
 use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Geolocation\Models\State;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use App\Domains\Pros\Support\ProCatalog;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 class GeographyController extends Controller
 {
@@ -57,8 +59,8 @@ class GeographyController extends Controller
                 'regions' => ($regions[$m->id] ?? collect())->map(fn ($x) => ['id' => $x->id, 'name' => $x->name])->values()])->values()->all();
         });
         if ($q !== '') {
-            $needle = mb_strtolower(\Illuminate\Support\Str::ascii($q));
-            $rows = array_values(array_filter($rows, fn ($m) => str_contains(mb_strtolower(\Illuminate\Support\Str::ascii($m['name'])), $needle)));
+            $needle = mb_strtolower(Str::ascii($q));
+            $rows = array_values(array_filter($rows, fn ($m) => str_contains(mb_strtolower(Str::ascii($m['name'])), $needle)));
         }
 
         return response()->json(['data' => $rows])->header('Cache-Control', 'public, max-age=600');
@@ -78,7 +80,7 @@ class GeographyController extends Controller
             $rows = Municipality::whereNotNull('center_lat')->whereBetween('center_lat', [$lat - $deg, $lat + $deg])->whereBetween('center_lng', [$lng - $deg, $lng + $deg])
                 ->get(['id', 'name', 'uf', 'ibge_code', 'state_id', 'center_lat', 'center_lng']);
             foreach ($rows as $m) {
-                $km = \App\Domains\Pros\Support\ProCatalog::km($lat, $lng, (float) $m->center_lat, (float) $m->center_lng);
+                $km = ProCatalog::km($lat, $lng, (float) $m->center_lat, (float) $m->center_lng);
                 if (! $best || $km < $best[1]) {
                     $best = [$m, $km];
                 }

@@ -223,7 +223,7 @@ class StockService
                 $sheet = Sheet::where('workshop_id', $p->workshop_id)->where('material_id', $cs->material_id)->where('status', 'reserved')->where('reserved_project_id', $p->id)->orderBy('id')->lockForUpdate()->first()
                     ?? Sheet::where('workshop_id', $p->workshop_id)->where('material_id', $cs->material_id)->where('status', 'available')->orderBy('id')->lockForUpdate()->first();
                 if (! $sheet) {
-                    $warn[] = "Sem chapa física disponível de ".(Material::whereKey($cs->material_id)->value('name') ?? 'material')." para a chapa {$cs->index} do plano.";
+                    $warn[] = 'Sem chapa física disponível de '.(Material::whereKey($cs->material_id)->value('name') ?? 'material')." para a chapa {$cs->index} do plano.";
                 }
             }
             $cost = $sheet?->cost_cents;

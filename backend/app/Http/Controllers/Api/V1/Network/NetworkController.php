@@ -9,6 +9,7 @@ use App\Domains\Communication\Services\MediaStorage;
 use App\Domains\Communication\Services\ProfessionalNetworkService;
 use App\Domains\Identity\Models\User;
 use App\Http\Controllers\Controller;
+use App\Support\Security\TurnCredentials;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -174,7 +175,7 @@ class NetworkController extends Controller
     {
         $this->network->assertVerified($request->user());
         $cfg = config('services.webrtc');
-        $servers = \App\Support\Security\TurnCredentials::iceServers($cfg, (string) $request->user()->id, time());
+        $servers = TurnCredentials::iceServers($cfg, (string) $request->user()->id, time());
 
         return response()->json(['ice_servers' => $servers, 'calls_enabled' => (bool) $cfg['enabled'], 'signaling' => 'Reverb (whisper no canal privado chat.room.{id})']);
     }

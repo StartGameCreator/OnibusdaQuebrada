@@ -3,6 +3,7 @@
 namespace App\Domains\Marcenaria\Erp;
 
 use App\Domains\Administration\Services\AuditLogger;
+use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Engine\CashCount;
 use App\Domains\Marcenaria\Engine\EngineError;
 use App\Domains\Marcenaria\Models\Branch;
@@ -28,7 +29,7 @@ class CashService
     public function registers(int $workshopId): array
     {
         $open = CashSession::where('workshop_id', $workshopId)->where('status', 'open')->get()->keyBy('register_id');
-        $names = \App\Domains\Identity\Models\User::whereIn('id', $open->pluck('opened_by')->filter())->pluck('name', 'id');
+        $names = User::whereIn('id', $open->pluck('opened_by')->filter())->pluck('name', 'id');
 
         return CashRegister::where('workshop_id', $workshopId)->orderBy('name')->get()->map(fn ($r) => [
             'id' => $r->id, 'name' => $r->name, 'code' => $r->code, 'branch_id' => $r->branch_id, 'warehouse_id' => $r->warehouse_id, 'active' => $r->active, 'mp_terminal_id' => $r->mp_terminal_id,
@@ -142,14 +143,14 @@ class CashService
 
     public function sessionArray(CashSession $s, bool $withMovements): array
     {
-        $users = \App\Domains\Identity\Models\User::whereIn('id', array_filter([$s->opened_by, $s->closed_by]))->pluck('name', 'id');
+        $users = User::whereIn('id', array_filter([$s->opened_by, $s->closed_by]))->pluck('name', 'id');
         $out = ['id' => $s->id, 'register_id' => $s->register_id, 'register' => $s->register?->name, 'status' => $s->status, 'opened_at' => $s->opened_at->toIso8601String(),
             'opened_by' => $users[$s->opened_by] ?? null, 'opening_cents' => (int) $s->opening_cents, 'closed_at' => $s->closed_at?->toIso8601String(), 'closed_by' => $users[$s->closed_by] ?? null,
             'expected_cents' => $s->expected_cents, 'counted_cents' => $s->counted_cents, 'difference_cents' => $s->difference_cents, 'justification' => $s->justification,
             'count_detail' => $s->count_detail, 'summary' => $s->status === 'open' ? $this->summary($s) : $s->summary];
         if ($withMovements) {
             $mov = CashMovement::where('session_id', $s->id)->orderBy('id')->get();
-            $names = \App\Domains\Identity\Models\User::whereIn('id', $mov->pluck('user_id')->filter()->unique())->pluck('name', 'id');
+            $names = User::whereIn('id', $mov->pluck('user_id')->filter()->unique())->pluck('name', 'id');
             $codes = PosSale::whereIn('id', $mov->pluck('sale_id')->filter()->unique())->pluck('code', 'id');
             $out['movements'] = $mov->map(fn ($m) => ['id' => $m->id, 'kind' => $m->kind, 'kind_label' => McCatalog::CASH_MOVEMENT_KINDS[$m->kind] ?? $m->kind, 'method' => $m->method,
                 'amount_cents' => (int) $m->amount_cents, 'user' => $names[$m->user_id] ?? null, 'sale' => $codes[$m->sale_id] ?? null, 'note' => $m->note, 'at' => $m->created_at?->toIso8601String()])->all();
@@ -190,7 +191,7 @@ class CashService
     {
         $sales = PosSale::where('workshop_id', $workshopId)->whereIn('status', ['completed', 'cancelled'])->whereBetween('completed_at', [$from.' 00:00:00', $to.' 23:59:59'])
             ->get(['id', 'status', 'operator_user_id', 'seller_user_id', 'register_id', 'total_cents', 'discount_cents']);
-        $users = \App\Domains\Identity\Models\User::whereIn('id', $sales->pluck('operator_user_id')->merge($sales->pluck('seller_user_id'))->filter()->unique())->pluck('name', 'id');
+        $users = User::whereIn('id', $sales->pluck('operator_user_id')->merge($sales->pluck('seller_user_id'))->filter()->unique())->pluck('name', 'id');
         $regs = CashRegister::where('workshop_id', $workshopId)->pluck('name', 'id');
         $group = fn (string $key, $names) => $sales->groupBy($key)->map(fn ($g, $k) => ['id' => $k ?: null, 'name' => $names[$k] ?? '—',
             'sales' => $g->where('status', 'completed')->count(), 'total_cents' => (int) $g->where('status', 'completed')->sum('total_cents'),

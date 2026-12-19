@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1\Marceneiro;
 
+use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Erp\StockService;
 use App\Domains\Marcenaria\Models\Offcut;
+use App\Domains\Marcenaria\Models\Project;
 use App\Domains\Marcenaria\Models\Sheet;
 use App\Domains\Marcenaria\Models\SheetEvent;
 use App\Domains\Marcenaria\Models\StockCount;
@@ -78,7 +80,7 @@ class MarceneiroStockController extends Controller
         $m = $this->member($r, $workshop, 'production.view');
         $x = ($type === 'chapa' ? Sheet::class : Offcut::class)::where('workshop_id', $m->workshop_id)->findOrFail($id);
         $ev = SheetEvent::where($type === 'chapa' ? 'sheet_id' : 'offcut_id', $x->id)->orderBy('id')->get();
-        $users = \App\Domains\Identity\Models\User::whereIn('id', $ev->pluck('user_id')->filter()->unique())->pluck('name', 'id');
+        $users = User::whereIn('id', $ev->pluck('user_id')->filter()->unique())->pluck('name', 'id');
 
         return response()->json(['data' => $ev->map(fn ($e) => ['kind' => $e->kind, 'from' => $e->from_status, 'to' => $e->to_status, 'note' => $e->note, 'user' => $users[$e->user_id] ?? null,
             'project_id' => $e->project_id, 'at' => $e->created_at?->toIso8601String()])]);
@@ -96,7 +98,7 @@ class MarceneiroStockController extends Controller
     public function finishCutting(Request $r, int $workshop, int $project): JsonResponse
     {
         $m = $this->member($r, $workshop, 'production.manage');
-        \App\Domains\Marcenaria\Models\Project::where('workshop_id', $m->workshop_id)->findOrFail($project);
+        Project::where('workshop_id', $m->workshop_id)->findOrFail($project);
 
         return response()->json(['data' => ['sheets' => $this->stock->finishCutting($m->workshop_id, $project, $r->user()->id)]]);
     }

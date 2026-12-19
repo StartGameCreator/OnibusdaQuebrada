@@ -18,7 +18,7 @@ class Workshop extends Model
 
     protected $table = 'mc_workshops';
 
-    protected $fillable = ['module_overrides', 'pos_settings', 
+    protected $fillable = ['module_overrides', 'pos_settings',
         'owner_user_id', 'kind', 'slug', 'trade_name', 'legal_name', 'document_type', 'document', 'document_masked', 'tagline', 'about', 'logo_media_id', 'cover_media_id',
         'phone', 'whatsapp', 'public_email', 'website', 'instagram', 'municipality_id', 'neighborhood', 'address', 'lat', 'lng', 'service_radius_km', 'service_municipalities',
         'avg_production_days', 'price_from_cents', 'warranty_policy', 'payment_terms', 'accepting_orders', 'next_available_on', 'status', 'review_note', 'verified_at',
@@ -29,7 +29,7 @@ class Workshop extends Model
 
     protected function casts(): array
     {
-        return ['plan_expires_at' => 'datetime', 
+        return ['plan_expires_at' => 'datetime',
             'document' => 'encrypted', 'phone' => 'encrypted', 'whatsapp' => 'encrypted', 'address' => 'encrypted',
             'service_municipalities' => 'array', 'module_overrides' => 'array', 'pos_settings' => 'array', 'accepting_orders' => 'boolean', 'next_available_on' => 'date', 'verified_at' => 'datetime', 'featured_until' => 'datetime',
             'lat' => 'float', 'lng' => 'float', 'rating_avg' => 'float',

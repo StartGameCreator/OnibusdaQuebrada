@@ -2,6 +2,7 @@
 
 namespace App\Domains\Marcenaria\Erp;
 
+use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Engine\CashFlow;
 use App\Domains\Marcenaria\Engine\Kpi;
 use App\Domains\Marcenaria\Models\CuttingPlan;
@@ -169,7 +170,7 @@ class DashboardService
         $titles = Project::whereIn('id', $late->pluck('project_id')->filter())->pluck('title', 'id');
         $done = (clone $po)->whereBetween('finished_at', [$f['from'].' 00:00:00', $f['to'].' 23:59:59'])->whereNotNull('assigned_user_id')
             ->selectRaw('assigned_user_id, count(*) as n')->groupBy('assigned_user_id')->pluck('n', 'assigned_user_id');
-        $names = \App\Domains\Identity\Models\User::whereIn('id', $done->keys())->pluck('name', 'id');
+        $names = User::whereIn('id', $done->keys())->pluck('name', 'id');
 
         return [
             'by_stage' => collect(McCatalog::PRODUCTION_STAGES)->except('delivered')->map(fn ($label, $k) => ['stage' => $k, 'label' => $label, 'count' => (int) ($byStage[$k] ?? 0)])->values(),
@@ -202,7 +203,7 @@ class DashboardService
     /** CSV (Excel abre direto: separador ";" e BOM UTF-8). */
     public static function csv(array $d): string
     {
-        $r = fn (int|null $c) => $c === null ? '' : number_format($c / 100, 2, ',', '');
+        $r = fn (?int $c) => $c === null ? '' : number_format($c / 100, 2, ',', '');
         $rows = [['Indicador', 'Valor'], ['Período', $d['period']['from'].' a '.$d['period']['to']], ['Faturamento (R$)', $r($d['sales']['revenue_cents'])],
             ['Vendas', $d['sales']['count']], ['Ticket médio (R$)', $r($d['sales']['ticket_cents'])], ['Orçamentos enviados', $d['quotes']['sent']],
             ['Orçamentos aprovados', $d['quotes']['approved']], ['Conversão (%)', $d['quotes']['conversion'] ?? ''], ['Ordens de produção abertas', $d['production']['open']],

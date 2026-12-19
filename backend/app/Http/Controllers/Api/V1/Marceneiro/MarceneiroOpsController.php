@@ -10,16 +10,19 @@ use App\Domains\Marcenaria\Models\Order;
 use App\Domains\Marcenaria\Models\Visit;
 use App\Domains\Marcenaria\Models\Warranty;
 use App\Domains\Marcenaria\Models\WorkshopMember;
+use App\Domains\Marcenaria\Services\CallService;
 use App\Domains\Marcenaria\Services\ConversationService;
 use App\Domains\Marcenaria\Services\OperationsService;
 use App\Domains\Marcenaria\Services\VisitService;
 use App\Domains\Marcenaria\Services\WorkshopAccess;
 use App\Domains\Marcenaria\Support\McCatalog;
+use App\Domains\Marcenaria\Support\PrivateFiles;
 use App\Domains\Tracking\Exceptions\TrackingException;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\Response;
 
 /** ADR-067: agenda de montagem, anexos e aprovações na conversa, produção (Kanban), estoque, financeiro, garantias e relatórios. */
 class MarceneiroOpsController extends Controller
@@ -55,11 +58,11 @@ class MarceneiroOpsController extends Controller
         return response()->json(['data' => $this->chat->attach($this->myConversation($r, $id), $r->user(), 'customer', $r->file('file'), $r->input('caption'))->toApiArray()], 201);
     }
 
-    public function customerFile(Request $r, int $id, int $mid): \Symfony\Component\HttpFoundation\Response
+    public function customerFile(Request $r, int $id, int $mid): Response
     {
         $f = $this->chat->attachment($this->myConversation($r, $id), $mid);
 
-        return \App\Domains\Marcenaria\Support\PrivateFiles::respond($f['disk'], $f['path'], $f['name'], $f['mime'], true);
+        return PrivateFiles::respond($f['disk'], $f['path'], $f['name'], $f['mime'], true);
     }
 
     public function customerApproval(Request $r, int $id, int $mid): JsonResponse
@@ -85,11 +88,11 @@ class MarceneiroOpsController extends Controller
         return response()->json(['data' => $this->chat->attach($this->panelConversation($r, $workshop, $id), $r->user(), 'workshop', $r->file('file'), $r->input('caption'))->toApiArray()], 201);
     }
 
-    public function panelFile(Request $r, int $workshop, int $id, int $mid): \Symfony\Component\HttpFoundation\Response
+    public function panelFile(Request $r, int $workshop, int $id, int $mid): Response
     {
         $f = $this->chat->attachment($this->panelConversation($r, $workshop, $id), $mid);
 
-        return \App\Domains\Marcenaria\Support\PrivateFiles::respond($f['disk'], $f['path'], $f['name'], $f['mime'], true);
+        return PrivateFiles::respond($f['disk'], $f['path'], $f['name'], $f['mime'], true);
     }
 
     public function panelApproval(Request $r, int $workshop, int $id): JsonResponse
@@ -133,7 +136,7 @@ class MarceneiroOpsController extends Controller
         $d = $r->validate(['item_type' => ['required', 'in:material,hardware,product'], 'item_id' => ['required', 'integer'], 'kind' => ['required', 'in:in,out,adjust'],
             'quantity' => ['required', 'numeric', 'min:0', 'max:1000000'], 'note' => ['nullable', 'string', 'max:200']]);
         if ($d['kind'] === 'adjust' && ! $m->can('stock.adjust')) { // ajuste de inventário é permissão própria (ADR-074, seção 41)
-            throw new \App\Domains\Tracking\Exceptions\TrackingException('forbidden', 'Seu acesso não permite ajustar o estoque.', 403);
+            throw new TrackingException('forbidden', 'Seu acesso não permite ajustar o estoque.', 403);
         }
         $inv = $this->ops->move($m->workshop_id, $d['item_type'], (int) $d['item_id'], $d['kind'], (float) $d['quantity'], $d['note'] ?? null, $r->user()->id, 'manual');
 
@@ -229,21 +232,21 @@ class MarceneiroOpsController extends Controller
 
     // ------------------------------------------------------------------ chamadas (ADR-071)
 
-    public function callConfig(Request $r, \App\Domains\Marcenaria\Services\CallService $calls): JsonResponse
+    public function callConfig(Request $r, CallService $calls): JsonResponse
     {
         return response()->json(['data' => $calls->config($r->user())]);
     }
 
-    public function customerCall(Request $r, int $id, \App\Domains\Marcenaria\Services\CallService $calls): JsonResponse
+    public function customerCall(Request $r, int $id, CallService $calls): JsonResponse
     {
-        $calls->signal($this->myConversation($r, $id), $r->user(), 'customer', $r->validate(\App\Domains\Marcenaria\Services\CallService::rules()));
+        $calls->signal($this->myConversation($r, $id), $r->user(), 'customer', $r->validate(CallService::rules()));
 
         return response()->json(['data' => ['ok' => true]]);
     }
 
-    public function panelCall(Request $r, int $workshop, int $id, \App\Domains\Marcenaria\Services\CallService $calls): JsonResponse
+    public function panelCall(Request $r, int $workshop, int $id, CallService $calls): JsonResponse
     {
-        $calls->signal($this->panelConversation($r, $workshop, $id)->load('workshop'), $r->user(), 'workshop', $r->validate(\App\Domains\Marcenaria\Services\CallService::rules()));
+        $calls->signal($this->panelConversation($r, $workshop, $id)->load('workshop'), $r->user(), 'workshop', $r->validate(CallService::rules()));
 
         return response()->json(['data' => ['ok' => true]]);
     }

@@ -17,7 +17,7 @@ final class XlsxReader
     /** @return list<list<string>> */
     public static function rows(string $path, int $maxRows = 5001): array
     {
-        $z = new ZipArchive();
+        $z = new ZipArchive;
         if ($z->open($path) !== true) {
             throw new EngineError('xlsx_invalid', 'Arquivo não é uma planilha .xlsx válida.');
         }

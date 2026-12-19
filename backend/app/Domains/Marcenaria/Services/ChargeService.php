@@ -13,6 +13,7 @@ use App\Domains\Marcenaria\Models\UsageEvent;
 use App\Domains\Marcenaria\Models\Wallet;
 use App\Domains\Marcenaria\Models\WalletEntry;
 use App\Domains\Marcenaria\Models\Workshop;
+use App\Domains\Marcenaria\Payments\PlatformCheckout;
 use App\Domains\Marcenaria\Support\McCatalog;
 use App\Domains\Tracking\Exceptions\TrackingException;
 use Illuminate\Support\Facades\DB;
@@ -181,7 +182,7 @@ class ChargeService
     {
         $w = Wallet::where('owner_type', $ownerType)->where('owner_id', $ownerId)->first();
 
-        return ['online_topup' => app(\App\Domains\Marcenaria\Payments\PlatformCheckout::class)->enabled(), 'balance_cents' => (int) ($w?->balance_cents ?? 0), 'entries' => $w ? WalletEntry::where('wallet_id', $w->id)->orderByDesc('id')->limit(30)->get()
+        return ['online_topup' => app(PlatformCheckout::class)->enabled(), 'balance_cents' => (int) ($w?->balance_cents ?? 0), 'entries' => $w ? WalletEntry::where('wallet_id', $w->id)->orderByDesc('id')->limit(30)->get()
             ->map(fn ($e) => ['delta_cents' => (int) $e->delta_cents, 'balance_after_cents' => (int) $e->balance_after_cents, 'reason' => $e->reason, 'note' => $e->note,
                 'at' => $e->created_at?->toIso8601String()]) : []];
     }

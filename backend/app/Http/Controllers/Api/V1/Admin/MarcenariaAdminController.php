@@ -4,22 +4,30 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Identity\Enums\RoleSlug;
+use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Models\Conversation;
 use App\Domains\Marcenaria\Models\DigitalProduct;
-use App\Domains\Marcenaria\Models\Subscription;
-use App\Domains\Marcenaria\Models\Supplier;
-use App\Domains\Marcenaria\Services\PlanService;
 use App\Domains\Marcenaria\Models\Plan;
 use App\Domains\Marcenaria\Models\QuoteRequest;
 use App\Domains\Marcenaria\Models\Review;
 use App\Domains\Marcenaria\Models\Specialty;
+use App\Domains\Marcenaria\Models\Subscription;
+use App\Domains\Marcenaria\Models\Supplier;
+use App\Domains\Marcenaria\Models\SupportMessage;
+use App\Domains\Marcenaria\Models\SupportTicket;
 use App\Domains\Marcenaria\Models\Visit;
 use App\Domains\Marcenaria\Models\Workshop;
+use App\Domains\Marcenaria\Services\ChargeService;
 use App\Domains\Marcenaria\Services\McNotifier;
+use App\Domains\Marcenaria\Services\PlanService;
 use App\Domains\Marcenaria\Services\PlatformSettings;
+use App\Domains\Marcenaria\Services\ReadinessService;
 use App\Domains\Marcenaria\Services\WorkshopAccess;
 use App\Domains\Marcenaria\Services\WorkshopService;
+use App\Domains\Marcenaria\Support\McCatalog;
+use App\Http\Controllers\Api\V1\Marceneiro\MarceneiroSupportController;
 use App\Http\Controllers\Controller;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -133,7 +141,7 @@ class MarcenariaAdminController extends Controller
     {
         $this->guard($r);
 
-        return response()->json(['data' => Plan::orderBy('position')->get(), 'meta' => ['erp_modules' => \App\Domains\Marcenaria\Support\McCatalog::ERP_MODULES]]);
+        return response()->json(['data' => Plan::orderBy('position')->get(), 'meta' => ['erp_modules' => McCatalog::ERP_MODULES]]);
     }
 
     public function savePlan(Request $r, ?int $id = null): JsonResponse
@@ -143,7 +151,7 @@ class MarcenariaAdminController extends Controller
             'description' => ['nullable', 'string', 'max:400'], 'price_cents' => ['required', 'integer', 'min:0', 'max:100000000'], 'interval' => ['required', 'in:month,year'],
             'features' => ['nullable', 'array', 'max:20'], 'features.*' => ['string', 'max:120'], 'limits' => ['nullable', 'array'], 'limits.*' => ['nullable', 'integer', 'min:0'],
             'active' => ['nullable', 'boolean'], 'position' => ['nullable', 'integer', 'min:0', 'max:99'],
-            'modules' => ['nullable', 'array'], 'modules.*' => [Rule::in(array_keys(\App\Domains\Marcenaria\Support\McCatalog::ERP_MODULES))]]);
+            'modules' => ['nullable', 'array'], 'modules.*' => [Rule::in(array_keys(McCatalog::ERP_MODULES))]]);
         $p = $id ? tap(Plan::findOrFail($id))->update($d) : Plan::create($d);
         Cache::forget('mc:catalog');
         $this->audit->log('marcenaria.plan_saved', $p, [], $r->user()->id);
@@ -251,7 +259,7 @@ class MarcenariaAdminController extends Controller
     // ------------------------------------------------------------------ cobranças de segundo nível (ADR-070)
 
     /** GET /admin/marcenaria/cobrancas — regras (todas liberadas por padrão) e uso dos últimos 30 dias */
-    public function charges(Request $r, \App\Domains\Marcenaria\Services\ChargeService $c): JsonResponse
+    public function charges(Request $r, ChargeService $c): JsonResponse
     {
         $this->guard($r);
 
@@ -259,7 +267,7 @@ class MarcenariaAdminController extends Controller
     }
 
     /** PUT /admin/marcenaria/cobrancas/{feature} {enabled, payer, price_cents, free_quota_month, notes} */
-    public function saveCharge(Request $r, string $feature, \App\Domains\Marcenaria\Services\ChargeService $c): JsonResponse
+    public function saveCharge(Request $r, string $feature, ChargeService $c): JsonResponse
     {
         $this->guard($r);
         $d = $r->validate(['enabled' => ['required', 'boolean'], 'payer' => ['required', 'in:workshop,customer'], 'price_cents' => ['nullable', 'integer', 'min:0', 'max:10000000'],
@@ -270,14 +278,14 @@ class MarcenariaAdminController extends Controller
     }
 
     /** POST /admin/marcenaria/carteiras {owner_type: workshop|user, owner: id da vitrine ou e-mail, amount_cents (+/−), reason: topup|adjust, note} — depois de receber */
-    public function walletEntry(Request $r, \App\Domains\Marcenaria\Services\ChargeService $c): JsonResponse
+    public function walletEntry(Request $r, ChargeService $c): JsonResponse
     {
         $this->guard($r);
         $d = $r->validate(['owner_type' => ['required', 'in:workshop,user'], 'owner' => ['required', 'string', 'max:160'], 'amount_cents' => ['required', 'integer', 'between:-10000000,10000000', 'not_in:0'],
             'reason' => ['required', 'in:topup,adjust'], 'note' => ['required', 'string', 'max:300']]);
         $id = $d['owner_type'] === 'workshop'
             ? Workshop::where('id', ctype_digit($d['owner']) ? (int) $d['owner'] : 0)->orWhere('slug', $d['owner'])->value('id')
-            : \App\Domains\Identity\Models\User::where('email', mb_strtolower(trim($d['owner'])))->value('id');
+            : User::where('email', mb_strtolower(trim($d['owner'])))->value('id');
         if (! $id) {
             return response()->json(['message' => $d['owner_type'] === 'workshop' ? 'Vitrine não encontrada (use o número ou o endereço).' : 'Nenhuma conta com esse e-mail.'], 422);
         }
@@ -287,7 +295,7 @@ class MarcenariaAdminController extends Controller
     }
 
     /** GET /admin/marcenaria/prontidao — o que já está configurado e o que falta (ADR-071). Nunca mostra segredo. */
-    public function readiness(Request $r, \App\Domains\Marcenaria\Services\ReadinessService $rs): JsonResponse
+    public function readiness(Request $r, ReadinessService $rs): JsonResponse
     {
         $this->guard($r);
 
@@ -295,23 +303,23 @@ class MarcenariaAdminController extends Controller
     }
 
     /** PUT /admin/marcenaria/vitrines/{id}/modulos {overrides: {pos: true, fiscal: false}} — exceção ao plano (ADR-073). */
-    public function workshopModules(Request $r, int $id, \App\Domains\Marcenaria\Services\WorkshopAccess $access): JsonResponse
+    public function workshopModules(Request $r, int $id, WorkshopAccess $access): JsonResponse
     {
         $this->guard($r);
-        $keys = array_keys(\App\Domains\Marcenaria\Support\McCatalog::ERP_MODULES);
+        $keys = array_keys(McCatalog::ERP_MODULES);
         $d = $r->validate(['overrides' => ['present', 'array'], 'overrides.*' => ['nullable', 'boolean']]);
         $over = array_filter(array_intersect_key($d['overrides'], array_flip($keys)), fn ($v) => $v !== null);
         $w = Workshop::findOrFail($id);
         $w->update(['module_overrides' => $over ?: null]);
         $this->audit->log('marcenaria.erp_modules_override', $w, $over, $r->user()->id);
 
-        return response()->json(['data' => ['overrides' => $w->module_overrides, 'modules' => $access->modules($w), 'labels' => \App\Domains\Marcenaria\Support\McCatalog::ERP_MODULES]]);
+        return response()->json(['data' => ['overrides' => $w->module_overrides, 'modules' => $access->modules($w), 'labels' => McCatalog::ERP_MODULES]]);
     }
 
     // ------------------------------------------------------------------ uso, segurança e suporte (ADR-085)
 
     /** GET /admin/marcenaria/uso — contagens por empresa (só metadados; nenhum dado privado das marcenarias). */
-    public function usage(Request $r, \App\Domains\Marcenaria\Services\WorkshopAccess $access): JsonResponse
+    public function usage(Request $r, WorkshopAccess $access): JsonResponse
     {
         $this->guard($r);
         $since = now()->subDays(30);
@@ -334,7 +342,7 @@ class MarcenariaAdminController extends Controller
         return response()->json(['data' => $ws->map(fn ($w) => ['id' => $w->id, 'name' => $w->trade_name, 'status' => $w->status, 'plan' => $w->plan_slug, 'modules' => count($access->modules($w)),
             'users' => (int) ($members[$w->id] ?? 0), 'projects' => (int) ($projects[$w->id] ?? 0), 'orders_30d' => (int) ($orders30[$w->id] ?? 0), 'pos_sales_30d' => (int) ($pos30[$w->id] ?? 0),
             'ai_requests_30d' => (int) ($ai30[$w->id] ?? 0), 'private_storage_bytes' => (int) ($bytes[$w->id] ?? 0), 'open_support' => (int) ($support[$w->id] ?? 0),
-            'last_activity' => isset($last[$w->id]) ? \Carbon\Carbon::parse($last[$w->id])->toIso8601String() : null])->values()->all(),
+            'last_activity' => isset($last[$w->id]) ? Carbon::parse($last[$w->id])->toIso8601String() : null])->values()->all(),
             'note' => 'Armazenamento = fotos e documentos privados do ERP (produção, entregas, pessoas). Fotos públicas da vitrine ficam na mídia do ecossistema.']);
     }
 
@@ -364,7 +372,7 @@ class MarcenariaAdminController extends Controller
         $this->audit->log('admin.marcenaria_security_viewed', null, ['filter' => $d], $r->user()->id);
 
         return response()->json(['data' => $q->map(fn ($x) => ['id' => $x->id, 'action' => $x->action, 'target' => $x->auditable_type ? class_basename($x->auditable_type).' #'.$x->auditable_id : null,
-            'user' => $x->user, 'email' => $x->email, 'ip' => $x->ip_address, 'at' => \Carbon\Carbon::parse($x->created_at)->toIso8601String()])->all()]);
+            'user' => $x->user, 'email' => $x->email, 'ip' => $x->ip_address, 'at' => Carbon::parse($x->created_at)->toIso8601String()])->all()]);
     }
 
     /** GET /admin/marcenaria/suporte?status= */
@@ -372,28 +380,28 @@ class MarcenariaAdminController extends Controller
     {
         $this->guard($r);
         $st = $r->query('status', 'open,waiting');
-        $list = \App\Domains\Marcenaria\Models\SupportTicket::when($st !== 'all', fn ($q) => $q->whereIn('status', explode(',', (string) $st)))->orderByDesc('last_message_at')->limit(200)->get();
+        $list = SupportTicket::when($st !== 'all', fn ($q) => $q->whereIn('status', explode(',', (string) $st)))->orderByDesc('last_message_at')->limit(200)->get();
         $names = Workshop::whereIn('id', $list->pluck('workshop_id'))->pluck('trade_name', 'id');
 
-        return response()->json(['data' => $list->map(fn ($t) => \App\Http\Controllers\Api\V1\Marceneiro\MarceneiroSupportController::view($t, false) + ['workshop' => $names[$t->workshop_id] ?? null])->all()]);
+        return response()->json(['data' => $list->map(fn ($t) => MarceneiroSupportController::view($t, false) + ['workshop' => $names[$t->workshop_id] ?? null])->all()]);
     }
 
     public function supportShow(Request $r, int $id): JsonResponse
     {
         $this->guard($r);
-        $t = \App\Domains\Marcenaria\Models\SupportTicket::findOrFail($id);
+        $t = SupportTicket::findOrFail($id);
 
-        return response()->json(['data' => \App\Http\Controllers\Api\V1\Marceneiro\MarceneiroSupportController::view($t, true) + ['workshop' => Workshop::whereKey($t->workshop_id)->value('trade_name')]]);
+        return response()->json(['data' => MarceneiroSupportController::view($t, true) + ['workshop' => Workshop::whereKey($t->workshop_id)->value('trade_name')]]);
     }
 
     /** POST /admin/marcenaria/suporte/{id} {body?, status?, priority?} — resposta da plataforma (avisa quem abriu). */
     public function supportReply(Request $r, int $id, McNotifier $notify): JsonResponse
     {
         $this->guard($r);
-        $t = \App\Domains\Marcenaria\Models\SupportTicket::findOrFail($id);
+        $t = SupportTicket::findOrFail($id);
         $d = $r->validate(['body' => ['nullable', 'string', 'min:2', 'max:4000'], 'status' => ['nullable', 'in:open,answered,waiting,closed'], 'priority' => ['nullable', 'in:low,normal,high']]);
         if (! empty($d['body'])) {
-            \App\Domains\Marcenaria\Models\SupportMessage::create(['ticket_id' => $t->id, 'user_id' => $r->user()->id, 'from_platform' => true, 'body' => $d['body'], 'created_at' => now()]);
+            SupportMessage::create(['ticket_id' => $t->id, 'user_id' => $r->user()->id, 'from_platform' => true, 'body' => $d['body'], 'created_at' => now()]);
             $t->update(['status' => $d['status'] ?? 'answered', 'last_message_at' => now()]);
             if ($t->user_id) {
                 try {
@@ -406,6 +414,6 @@ class MarcenariaAdminController extends Controller
         }
         $this->audit->log('admin.marcenaria_support_reply', $t, array_keys(array_filter($d)), $r->user()->id);
 
-        return response()->json(['data' => \App\Http\Controllers\Api\V1\Marceneiro\MarceneiroSupportController::view($t->fresh(), true)]);
+        return response()->json(['data' => MarceneiroSupportController::view($t->fresh(), true)]);
     }
 }

@@ -6,6 +6,7 @@ use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Models\User;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\RealEstate\Models\PropertyPhoto;
+use App\Domains\RealEstate\Services\ListingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -155,7 +156,7 @@ class RealEstateTest extends TestCase
         $this->advertiser('broker');
         $id = $this->listing(['purpose' => 'sale', 'price_cents' => 45000000]);
         Property::whereKey($id)->update(['status' => 'published', 'published_at' => now()->subDays(61), 'expires_at' => now()->subDay()]);
-        app(\App\Domains\RealEstate\Services\ListingService::class)->expire();
+        app(ListingService::class)->expire();
         $this->assertSame('expired', Property::find($id)->status);
         $this->postJson("/api/v1/imoveis/me/listings/$id/renew")->assertOk()->assertJsonPath('data.status', 'published');
     }

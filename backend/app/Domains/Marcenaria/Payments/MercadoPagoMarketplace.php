@@ -7,6 +7,7 @@ use App\Domains\Marcenaria\Models\Payment;
 use App\Domains\Marcenaria\Models\PaymentAccount;
 use App\Domains\Marcenaria\Models\Workshop;
 use App\Domains\Tracking\Exceptions\TrackingException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -152,7 +153,7 @@ class MercadoPagoMarketplace
         return (bool) config('onibus.marcenaria.pos_mp_enabled') && $this->configured() && (string) config('services.mercadopago.webhook_secret') !== '';
     }
 
-    private function fail(string $code, string $what, \Illuminate\Http\Client\Response $res): never
+    private function fail(string $code, string $what, Response $res): never
     {
         $msg = (string) ($res->json('errors.0.message') ?? $res->json('message') ?? 'erro');
         throw new TrackingException($code, $what.' ('.$res->status().': '.mb_substr($msg, 0, 160).')', 502);

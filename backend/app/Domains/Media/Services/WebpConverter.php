@@ -22,7 +22,7 @@ class WebpConverter
     /**
      * @param  int[]  $widths
      * @return array{width:int,height:int,files:array<int,string>,bytes:int,placeholder:string}
-     *               files: largura => conteúdo WebP binário
+     *                                                                                          files: largura => conteúdo WebP binário
      */
     public function convert(string $path, array $widths, int $quality = 82, int $minSide = 600): array
     {

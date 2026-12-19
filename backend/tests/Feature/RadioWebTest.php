@@ -129,7 +129,7 @@ class RadioWebTest extends TestCase
         $this->chatter('autor');
         $id = $this->postJson('/api/v1/radio-web/chat/rooms/geral/messages', ['body' => 'mensagem ruim'])->json('data.id');
 
-        foreach (['a1', 'a2', 'a3'] as $nick) {
+        foreach (['ouvinte_a1', 'ouvinte_a2', 'ouvinte_a3'] as $nick) {
             $this->chatter($nick);
             $this->postJson("/api/v1/radio-web/chat/messages/{$id}/report", ['reason' => 'ofensa'])->assertCreated();
         }

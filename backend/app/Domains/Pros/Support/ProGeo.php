@@ -36,7 +36,7 @@ final class ProGeo
         if ($municipalityId && ($m = Municipality::find($municipalityId, ['id', 'name', 'center_lat', 'center_lng'])) && $m->center_lat !== null) {
             $d = ProCatalog::km($lat, $lng, (float) $m->center_lat, (float) $m->center_lng);
             if ($d > $maxKm) {
-                throw new TrackingException('gps_far', "A posição GPS está a ~".round($d)." km de {$m->name}. Confira o município ou use o GPS no local de atendimento.", 422);
+                throw new TrackingException('gps_far', 'A posição GPS está a ~'.round($d)." km de {$m->name}. Confira o município ou use o GPS no local de atendimento.", 422);
             }
         }
 

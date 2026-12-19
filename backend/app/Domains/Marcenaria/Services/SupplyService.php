@@ -3,6 +3,7 @@
 namespace App\Domains\Marcenaria\Services;
 
 use App\Domains\Administration\Services\AuditLogger;
+use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Engine\RfqComparator;
 use App\Domains\Marcenaria\Models\FinancialTransaction;
 use App\Domains\Marcenaria\Models\HardwareItem;
@@ -14,7 +15,6 @@ use App\Domains\Marcenaria\Models\Supplier;
 use App\Domains\Marcenaria\Models\Workshop;
 use App\Domains\Marcenaria\Support\McCatalog;
 use App\Domains\Tracking\Exceptions\TrackingException;
-use App\Domains\Identity\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 

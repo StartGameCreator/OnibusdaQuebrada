@@ -38,7 +38,6 @@ return [
         'private_key' => env('WEBPUSH_VAPID_PRIVATE_KEY'),
     ],
 
-
     // Assistente de redação (Gemini API). O jornalista conecta a própria conta Google (OAuth)
     // ou informa a própria chave de API do AI Studio. Nenhuma chave da plataforma é usada.
     'gemini' => [

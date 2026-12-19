@@ -32,6 +32,7 @@ final class ScheduleQuery
             if ($ids) {
                 return $ids;
             }
+
             // Sem calendário de feriado cadastrado: usa o de domingo, prática comum das operadoras
             return $calendars->filter(fn (ServiceCalendar $c) => (bool) $c->sunday)->pluck('id')->all();
         }

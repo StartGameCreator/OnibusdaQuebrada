@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Models\ChartAccount;
+use App\Domains\Marcenaria\Models\FinAccount;
 use App\Domains\Marcenaria\Models\FinancialTransaction;
 use App\Domains\Marcenaria\Models\FinMovement;
 use App\Domains\Marcenaria\Models\Order;
@@ -53,7 +54,7 @@ class ErpFinanceTest extends TestCase
     {
         $this->getJson("{$this->f}/cadastros")->assertOk()->assertJsonPath('data.chart.0.code', '1.01');
         $bank = $this->account('Banco', 100000);
-        $this->assertSame('…6789', \App\Domains\Marcenaria\Models\FinAccount::find($bank)->number_masked); // nunca a conta inteira
+        $this->assertSame('…6789', FinAccount::find($bank)->number_masked); // nunca a conta inteira
         $ids = $this->postJson("{$this->f}/titulos", ['kind' => 'receivable', 'description' => 'Cozinha Carla', 'amount_cents' => 100000, 'installments' => 3, 'due_on' => today()->toDateString(),
             'chart_account_id' => $this->chart('1.01'), 'counterparty' => 'Carla'])->assertCreated()->json('data.ids');
         $this->assertSame([33334, 33333, 33333], FinancialTransaction::whereIn('id', $ids)->orderBy('id')->pluck('amount_cents')->map(fn ($v) => (int) $v)->all());
@@ -86,7 +87,7 @@ class ErpFinanceTest extends TestCase
         $this->postJson("{$this->f}/titulos", ['kind' => 'payable', 'description' => 'Chapas', 'amount_cents' => 40000, 'due_on' => $day, 'chart_account_id' => $this->chart('3.01')])->assertCreated();
         $this->postJson("{$this->f}/titulos", ['kind' => 'payable', 'description' => 'Aluguel', 'amount_cents' => 20000, 'due_on' => $day, 'chart_account_id' => $this->chart('4.01')])->assertCreated();
         $this->postJson("{$this->f}/titulos", ['kind' => 'receivable', 'description' => 'Sinal', 'amount_cents' => 50000, 'due_on' => $day, 'chart_account_id' => $this->chart('6.01')])->assertCreated();
-        $q = "?from=".today()->startOfMonth()->toDateString()."&to=".today()->endOfMonth()->toDateString();
+        $q = '?from='.today()->startOfMonth()->toDateString().'&to='.today()->endOfMonth()->toDateString();
         $comp = $this->getJson("{$this->f}/dre{$q}&basis=competence")->assertOk()->json('data.result');
         $this->assertSame([100000, 40000, 60000, 40000], [$comp['net_revenue'], $comp['cost'], $comp['gross_profit'], $comp['result']]); // adiantamento fora do DRE
         $this->assertSame(0, $this->getJson("{$this->f}/dre{$q}&basis=cash")->json('data.result.net_revenue')); // nada recebido ainda
@@ -115,7 +116,7 @@ class ErpFinanceTest extends TestCase
         $this->getJson("{$this->f}/cadastros")->assertOk();
         $bank = $this->account('Banco');
         $pay = $this->postJson("{$this->f}/titulos", ['kind' => 'payable', 'description' => 'Madeireira boleto', 'amount_cents' => 15000, 'due_on' => '2026-12-15', 'counterparty' => 'Madeireira'])->json('data.ids.0');
-        $ofx = "<OFX><BANKTRANLIST><STMTTRN><DTPOSTED>20261215<TRNAMT>-150.00<FITID>A1<NAME>MADEIREIRA</STMTTRN><STMTTRN><DTPOSTED>20261216<TRNAMT>-12.90<FITID>A2<MEMO>Tarifa pacote</STMTTRN></BANKTRANLIST></OFX>";
+        $ofx = '<OFX><BANKTRANLIST><STMTTRN><DTPOSTED>20261215<TRNAMT>-150.00<FITID>A1<NAME>MADEIREIRA</STMTTRN><STMTTRN><DTPOSTED>20261216<TRNAMT>-12.90<FITID>A2<MEMO>Tarifa pacote</STMTTRN></BANKTRANLIST></OFX>';
         $up = fn () => UploadedFile::fake()->createWithContent('extrato.ofx', $ofx);
         $this->post("{$this->f}/conciliacao/importar", ['account_id' => $bank, 'source' => 'ofx', 'file' => $up()], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('data.lines', 2);
         $this->post("{$this->f}/conciliacao/importar", ['account_id' => $bank, 'source' => 'ofx', 'file' => $up()], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('data.duplicates', 2);
@@ -149,8 +150,8 @@ class ErpFinanceTest extends TestCase
         $c = $this->getJson("{$this->f}/custeio/projetos/{$p->id}")->assertOk()->json('data');
         $this->assertSame(100000, $c['price']);
         $this->assertSame(5000, collect($c['rows'])->firstWhere('key', 'transport')['actual']);
-        $this->assertSame(95.0, $c['actual']['margin_pct']);
-        $this->assertSame(1900.0, $c['actual']['markup_pct']);
+        $this->assertEquals(95.0, $c['actual']['margin_pct']);
+        $this->assertEquals(1900.0, $c['actual']['markup_pct']);
         $this->putJson("{$this->f}/custeio/configuracoes", ['overhead_bp' => 1000])->assertOk();
         $this->assertSame(500, collect($this->getJson("{$this->f}/custeio/projetos/{$p->id}")->json('data.rows'))->firstWhere('key', 'overhead')['actual']);
     }

@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers\Api\V1\Marceneiro;
 
+use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Marcenaria\Models\Conversation;
 use App\Domains\Marcenaria\Models\Order;
 use App\Domains\Marcenaria\Models\QuoteRequest;
+use App\Domains\Marcenaria\Models\UserTour;
 use App\Domains\Marcenaria\Models\Visit;
 use App\Domains\Marcenaria\Models\Workshop;
 use App\Domains\Marcenaria\Services\ConversationService;
 use App\Domains\Marcenaria\Services\QuoteRequestService;
 use App\Domains\Marcenaria\Services\ReviewService;
 use App\Domains\Marcenaria\Services\VisitService;
+use App\Domains\Marcenaria\Services\WhatsAppNotifier;
 use App\Domains\Marcenaria\Services\WorkshopAccess;
 use App\Domains\Marcenaria\Services\WorkshopService;
 use App\Domains\Marcenaria\Support\McCatalog;
@@ -153,16 +156,16 @@ class MarceneiroMeController extends Controller
     }
 
     /** GET/PUT /marceneiro/notificacoes — consentimento para avisos por WhatsApp (ADR-069). */
-    public function notifications(Request $r, \App\Domains\Marcenaria\Services\WhatsAppNotifier $wa): JsonResponse
+    public function notifications(Request $r, WhatsAppNotifier $wa): JsonResponse
     {
         return response()->json(['data' => $wa->prefs($r->user()->id)]);
     }
 
-    public function saveNotifications(Request $r, \App\Domains\Marcenaria\Services\WhatsAppNotifier $wa): JsonResponse
+    public function saveNotifications(Request $r, WhatsAppNotifier $wa): JsonResponse
     {
         $d = $r->validate(['whatsapp_opt_in' => ['required', 'boolean'], 'phone' => ['nullable', 'string', 'max:20'], 'events' => ['nullable', 'array'], 'events.*' => ['string', 'max:40']]);
         $out = $wa->save($r->user()->id, (bool) $d['whatsapp_opt_in'], $d['phone'] ?? null, $d['events'] ?? null);
-        app(\App\Domains\Administration\Services\AuditLogger::class)->log($d['whatsapp_opt_in'] ? 'marcenaria.whatsapp_opt_in' : 'marcenaria.whatsapp_opt_out', null, [], $r->user()->id);
+        app(AuditLogger::class)->log($d['whatsapp_opt_in'] ? 'marcenaria.whatsapp_opt_in' : 'marcenaria.whatsapp_opt_out', null, [], $r->user()->id);
 
         return response()->json(['data' => $out]);
     }
@@ -170,7 +173,7 @@ class MarceneiroMeController extends Controller
     /** GET /marceneiro/tutoriais — tutoriais já vistos/pulados por esta pessoa (ADR-072). */
     public function tours(Request $r): JsonResponse
     {
-        return response()->json(['data' => \App\Domains\Marcenaria\Models\UserTour::where('user_id', $r->user()->id)->get(['tour', 'status', 'version'])
+        return response()->json(['data' => UserTour::where('user_id', $r->user()->id)->get(['tour', 'status', 'version'])
             ->mapWithKeys(fn ($t) => [$t->tour => ['status' => $t->status, 'version' => (int) $t->version]])]);
     }
 
@@ -180,7 +183,7 @@ class MarceneiroMeController extends Controller
         $d = $r->validate(['items' => ['required', 'array', 'min:1', 'max:20'], 'items.*.tour' => ['required', 'string', 'regex:/^[a-z_]{3,40}$/'],
             'items.*.status' => ['required', 'in:done,skipped'], 'items.*.version' => ['nullable', 'integer', 'min:1', 'max:99']]);
         foreach ($d['items'] as $it) {
-            \App\Domains\Marcenaria\Models\UserTour::updateOrCreate(['user_id' => $r->user()->id, 'tour' => $it['tour']], ['status' => $it['status'], 'version' => $it['version'] ?? 1]);
+            UserTour::updateOrCreate(['user_id' => $r->user()->id, 'tour' => $it['tour']], ['status' => $it['status'], 'version' => $it['version'] ?? 1]);
         }
 
         return $this->tours($r);
@@ -189,7 +192,7 @@ class MarceneiroMeController extends Controller
     /** DELETE /marceneiro/tutoriais — mostrar todos de novo. */
     public function resetTours(Request $r): JsonResponse
     {
-        \App\Domains\Marcenaria\Models\UserTour::where('user_id', $r->user()->id)->delete();
+        UserTour::where('user_id', $r->user()->id)->delete();
 
         return response()->json(['data' => []]);
     }

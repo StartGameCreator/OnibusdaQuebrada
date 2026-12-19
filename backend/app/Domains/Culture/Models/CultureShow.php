@@ -2,6 +2,7 @@
 
 namespace App\Domains\Culture\Models;
 
+use App\Domains\Culture\Support\CultureCatalog;
 use App\Domains\Geolocation\Models\AdministrativeRegion;
 use App\Domains\Geolocation\Models\Municipality;
 use Illuminate\Database\Eloquent\Model;
@@ -40,7 +41,7 @@ class CultureShow extends Model
             'region' => $this->region?->name, 'municipality' => $this->municipality?->name, 'municipality_id' => $this->municipality_id, 'uf' => $this->municipality?->uf, 'lat' => $this->lat, 'lng' => $this->lng,
             'free' => $this->free, 'ticket_info' => $this->ticket_info, 'ticket_url' => $this->ticket_url, 'status' => $this->status, 'going_count' => $this->going_count,
             'past' => (bool) $this->starts_at?->lt(now()->subHours(5)),
-            'artist' => $p ? ['name' => $p->name, 'url_path' => "/@{$p->slug}", 'avatar' => $p->avatar?->status === 'ready' ? $p->avatar->toApiArray()['thumb'] : null, 'kind_label' => \App\Domains\Culture\Support\CultureCatalog::KINDS[$p->kind] ?? null] : null,
+            'artist' => $p ? ['name' => $p->name, 'url_path' => "/@{$p->slug}", 'avatar' => $p->avatar?->status === 'ready' ? $p->avatar->toApiArray()['thumb'] : null, 'kind_label' => CultureCatalog::KINDS[$p->kind] ?? null] : null,
         ];
     }
 }

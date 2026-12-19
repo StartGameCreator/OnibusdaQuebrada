@@ -32,6 +32,7 @@ class ProcessDeletionRequestsCommand extends Command
         foreach ($users as $user) {
             if ($this->option('dry-run')) {
                 $this->line("Seria anonimizado: usuário #{$user->id}");
+
                 continue;
             }
 

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class PropertyAdvertiser extends Model
 {
     protected $primaryKey = 'user_id';
+
     public $incrementing = false;
 
     protected $fillable = ['user_id', 'kind', 'display_name', 'creci', 'creci_verified_at', 'phone', 'whatsapp', 'logo_path', 'suspended_at'];

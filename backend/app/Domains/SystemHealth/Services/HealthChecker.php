@@ -3,7 +3,9 @@
 namespace App\Domains\SystemHealth\Services;
 
 use App\Domains\Radio\Models\RadioStation;
+use App\Domains\SystemHealth\Support\SecretMasker;
 use App\Domains\SystemHealth\Support\Status;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -126,12 +128,12 @@ class HealthChecker
         if (! $audit) {
             $checks[] = $this->c('db_audit', 'app', 'Auditoria do banco', Status::UNKNOWN, 'ainda não rodou', 'Roda todo dia às 04:45 ou pelo botão na aba Banco de dados (php artisan db:audit).');
         } else {
-            $age = now()->diffInHours(\Carbon\Carbon::parse($audit['ran_at']));
+            $age = now()->diffInHours(Carbon::parse($audit['ran_at']));
             $st = $age > 48 ? Status::worst([$audit['status'], Status::WARNING]) : $audit['status'];
             $s = $audit['summary'];
             $checks[] = $this->c('db_audit', 'app', 'Auditoria do banco', $st,
                 $s['critical'] ? "{$s['critical']} crítico(s)" : ($s['warning'] ? "{$s['warning']} atenção" : 'tudo certo'),
-                'Última: '.\Carbon\Carbon::parse($audit['ran_at'])->timezone(config('app.timezone'))->format('d/m H:i').($age > 48 ? ' (atrasada: confira o agendador)' : ''));
+                'Última: '.Carbon::parse($audit['ran_at'])->timezone(config('app.timezone'))->format('d/m H:i').($age > 48 ? ' (atrasada: confira o agendador)' : ''));
         }
 
         // Redis (se algo do sistema usa)
@@ -377,6 +379,6 @@ class HealthChecker
 
     private function short(Throwable $e): string
     {
-        return mb_substr(\App\Domains\SystemHealth\Support\SecretMasker::mask($e->getMessage()), 0, 200);
+        return mb_substr(SecretMasker::mask($e->getMessage()), 0, 200);
     }
 }

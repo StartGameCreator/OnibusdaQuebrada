@@ -26,7 +26,7 @@ class RadioListenController extends Controller
             'source' => ['required', Rule::in(RadioAudienceService::SOURCES)],
             'platform' => ['required', Rule::in(RadioAudienceService::PLATFORMS)],
             'device' => ['required', Rule::in(RadioAudienceService::DEVICES)],
-            'via' => ['nullable', 'string', 'max:20'],
+            'via' => ['nullable', 'string', 'max:255'], // origem desconhecida vira "other" no serviço
             'campaign' => ['nullable', 'string', 'max:80'],
             // Só com consentimento do ouvinte; o aparelho já manda arredondado (~1 km)
             'lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:lng'],

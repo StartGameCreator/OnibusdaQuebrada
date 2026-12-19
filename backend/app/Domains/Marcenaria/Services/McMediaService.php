@@ -91,7 +91,9 @@ class McMediaService
 
     private function attach(PortfolioMedia $m): void
     {
-        $field = match ($m->role) { 'logo' => 'logo_media_id', 'cover' => 'cover_media_id', default => null };
+        $field = match ($m->role) {
+            'logo' => 'logo_media_id', 'cover' => 'cover_media_id', default => null
+        };
         $w = $field ? Workshop::find($m->workshop_id) : null;
         if (! $w) {
             return;

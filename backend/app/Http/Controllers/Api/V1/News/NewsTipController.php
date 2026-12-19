@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1\News;
 
+use App\Domains\News\Models\NewsArticle;
 use App\Domains\News\Models\NewsTip;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /** "Envie sua pauta": sugestão de leitor logado, visível só para a redação. */
 class NewsTipController extends Controller
@@ -19,7 +21,7 @@ class NewsTipController extends Controller
             'location' => ['nullable', 'string', 'max:160'],
             'municipality_id' => ['nullable', 'integer', 'exists:municipalities,id'],
             'contact_allowed' => ['sometimes', 'boolean'],
-            'portal' => ['sometimes', \Illuminate\Validation\Rule::in(\App\Domains\News\Models\NewsArticle::PORTALS)],
+            'portal' => ['sometimes', Rule::in(NewsArticle::PORTALS)],
         ]);
         NewsTip::create([
             ...array_map(fn ($v) => is_string($v) ? trim(strip_tags($v)) : $v, $data),

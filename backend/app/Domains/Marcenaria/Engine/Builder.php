@@ -10,12 +10,19 @@ namespace App\Domains\Marcenaria\Engine;
 final class Builder
 {
     private array $components = [];
+
     private array $byKey = [];
+
     private array $hardware = [];
+
     private array $moduleHardware = [];
+
     private array $joints = [];
+
     private array $warnings = [];
+
     private array $errors = [];
+
     public int $module = 0;
 
     public function __construct(public readonly Rules $rules) {}

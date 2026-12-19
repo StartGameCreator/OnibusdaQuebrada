@@ -26,9 +26,21 @@ return [
         Slots::available(['mon' => [['09:00', '10:00']]], ['mon' => [['09:00', '10:00']]], 'mon', [], 90, 15) === [] || $f[] = 'não cabe';
         Slots::overlaps(600, 630, 630, 660) === false || $f[] = 'fim exclusivo';
         Slots::overlaps(600, 631, 630, 660) === true || $f[] = 'sobreposição de 1 min';
-        try { Slots::normalizeWeek(['mon' => [['09:00', '12:00'], ['11:00', '13:00']]]); $f[] = 'aceitou sobreposição'; } catch (BbError) {}
-        try { Slots::normalizeWeek(['mon' => [['10:00', '09:00']]]); $f[] = 'aceitou início depois do fim'; } catch (BbError) {}
-        try { Slots::normalizeWeek(['mon' => [['25:00', '26:00']]]); $f[] = 'aceitou hora inválida'; } catch (BbError) {}
+        try {
+            Slots::normalizeWeek(['mon' => [['09:00', '12:00'], ['11:00', '13:00']]]);
+            $f[] = 'aceitou sobreposição';
+        } catch (BbError) {
+        }
+        try {
+            Slots::normalizeWeek(['mon' => [['10:00', '09:00']]]);
+            $f[] = 'aceitou início depois do fim';
+        } catch (BbError) {
+        }
+        try {
+            Slots::normalizeWeek(['mon' => [['25:00', '26:00']]]);
+            $f[] = 'aceitou hora inválida';
+        } catch (BbError) {
+        }
 
         return $f;
     },
@@ -50,7 +62,11 @@ return [
         array_column(Commission::split(array_fill(0, 3, ['kind' => 'service', 'total_cents' => 1000, 'member_id' => null]), 100), 'discount_cents') === [33, 33, 34] || $f[] = 'resto no último';
         // sem barbeiro não tem comissão; arredonda para baixo (333 × 33,33% = 110,98 → 110)
         Commission::split([['kind' => 'service', 'total_cents' => 333, 'member_id' => 5, 'bp' => 3333]], 0)[0]['commission_cents'] === 110 || $f[] = 'arredondamento';
-        try { Commission::split([['kind' => 'service', 'total_cents' => 100]], 200); $f[] = 'desconto maior que total'; } catch (BbError) {}
+        try {
+            Commission::split([['kind' => 'service', 'total_cents' => 100]], 200);
+            $f[] = 'desconto maior que total';
+        } catch (BbError) {
+        }
 
         return $f;
     },

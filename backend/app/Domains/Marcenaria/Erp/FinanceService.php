@@ -353,7 +353,9 @@ class FinanceService
                     'category' => $chart?->legacy_category ?? 'outros', 'description' => $r->description, 'amount_cents' => $r->amount_cents, 'status' => 'open', 'counterparty' => $r->counterparty,
                     'chart_account_id' => $r->chart_account_id, 'cost_center_id' => $r->cost_center_id, 'created_by_user_id' => $r->created_by]);
                 $n += $t->wasRecentlyCreated ? 1 : 0;
-                $next = match ($r->frequency) { 'weekly' => $next->addWeek(), 'yearly' => $next->addYearNoOverflow(), default => $next->addMonthNoOverflow() };
+                $next = match ($r->frequency) {
+                    'weekly' => $next->addWeek(), 'yearly' => $next->addYearNoOverflow(), default => $next->addMonthNoOverflow()
+                };
             }
             $r->update(['next_on' => $next->toDateString(), 'active' => ! $r->ends_on || $next->lte($r->ends_on)]);
         }

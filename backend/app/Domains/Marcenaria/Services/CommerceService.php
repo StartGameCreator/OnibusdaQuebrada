@@ -6,9 +6,12 @@ use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Engine\OrderFlow;
 use App\Domains\Marcenaria\Engine\QuoteCalculator;
+use App\Domains\Marcenaria\Erp\AutomationService;
+use App\Domains\Marcenaria\Erp\PosChargeService;
+use App\Domains\Marcenaria\Erp\ProposalService;
 use App\Domains\Marcenaria\Models\Commission;
-use App\Domains\Marcenaria\Models\DigitalProduct;
 use App\Domains\Marcenaria\Models\CuttingPlan;
+use App\Domains\Marcenaria\Models\DigitalProduct;
 use App\Domains\Marcenaria\Models\Order;
 use App\Domains\Marcenaria\Models\OrderItem;
 use App\Domains\Marcenaria\Models\Payment;
@@ -23,6 +26,7 @@ use App\Domains\Marcenaria\Models\Warranty;
 use App\Domains\Marcenaria\Models\Workshop;
 use App\Domains\Marcenaria\Payments\MercadoPagoMarketplace;
 use App\Domains\Marcenaria\Payments\MpSignature;
+use App\Domains\Marcenaria\Payments\PlatformCheckout;
 use App\Domains\Tracking\Exceptions\TrackingException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -141,12 +145,12 @@ class CommerceService
         DB::transaction(function () use ($q, $p, $by) {
             Quote::where('project_id', $p->id)->whereIn('status', ['sent'])->where('id', '!=', $q->id)->update(['status' => 'superseded']);
             $q->update(['status' => 'sent', 'sent_at' => now(), 'valid_until' => now()->addDays($this->validityDays())->toDateString()]);
-            $q->update(['content_hash' => app(\App\Domains\Marcenaria\Erp\ProposalService::class)->contentHash($q->refresh())]); // congela o que o cliente vai aprovar
+            $q->update(['content_hash' => app(ProposalService::class)->contentHash($q->refresh())]); // congela o que o cliente vai aprovar
             $p->update(['status' => 'quote_sent']);
             $this->audit->log('marcenaria.quote_sent', $q, [], $by->id);
         });
         $this->notify->send('mc.quote', ['quote_id' => $q->id, 'project_id' => $p->id, 'workshop_id' => $q->workshop_id, 'total_cents' => $q->total_cents], [$p->customer_user_id]);
-        \Illuminate\Support\Facades\DB::afterCommit(fn () => app(\App\Domains\Marcenaria\Erp\AutomationService::class)->onQuoteSent($q)); // aviso na caixa de entrada (ADR-082)
+        DB::afterCommit(fn () => app(AutomationService::class)->onQuoteSent($q)); // aviso na caixa de entrada (ADR-082)
 
         return $q;
     }
@@ -165,7 +169,7 @@ class CommerceService
         }
 
         $o = DB::transaction(function () use ($q, $u, $address) {
-            app(\App\Domains\Marcenaria\Erp\ProposalService::class)->recordDecision($q, 'approved', ['name' => $u->name, 'via' => 'account', 'user_id' => $u->id]);
+            app(ProposalService::class)->recordDecision($q, 'approved', ['name' => $u->name, 'via' => 'account', 'user_id' => $u->id]);
 
             return $this->orderFromQuote($q, $u->id, $address, $u->id);
         });
@@ -198,10 +202,10 @@ class CommerceService
         if ($hidden > 0) {
             OrderItem::create(['order_id' => $o->id, 'kind' => 'fee', 'description' => 'Serviços, administração e garantia', 'quantity' => 1, 'unit_price_cents' => $hidden, 'total_cents' => $hidden]);
         }
-        app(\App\Domains\Marcenaria\Erp\ProposalService::class)->createStages($q, $o); // cronograma de pagamento por etapa (ADR-079)
+        app(ProposalService::class)->createStages($q, $o); // cronograma de pagamento por etapa (ADR-079)
         $p->update(['status' => 'awaiting_payment', 'commercial_mode' => $q->commercial_mode]);
         $this->audit->log('marcenaria.quote_accepted', $q, ['order' => $o->code], $actorId);
-        \Illuminate\Support\Facades\DB::afterCommit(fn () => app(\App\Domains\Marcenaria\Erp\AutomationService::class)->onQuoteAccepted($q, $o));
+        DB::afterCommit(fn () => app(AutomationService::class)->onQuoteAccepted($q, $o));
 
         return $o;
     }
@@ -211,7 +215,7 @@ class CommerceService
         if ($q->project->customer_user_id !== $u->id || $q->status !== 'sent') {
             throw new TrackingException('quote_unavailable', 'Este orçamento não está disponível.', 422);
         }
-        app(\App\Domains\Marcenaria\Erp\ProposalService::class)->recordDecision($q, 'rejected', ['name' => $u->name, 'via' => 'account', 'user_id' => $u->id, 'message' => $reason]);
+        app(ProposalService::class)->recordDecision($q, 'rejected', ['name' => $u->name, 'via' => 'account', 'user_id' => $u->id, 'message' => $reason]);
         $q->update(['status' => 'rejected', 'notes' => trim(($q->notes ? $q->notes."\n" : '').'Recusado pelo cliente'.($reason ? ': '.mb_substr($reason, 0, 300) : ''))]);
         $q->project->update(['status' => 'awaiting_validation']);
         $this->notify->send('mc.quote_rejected', ['quote_id' => $q->id, 'workshop_id' => $q->workshop_id], app(WorkshopAccess::class)->notifyIds($q->workshop_id, 'quotes.manage'));
@@ -274,7 +278,7 @@ class CommerceService
         }
         if ($topic === 'order' && $dataId !== '') { // PDV: Pix e Point pela API de Orders (ADR-075)
             try {
-                $known = app(\App\Domains\Marcenaria\Erp\PosChargeService::class)->fromNotification($dataId);
+                $known = app(PosChargeService::class)->fromNotification($dataId);
                 $hook->update(['processed_at' => now(), 'error' => $known ? null : 'order sem cobrança do PDV']);
 
                 return ['status' => $known ? 'processed' : 'ignored'];
@@ -293,7 +297,7 @@ class CommerceService
         try {
             // cobrança da própria plataforma (recarga de carteira, plano — ADR-071): mesma notificação, outra conta
             $uid = (string) ($body['user_id'] ?? '');
-            $platform = app(\App\Domains\Marcenaria\Payments\PlatformCheckout::class);
+            $platform = app(PlatformCheckout::class);
             if ($platform->ownsNotification($uid) || ($platform->enabled() && ! PaymentAccount::where('mp_user_id', $uid)->exists())) {
                 $mp = $platform->fetch($dataId);
                 if (! str_starts_with((string) ($mp['external_reference'] ?? ''), 'plat_')) {
@@ -465,8 +469,8 @@ class CommerceService
             $upd['cancelled_at'] = now();
         }
         $o->update($upd);
-        app(\App\Domains\Marcenaria\Erp\ProposalService::class)->billStages($o, $to); // cronograma por etapa (ADR-079)
-        \Illuminate\Support\Facades\DB::afterCommit(fn () => app(\App\Domains\Marcenaria\Erp\AutomationService::class)->onOrderStatus($o, $to)); // avisos (ADR-082)
+        app(ProposalService::class)->billStages($o, $to); // cronograma por etapa (ADR-079)
+        DB::afterCommit(fn () => app(AutomationService::class)->onOrderStatus($o, $to)); // avisos (ADR-082)
         if ($o->project && isset(OrderFlow::PROJECT_STATUS[$to])) {
             $o->project->update(['status' => OrderFlow::PROJECT_STATUS[$to]]);
         }

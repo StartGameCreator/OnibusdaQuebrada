@@ -4,6 +4,7 @@ namespace App\Domains\Marcenaria\Services;
 
 use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Models\Availability;
+use App\Domains\Marcenaria\Models\Order;
 use App\Domains\Marcenaria\Models\QuoteRequest;
 use App\Domains\Marcenaria\Models\Visit;
 use App\Domains\Marcenaria\Models\Workshop;
@@ -113,7 +114,7 @@ class VisitService
     }
 
     /** Montagem (ADR-067): o cliente escolhe um horário livre quando o pedido está pronto ou em transporte. */
-    public function requestAssembly(\App\Domains\Marcenaria\Models\Order $o, User $u, array $d): Visit
+    public function requestAssembly(Order $o, User $u, array $d): Visit
     {
         if ($o->customer_user_id !== $u->id) {
             throw new TrackingException('not_yours', 'Pedido não encontrado.', 404);

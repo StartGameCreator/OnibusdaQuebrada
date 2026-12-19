@@ -3,6 +3,7 @@
 namespace App\Domains\Culture\Models;
 
 use App\Domains\Culture\Support\CultureCatalog;
+use App\Domains\Geolocation\Models\Municipality;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -23,7 +24,7 @@ class CultureBooking extends Model
 
     public function municipality(): BelongsTo
     {
-        return $this->belongsTo(\App\Domains\Geolocation\Models\Municipality::class);
+        return $this->belongsTo(Municipality::class);
     }
 
     /** Contato de quem pediu só vai para o artista (quem recebe). */

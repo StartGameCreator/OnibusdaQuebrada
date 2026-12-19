@@ -83,7 +83,7 @@ class HealthRecorder
             return [];
         }
         $bucket = max(60, (int) ceil($hours * 3600 / $points));
-        $avg = fn ($g, $k) => ($v = $g->pluck($k)->filter(fn ($x) => $x !== null)) ->isEmpty() ? null : round((float) $v->avg(), 1);
+        $avg = fn ($g, $k) => ($v = $g->pluck($k)->filter(fn ($x) => $x !== null))->isEmpty() ? null : round((float) $v->avg(), 1);
         $max = fn ($g, $k) => ($v = $g->pluck($k)->filter(fn ($x) => $x !== null))->isEmpty() ? null : (float) $v->max();
 
         return $rows->groupBy(fn ($r) => intdiv(strtotime((string) $r->taken_at), $bucket))->map(fn ($g) => [

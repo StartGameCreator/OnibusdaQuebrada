@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1\Operational;
 
+use App\Domains\Communication\Services\MediaStorage;
 use App\Domains\Occurrence\Enums\OccurrenceCategory;
 use App\Domains\Occurrence\Models\Occurrence;
 use App\Domains\Occurrence\Services\OccurrenceService;
-use App\Domains\Communication\Services\MediaStorage;
 use App\Domains\Tracking\Models\OperationalSession;
 use App\Domains\Tracking\Support\StoppedGuard;
 use App\Http\Controllers\Controller;

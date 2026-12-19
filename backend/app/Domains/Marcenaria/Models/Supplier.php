@@ -2,6 +2,7 @@
 
 namespace App\Domains\Marcenaria\Models;
 
+use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Marcenaria\Support\McCatalog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -25,7 +26,7 @@ class Supplier extends Model
 
     public function municipality()
     {
-        return $this->belongsTo(\App\Domains\Geolocation\Models\Municipality::class);
+        return $this->belongsTo(Municipality::class);
     }
 
     /** Todas as áreas (principal + extras), sem repetir. */

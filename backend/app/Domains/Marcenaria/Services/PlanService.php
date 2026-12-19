@@ -9,6 +9,7 @@ use App\Domains\Marcenaria\Models\FinancialTransaction;
 use App\Domains\Marcenaria\Models\Plan;
 use App\Domains\Marcenaria\Models\Subscription;
 use App\Domains\Marcenaria\Models\Workshop;
+use App\Domains\Marcenaria\Payments\PlatformCheckout;
 use App\Domains\Tracking\Exceptions\TrackingException;
 use Illuminate\Support\Facades\DB;
 
@@ -37,8 +38,8 @@ class PlanService
             'history' => Subscription::where('workshop_id', $w->id)->with('plan:id,name')->orderByDesc('id')->limit(12)->get()
                 ->map(fn ($s) => ['plan' => $s->plan?->name, 'status' => $s->status, 'price_cents' => (int) $s->price_cents, 'started_at' => $s->started_at?->toIso8601String(),
                     'ends_at' => $s->ends_at?->toIso8601String()]),
-            'online_payment' => app(\App\Domains\Marcenaria\Payments\PlatformCheckout::class)->enabled(),
-            'how' => app(\App\Domains\Marcenaria\Payments\PlatformCheckout::class)->enabled()
+            'online_payment' => app(PlatformCheckout::class)->enabled(),
+            'how' => app(PlatformCheckout::class)->enabled()
                 ? 'Pague pelo site (Pix, cartão ou boleto pelo Mercado Pago): o plano é ativado assim que o pagamento for confirmado.'
                 : 'Peça o plano aqui. A equipe do Marceneiros entra em contato com a forma de pagamento e ativa assim que receber.'];
     }

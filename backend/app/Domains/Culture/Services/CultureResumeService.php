@@ -126,7 +126,7 @@ class CultureResumeService
         if (! $current) {
             $this->period($d['end_year'] ?? null, $d['end_month'] ?? null, 'fim');
             $start = $d['start_year'] * 100 + ($d['start_month'] ?? 1);
-            if (! empty($d['end_year']) && $d['end_year'] * 100 + ($d['end_month'] ?? 12) < $start) {
+            if (! empty($d['end_year']) && $start > $d['end_year'] * 100 + ($d['end_month'] ?? 12)) {
                 throw new TrackingException('invalid_period', 'O fim não pode ser antes do início.', 422);
             }
         }

@@ -5,6 +5,7 @@ namespace App\Domains\Culture\Og;
 use App\Domains\Culture\Models\CultureMedia;
 use App\Domains\Culture\Models\CultureProfile;
 use App\Domains\Culture\Services\CultureResumeService;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -124,9 +125,10 @@ class CultureOgService
 
     /**
      * Página mínima com as metatags, servida só aos robôs (o Nginx manda as pessoas para o app).
+     *
      * @param  array{title:string, description:string, url:string, type?:string, image:array, extra?:array<string,string>}  $m
      */
-    public function html(array $m, int $status = 200): \Illuminate\Http\Response
+    public function html(array $m, int $status = 200): Response
     {
         $e = fn ($s) => htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $title = Str::limit(trim($m['title']), 70);

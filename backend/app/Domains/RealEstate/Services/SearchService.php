@@ -2,6 +2,7 @@
 
 namespace App\Domains\RealEstate\Services;
 
+use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\RealEstate\Models\Property;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -109,7 +110,7 @@ class SearchService
 
     private function withNames($rows): array
     {
-        $names = \App\Domains\Geolocation\Models\Municipality::whereIn('id', $rows->pluck('municipality_id'))->get(['id', 'name', 'uf'])->keyBy('id');
+        $names = Municipality::whereIn('id', $rows->pluck('municipality_id'))->get(['id', 'name', 'uf'])->keyBy('id');
 
         return $rows->map(fn ($r) => ['id' => (int) $r->municipality_id, 'name' => $names[$r->municipality_id]->name ?? '—', 'uf' => $names[$r->municipality_id]->uf ?? null, 'n' => (int) $r->n])->values()->all();
     }

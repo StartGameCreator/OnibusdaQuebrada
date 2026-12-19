@@ -3,6 +3,7 @@
 namespace App\Domains\Marcenaria\Erp;
 
 use App\Domains\Administration\Services\AuditLogger;
+use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Models\CrmActivity;
 use App\Domains\Marcenaria\Models\CrmDeal;
 use App\Domains\Marcenaria\Models\CrmPipeline;
@@ -65,7 +66,7 @@ class CrmService
             // negócios ganhos/perdidos há mais de 90 dias saem do quadro (continuam no histórico do cliente)
             ->where(fn ($q) => $q->whereNull('closed_at')->orWhere('closed_at', '>', now()->subDays(90)))
             ->orderBy('position')->orderByDesc('id')->limit(1000)->get();
-        $owners = \App\Domains\Identity\Models\User::whereIn('id', $deals->pluck('owner_user_id')->filter()->unique())->pluck('name', 'id');
+        $owners = User::whereIn('id', $deals->pluck('owner_user_id')->filter()->unique())->pluck('name', 'id');
         $next = CrmActivity::whereIn('deal_id', $deals->pluck('id'))->whereNull('done_at')->whereNotNull('due_at')->orderBy('due_at')->get()->groupBy('deal_id');
 
         return ['pipeline' => ['id' => $p->id, 'name' => $p->name], 'stages' => $stages->map(fn ($s) => ['id' => $s->id, 'name' => $s->name, 'kind' => $s->kind,
@@ -183,7 +184,7 @@ class CrmService
     {
         $list = CrmActivity::where('workshop_id', $workshopId)->when($dealId, fn ($q) => $q->where('deal_id', $dealId))->when($customerId, fn ($q) => $q->where('customer_id', $customerId))
             ->orderByRaw('done_at is not null')->orderByDesc('id')->limit(200)->get();
-        $names = \App\Domains\Identity\Models\User::whereIn('id', $list->pluck('user_id')->filter()->unique())->pluck('name', 'id');
+        $names = User::whereIn('id', $list->pluck('user_id')->filter()->unique())->pluck('name', 'id');
 
         return $list->map(fn ($a) => ['id' => $a->id, 'deal_id' => $a->deal_id, 'kind' => $a->kind, 'kind_label' => McCatalog::CRM_ACTIVITY_KINDS[$a->kind] ?? $a->kind, 'body' => $a->body,
             'due_at' => $a->due_at?->toIso8601String(), 'done_at' => $a->done_at?->toIso8601String(), 'user' => $names[$a->user_id] ?? null, 'at' => $a->created_at?->toIso8601String()])->all();

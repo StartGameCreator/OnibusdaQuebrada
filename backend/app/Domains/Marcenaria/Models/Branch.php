@@ -2,6 +2,7 @@
 
 namespace App\Domains\Marcenaria\Models;
 
+use App\Domains\Geolocation\Models\Municipality;
 use Illuminate\Database\Eloquent\Model;
 
 /** Filial da marcenaria (ADR-073). Documento, endereço e telefone criptografados. */
@@ -20,7 +21,7 @@ class Branch extends Model
 
     public function municipality()
     {
-        return $this->belongsTo(\App\Domains\Geolocation\Models\Municipality::class);
+        return $this->belongsTo(Municipality::class);
     }
 
     public function toApiArray(): array

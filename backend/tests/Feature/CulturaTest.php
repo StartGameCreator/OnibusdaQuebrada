@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Domains\Culture\Models\CulturePost;
 use App\Domains\Culture\Models\CultureProfile;
-use App\Domains\Culture\Models\CultureServicePlan;
 use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Models\User;
 use App\Domains\Messenger\Events\MessengerEvent;

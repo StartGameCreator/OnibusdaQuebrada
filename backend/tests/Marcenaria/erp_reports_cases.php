@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Marcenaria\Engine\EngineError;
 use App\Domains\Marcenaria\Engine\Report;
 use App\Domains\Marcenaria\Engine\Xlsx;
 use App\Domains\Marcenaria\Engine\XlsxReader;
@@ -55,7 +56,7 @@ return [
                 [['n' => 'Ana "A"', 'v' => 123456, 'd' => '2026-12-18']], ['v' => 123456]);
             $tmp = tempnam(sys_get_temp_dir(), 'x');
             file_put_contents($tmp, $bin);
-            $z = new ZipArchive();
+            $z = new ZipArchive;
             $z->open($tmp) === true || $f[] = 'zip não abre';
             $sheet = (string) $z->getFromName('xl/worksheets/sheet1.xml');
             str_contains($sheet, 'Vendas &amp; &lt;teste&gt;') || $f[] = 'título escapado';
@@ -86,7 +87,7 @@ return [
         ($rows[2] ?? null) === ['P1', 'Dobradiça; "35"', '18.9', '2026-12-18'] || $f[] = 'linha: '.json_encode($rows[2] ?? null, JSON_UNESCAPED_UNICODE);
         XlsxReader::toCsv([['a', 'b;c', 'd"e']]) === 'a;"b;c";"d""e"' || $f[] = 'csv';
         // entidade externa é recusada (XXE)
-        $z = new ZipArchive();
+        $z = new ZipArchive;
         $evil = tempnam(sys_get_temp_dir(), 'x');
         $z->open($evil, ZipArchive::OVERWRITE);
         $z->addFromString('xl/workbook.xml', '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><workbook>&e;</workbook>');
@@ -94,7 +95,7 @@ return [
         try {
             XlsxReader::rows($evil);
             $f[] = 'XXE deveria ser recusado';
-        } catch (\App\Domains\Marcenaria\Engine\EngineError $e) {
+        } catch (EngineError $e) {
             $e->key === 'xlsx_invalid' || $f[] = 'XXE: '.$e->key;
         }
         @unlink($evil);

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1\Profissionais;
 
-use App\Domains\Pros\Models\ProMedia;
 use App\Domains\Pros\Models\ProOrder;
 use App\Domains\Pros\Models\ProProfile;
 use App\Domains\Pros\Models\ProQuote;

@@ -12,6 +12,7 @@ use App\Domains\Pros\Support\ProCatalog;
 use App\Domains\Pros\Support\ProGeo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Busca de profissionais. Ordem "relevância": avaliação ponderada pelo número de avaliações,
@@ -107,13 +108,13 @@ class ProSearchService
         $in = implode(',', array_map('intval', $boost));
 
         return $q->orderByRaw(
-            "(rating_avg * (CASE WHEN rating_count > 20 THEN 20 ELSE rating_count END) / 20.0)"
+            '(rating_avg * (CASE WHEN rating_count > 20 THEN 20 ELSE rating_count END) / 20.0)'
             ." + (CASE WHEN document_status = 'verified' THEN 1.0 ELSE 0 END)"
-            ." + (CASE WHEN jobs_done > 30 THEN 0.6 ELSE jobs_done / 50.0 END)"
-            ." + (CASE WHEN avatar_media_id IS NOT NULL THEN 0.3 ELSE 0 END)"
-            ." + (CASE WHEN bio IS NOT NULL THEN 0.2 ELSE 0 END)"
+            .' + (CASE WHEN jobs_done > 30 THEN 0.6 ELSE jobs_done / 50.0 END)'
+            .' + (CASE WHEN avatar_media_id IS NOT NULL THEN 0.3 ELSE 0 END)'
+            .' + (CASE WHEN bio IS NOT NULL THEN 0.2 ELSE 0 END)'
             ." + (CASE WHEN plan_id IN ({$in}) AND plan_expires_at > ? THEN 0.75 ELSE 0 END)"
-            ." + (CASE WHEN is_available = TRUE AND busy_since IS NULL AND live_at > ? THEN 0.5 ELSE 0 END) DESC",
+            .' + (CASE WHEN is_available = TRUE AND busy_since IS NULL AND live_at > ? THEN 0.5 ELSE 0 END) DESC',
             [now(), now()->subMinutes((int) config('onibus.pros.available_stale_minutes'))]
         )->orderByDescNullsLast('last_active_at');
     }
@@ -158,7 +159,7 @@ class ProSearchService
             ->select('pro_profiles.*')->withPresence();
 
         $all = $this->base($f)->when($mid, fn ($q) => $q->where('pro_profiles.municipality_id', $mid))->select('pro_profiles.id')->withPresence()->toBase();
-        $counts = \Illuminate\Support\Facades\DB::query()->fromSub($all, 'x')->selectRaw('presence_rank, COUNT(*) AS n')->groupBy('presence_rank')->pluck('n', 'presence_rank');
+        $counts = DB::query()->fromSub($all, 'x')->selectRaw('presence_rank, COUNT(*) AS n')->groupBy('presence_rank')->pluck('n', 'presence_rank');
         $c = ['online' => (int) ($counts[0] ?? 0), 'busy' => (int) ($counts[1] ?? 0), 'offline' => (int) ($counts[2] ?? 0)];
         $total = empty($f['presence']) ? array_sum($c) : ($c[$f['presence']] ?? 0);
 

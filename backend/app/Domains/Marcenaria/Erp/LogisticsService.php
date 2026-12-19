@@ -3,20 +3,20 @@
 namespace App\Domains\Marcenaria\Erp;
 
 use App\Domains\Administration\Services\AuditLogger;
+use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Engine\AfterSales;
-use App\Domains\Marcenaria\Engine\EngineError;
 use App\Domains\Marcenaria\Engine\Proposal;
 use App\Domains\Marcenaria\Engine\RoutePlan;
 use App\Domains\Marcenaria\Models\Crew;
 use App\Domains\Marcenaria\Models\Delivery;
 use App\Domains\Marcenaria\Models\DeliveryOccurrence;
+use App\Domains\Marcenaria\Models\DeliveryVehicle;
 use App\Domains\Marcenaria\Models\DeliveryVolume;
 use App\Domains\Marcenaria\Models\LogisticsPhoto;
 use App\Domains\Marcenaria\Models\Order;
 use App\Domains\Marcenaria\Models\ProductionOrder;
 use App\Domains\Marcenaria\Models\ProductionPiece;
 use App\Domains\Marcenaria\Models\Project;
-use App\Domains\Marcenaria\Models\DeliveryVehicle;
 use App\Domains\Marcenaria\Models\Visit;
 use App\Domains\Marcenaria\Models\Workshop;
 use App\Domains\Marcenaria\Models\WorkshopMember;
@@ -249,7 +249,7 @@ class LogisticsService
         if (! $o) {
             return null;
         }
-        $user = \App\Domains\Identity\Models\User::find($userId);
+        $user = User::find($userId);
         $seq = ['ready', 'in_transit', 'assembling', 'completed'];
         foreach ($path as $to) {
             $o->refresh();

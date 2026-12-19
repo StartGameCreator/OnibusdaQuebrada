@@ -11,8 +11,11 @@ use Carbon\CarbonInterface;
 final class Freshness
 {
     public const LIVE = 'live';
+
     public const DELAYED = 'delayed';
+
     public const STALE = 'stale';
+
     public const OFFLINE_REPLAY = 'offline_replay';
 
     public static function classify(CarbonInterface $recordedAt, bool $offlineReplay = false, ?CarbonInterface $now = null): string

@@ -12,6 +12,7 @@ use App\Domains\Marcenaria\Models\Offcut;
 use App\Domains\Marcenaria\Models\Project;
 use App\Domains\Marcenaria\Models\TechnicalDocument;
 use App\Domains\Marcenaria\Models\WorkshopMember;
+use App\Domains\Marcenaria\Services\ChargeService;
 use App\Domains\Marcenaria\Services\ProductionService;
 use App\Domains\Marcenaria\Services\WorkshopAccess;
 use App\Domains\Tracking\Exceptions\TrackingException;
@@ -179,7 +180,7 @@ class MarceneiroProductionController extends Controller
         $d = $r->validate(['algorithm' => ['required', 'in:maxrects,guillotine'], 'kerf' => ['required', 'integer', 'between:0,10'], 'trim' => ['required', 'integer', 'between:0,30'],
             'use_offcuts' => ['nullable', 'boolean']]);
         $p = $this->project($m, $id);
-        $plan = app(\App\Domains\Marcenaria\Services\ChargeService::class)->run('cutting_plan', $m->workshop, $r->user(), $p, fn () => $this->prod->plan($p, $r->user(), $d));
+        $plan = app(ChargeService::class)->run('cutting_plan', $m->workshop, $r->user(), $p, fn () => $this->prod->plan($p, $r->user(), $d));
 
         return response()->json(['data' => $this->prod->planView($plan)], 201);
     }
@@ -240,7 +241,7 @@ class MarceneiroProductionController extends Controller
         $m = $this->m($r, $workshop, 'projects.validate');
         $d = $r->validate(['kind' => ['required', Rule::in(ProductionService::DOC_KINDS)]]);
         $p = $this->project($m, $id);
-        $doc = app(\App\Domains\Marcenaria\Services\ChargeService::class)->run('documents_release', $m->workshop, $r->user(), $p, fn () => $this->prod->release($p, $r->user(), $d['kind']));
+        $doc = app(ChargeService::class)->run('documents_release', $m->workshop, $r->user(), $p, fn () => $this->prod->release($p, $r->user(), $d['kind']));
 
         return response()->json(['data' => ['id' => $doc->id, 'kind' => $doc->kind, 'version' => $doc->version, 'checksum' => $doc->checksum]], 201);
     }

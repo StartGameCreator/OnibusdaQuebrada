@@ -17,6 +17,7 @@ use App\Domains\Transit\Models\TransitLine;
 use App\Integrations\GTFS\GtfsImporter;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 use ZipArchive;
@@ -94,7 +95,7 @@ class Phase2ComplementsTest extends TestCase
         $this->postJson('/api/v1/admin/imports/gtfs', [])->assertForbidden();
 
         Sanctum::actingAs(User::factory()->withRole('regional_admin')->create());
-        $file = new \Illuminate\Http\UploadedFile($this->gtfsZip(), 'gtfs.zip', 'application/zip', null, true);
+        $file = new UploadedFile($this->gtfsZip(), 'gtfs.zip', 'application/zip', null, true);
         $this->post('/api/v1/admin/imports/gtfs', ['file' => $file, 'source' => 'SEMOB-DF', 'municipality_id' => Municipality::first()->id], ['Accept' => 'application/json'])
             ->assertStatus(202);
 

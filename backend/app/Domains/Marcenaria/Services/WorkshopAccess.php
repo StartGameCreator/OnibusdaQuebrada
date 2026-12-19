@@ -3,8 +3,10 @@
 namespace App\Domains\Marcenaria\Services;
 
 use App\Domains\Identity\Models\User;
+use App\Domains\Marcenaria\Models\Plan;
 use App\Domains\Marcenaria\Models\Workshop;
 use App\Domains\Marcenaria\Models\WorkshopMember;
+use App\Domains\Marcenaria\Support\McCatalog;
 use App\Domains\Tracking\Exceptions\TrackingException;
 
 /**
@@ -40,11 +42,11 @@ class WorkshopAccess
      */
     public function modules(Workshop $w): array
     {
-        $all = array_keys(\App\Domains\Marcenaria\Support\McCatalog::ERP_MODULES);
+        $all = array_keys(McCatalog::ERP_MODULES);
         if (! app(PlatformSettings::class)->bool('erp_module_gating', false)) {
             return $all;
         }
-        $plan = \App\Domains\Marcenaria\Models\Plan::where('slug', $w->plan_slug)->first();
+        $plan = Plan::where('slug', $w->plan_slug)->first();
         $enabled = array_fill_keys(array_intersect($all, (array) ($plan?->modules ?? [])), true);
         foreach ((array) ($w->module_overrides ?? []) as $k => $on) {
             if (in_array($k, $all, true)) {
@@ -59,7 +61,7 @@ class WorkshopAccess
     public function requireModule(Workshop $w, string $module): void
     {
         if (! in_array($module, $this->modules($w), true)) {
-            $label = \App\Domains\Marcenaria\Support\McCatalog::ERP_MODULES[$module] ?? $module;
+            $label = McCatalog::ERP_MODULES[$module] ?? $module;
             throw new TrackingException('module_not_enabled', "O módulo {$label} não faz parte do plano da sua marcenaria. Veja em Configurações → Plano.", 403);
         }
     }

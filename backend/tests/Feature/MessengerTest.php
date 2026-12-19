@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Domains\Identity\Models\User;
 use App\Domains\Messenger\Models\MessengerMessage;
+use App\Domains\Messenger\Services\MessengerService;
 use App\Domains\Messenger\Services\PresenceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -149,7 +150,7 @@ class MessengerTest extends TestCase
 
         // Passados 30 dias, o texto apagado é eliminado
         $this->travel(31)->days();
-        app(\App\Domains\Messenger\Services\MessengerService::class)->purgeDeleted();
+        app(MessengerService::class)->purgeDeleted();
         $this->assertNull(MessengerMessage::find($id)->body);
     }
 

@@ -2,9 +2,9 @@
 
 namespace App\Domains\Marcenaria\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Engine\OrderFlow;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 

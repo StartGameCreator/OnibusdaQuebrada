@@ -10,6 +10,7 @@ use App\Domains\Advertising\Models\AdvertisingPlan;
 use App\Domains\Billing\Models\Invoice;
 use App\Domains\Billing\Services\BillingService;
 use App\Http\Controllers\Controller;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -93,7 +94,7 @@ class AdvertiserController extends Controller
 
         $campaign = $adv->campaigns()->create([
             ...$data,
-            'ends_on' => \Carbon\Carbon::parse($data['starts_on'])->addDays($plan->duration_days - 1)->toDateString(),
+            'ends_on' => Carbon::parse($data['starts_on'])->addDays($plan->duration_days - 1)->toDateString(),
             'status' => 'draft',
         ]);
 

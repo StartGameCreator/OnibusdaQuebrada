@@ -3,6 +3,7 @@
 namespace App\Domains\Culture\Services;
 
 use App\Domains\Culture\Jobs\ProcessCultureMedia;
+use App\Domains\Culture\Models\CultureCredential;
 use App\Domains\Culture\Models\CultureGroup;
 use App\Domains\Culture\Models\CultureMedia;
 use App\Domains\Culture\Models\CultureProfile;
@@ -71,11 +72,15 @@ class CultureMediaService
     /** Liga avatar/capa (ou a foto do certificado) ao dono e apaga a imagem anterior. */
     private function attach(CultureMedia $m): void
     {
-        $field = match ($m->role) { 'avatar' => 'avatar_media_id', 'cover' => 'cover_media_id', 'document' => 'media_id', default => null };
+        $field = match ($m->role) {
+            'avatar' => 'avatar_media_id', 'cover' => 'cover_media_id', 'document' => 'media_id', default => null
+        };
         if (! $field) {
             return;
         }
-        $owner = match ($m->owner_type) { 'profile' => CultureProfile::find($m->owner_id), 'group' => CultureGroup::find($m->owner_id), 'credential' => \App\Domains\Culture\Models\CultureCredential::find($m->owner_id), default => null };
+        $owner = match ($m->owner_type) {
+            'profile' => CultureProfile::find($m->owner_id), 'group' => CultureGroup::find($m->owner_id), 'credential' => CultureCredential::find($m->owner_id), default => null
+        };
         if (! $owner || ! array_key_exists($field, $owner->getAttributes())) {
             return;
         }

@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Api\V1\Motorista;
 
 use App\Domains\Rides\Models\Ride;
+use App\Domains\Rides\Models\RideDriver;
 use App\Domains\Rides\Models\RidePromo;
 use App\Domains\Rides\Services\DriverService;
 use App\Domains\Rides\Services\MercadoPagoConnectService;
 use App\Domains\Rides\Services\PromoService;
 use App\Domains\Rides\Services\RideService;
 use App\Domains\Rides\Support\RideCatalog;
-use App\Domains\Rides\Models\RideDriver;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

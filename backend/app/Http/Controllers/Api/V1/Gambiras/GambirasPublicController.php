@@ -107,7 +107,9 @@ class GambirasPublicController extends Controller
         $e = fn ($s) => htmlspecialchars((string) $s, ENT_QUOTES);
         if ($l) {
             $c = $l->card();
-            $price = match ($l->deal) { 'donation' => 'Doação', 'trade' => 'Gambira (troca)', default => $l->price_cents ? 'R$ '.number_format($l->price_cents / 100, 0, ',', '.') : 'A combinar' };
+            $price = match ($l->deal) {
+                'donation' => 'Doação', 'trade' => 'Gambira (troca)', default => $l->price_cents ? 'R$ '.number_format($l->price_cents / 100, 0, ',', '.') : 'A combinar'
+            };
             [$title, $desc, $img, $url] = ["{$l->title} · {$price}", trim(implode(' · ', array_filter([$c['condition_label'], $c['category']['name'] ?? null, $c['neighborhood'] ?? $c['region'], $c['municipality']]))), $c['cover']['url'] ?? $site.'/og-image.png', $site.$c['url_path']];
         } else {
             [$title, $desc, $img, $url] = ['Gambiras da Quebrada', 'Compra, vende, troca e desapega no DF e Entorno.', $site.'/og-image.png', $site];

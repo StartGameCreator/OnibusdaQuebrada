@@ -11,6 +11,7 @@ use App\Domains\Marcenaria\Models\Specialty;
 use App\Domains\Marcenaria\Models\Workshop;
 use App\Domains\Marcenaria\Models\WorkshopMember;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 /**
  * Vitrines de DEMONSTRAÇÃO (só fora de produção, chamado pelo DemoSeeder). Nomes e dados claramente fictícios,
@@ -32,7 +33,7 @@ class MarcenariaDemoSeeder extends Seeder
         ];
         foreach ($demo as $i => [$name, $kind, $hood, $specs, $tagline, $days, $from]) {
             $owner = User::updateOrCreate(['email' => "marcenaria{$i}@demo.daquebrada.local"], ['name' => "Demo Marcenaria {$i}", 'status' => 'active']);
-            $w = Workshop::updateOrCreate(['slug' => \Illuminate\Support\Str::slug($name)], [
+            $w = Workshop::updateOrCreate(['slug' => Str::slug($name)], [
                 'owner_user_id' => $owner->id, 'kind' => $kind, 'trade_name' => $name, 'tagline' => $tagline, 'about' => "[DEMONSTRAÇÃO] {$tagline} Dados fictícios para testes.",
                 'municipality_id' => $city->id, 'neighborhood' => $hood, 'lat' => $city->center_lat, 'lng' => $city->center_lng, 'avg_production_days' => $days,
                 'price_from_cents' => $from, 'warranty_policy' => '[DEMONSTRAÇÃO] Garantia de exemplo.', 'status' => 'active', 'plan_slug' => 'gratis', 'accepting_orders' => true,

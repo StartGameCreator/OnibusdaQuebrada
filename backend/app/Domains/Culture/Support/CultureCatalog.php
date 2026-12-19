@@ -2,6 +2,8 @@
 
 namespace App\Domains\Culture\Support;
 
+use Illuminate\Support\Str;
+
 /** Listas fechadas, plataformas permitidas (com players embutidos) e regras de conteúdo da Cultura da Quebrada. */
 final class CultureCatalog
 {
@@ -239,7 +241,7 @@ final class CultureCatalog
 
     public static function slug(string $s): string
     {
-        $slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower(\Illuminate\Support\Str::ascii($s))), '-');
+        $slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower(Str::ascii($s))), '-');
 
         return substr($slug, 0, 50) ?: 'artista';
     }

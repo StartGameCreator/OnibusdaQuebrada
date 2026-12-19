@@ -194,7 +194,9 @@ class EventsService
                 ? ['status' => 'published', 'published_at' => $m->published_at ?? now(), 'review_note' => $note, 'reviewed_by' => $admin->id]
                 : ['status' => $decision === 'unpublish' ? 'draft' : 'rejected', 'review_note' => $note, 'reviewed_by' => $admin->id]);
         } elseif ($m instanceof EvEvent) {
-            $m->update(['status' => match ($decision) { 'approve' => 'published', 'cancel' => 'cancelled', 'unpublish' => 'draft', default => 'rejected' }, 'review_note' => $note]);
+            $m->update(['status' => match ($decision) {
+                'approve' => 'published', 'cancel' => 'cancelled', 'unpublish' => 'draft', default => 'rejected'
+            }, 'review_note' => $note]);
         }
 
         return $m->refresh();

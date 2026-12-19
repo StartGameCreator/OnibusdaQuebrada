@@ -8,6 +8,8 @@ use App\Domains\Marcenaria\Engine\AssemblyPlanner;
 use App\Domains\Marcenaria\Engine\Bom;
 use App\Domains\Marcenaria\Engine\CuttingOptimizer;
 use App\Domains\Marcenaria\Engine\Hardware;
+use App\Domains\Marcenaria\Erp\StockService;
+use App\Domains\Marcenaria\Erp\TraceService;
 use App\Domains\Marcenaria\Models\AssemblyStep;
 use App\Domains\Marcenaria\Models\CuttingPiece;
 use App\Domains\Marcenaria\Models\CuttingPlan;
@@ -224,9 +226,9 @@ class ProductionService
             $plan->update(['status' => 'final', 'finalized_at' => now(), 'finalized_by_user_id' => $by->id]);
             $this->ops->consumePlan($plan, $by->id);
             // chapas físicas (ADR-076): liga as chapas do plano às chapas cadastradas e rateia o custo com as sobras
-            $warn = app(\App\Domains\Marcenaria\Erp\StockService::class)->attachPlan($plan, $p, $created, $by->id);
+            $warn = app(StockService::class)->attachPlan($plan, $p, $created, $by->id);
             // rastreio (ADR-077): peças com código único para as ordens de produção que já existem
-            app(\App\Domains\Marcenaria\Erp\TraceService::class)->generateForProject($p->id);
+            app(TraceService::class)->generateForProject($p->id);
             $this->audit->log('marcenaria.cutting_plan_final', $p, ['plan' => $plan->id, 'sheet_warnings' => $warn], $by->id);
 
             return $plan;
@@ -329,6 +331,7 @@ class ProductionService
             })(),
             default => throw new TrackingException('kind_invalid', 'Tipo de documento inválido.', 422),
         };
+
         return DB::transaction(function () use ($p, $by, $kind, $content) {
             $v = $p->currentVersion;
             if ($kind === 'assembly_manual') {

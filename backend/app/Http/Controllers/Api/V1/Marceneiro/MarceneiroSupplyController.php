@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Marceneiro;
 use App\Domains\Marcenaria\Models\Rfq;
 use App\Domains\Marcenaria\Models\Supplier;
 use App\Domains\Marcenaria\Models\Workshop;
+use App\Domains\Marcenaria\Services\ChargeService;
 use App\Domains\Marcenaria\Services\SupplyService;
 use App\Domains\Marcenaria\Services\WorkshopAccess;
 use App\Domains\Marcenaria\Support\McCatalog;
@@ -112,7 +113,7 @@ class MarceneiroSupplyController extends Controller
             'supplier_ids' => ['nullable', 'array', 'max:30'], 'supplier_ids.*' => ['integer'], 'closes_at' => ['required', 'date', 'after:now', 'before:+61 days'],
             'notes' => ['nullable', 'string', 'max:1000']]);
         $w = Workshop::with('municipality')->findOrFail($m->workshop_id);
-        $rfq = app(\App\Domains\Marcenaria\Services\ChargeService::class)->run('rfq_create', $w, $r->user(), null, fn () => $this->supply->create($w, $r->user(), $d));
+        $rfq = app(ChargeService::class)->run('rfq_create', $w, $r->user(), null, fn () => $this->supply->create($w, $r->user(), $d));
 
         return response()->json(['data' => $this->supply->view($rfq, true)], 201);
     }

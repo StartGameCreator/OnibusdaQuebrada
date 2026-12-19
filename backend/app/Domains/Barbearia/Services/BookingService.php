@@ -10,8 +10,8 @@ use App\Domains\Barbearia\Models\Appointment;
 use App\Domains\Barbearia\Models\AppointmentItem;
 use App\Domains\Barbearia\Models\Block;
 use App\Domains\Barbearia\Models\Coupon;
-use App\Domains\Barbearia\Models\Member;
 use App\Domains\Barbearia\Models\DepositPayment;
+use App\Domains\Barbearia\Models\Member;
 use App\Domains\Barbearia\Models\PaymentAccount;
 use App\Domains\Barbearia\Models\Service;
 use App\Domains\Barbearia\Models\Shop;
@@ -71,6 +71,7 @@ class BookingService
 
     /**
      * Horários livres de cada barbeiro no dia.
+     *
      * @return list<array{member_id:int, name:string, photo:?string, times:list<string>}>
      */
     public function availability(Shop $shop, array $serviceIds, ?int $memberId, string $date, bool $staff = false): array

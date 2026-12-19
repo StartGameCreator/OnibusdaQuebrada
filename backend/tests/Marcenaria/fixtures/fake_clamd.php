@@ -1,4 +1,5 @@
 <?php
+
 // clamd falso para o self-test: implementa INSTREAM e PING. Se o conteúdo tiver "EICAR", acusa.
 [$_, $sockPath, $max] = $argv + [null, null, '1000000'];
 @unlink($sockPath);
@@ -16,6 +17,7 @@ for ($n = 0; $n < 4; $n++) {
     if ($cmd === "zPING\0") {
         fwrite($c, "PONG\0");
         fclose($c);
+
         continue;
     }
     $data = '';

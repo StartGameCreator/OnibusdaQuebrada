@@ -11,12 +11,15 @@ use App\Domains\Pros\Models\ProProfile;
 use App\Domains\Pros\Models\ProReview;
 use App\Domains\Pros\Models\ProService;
 use App\Domains\Pros\Models\ProSponsorship;
+use App\Domains\Pros\Services\ProOnlineMapService;
 use App\Domains\Pros\Services\ProOrderService;
+use App\Domains\Pros\Services\ProResumeService;
 use App\Domains\Pros\Services\ProReviewService;
 use App\Domains\Pros\Services\ProSearchService;
 use App\Domains\Pros\Support\ProCatalog;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
@@ -136,7 +139,7 @@ class ProsPublicController extends Controller
             'latest_reviews' => ProReview::with(['client:id,name', 'order:id,title'])->where('pro_profile_id', $p->id)->where('status', 'visible')->latest('id')->limit(5)->get()->map->card()->values(),
             'member_since' => $p->created_at?->toDateString(), 'last_active_at' => $p->last_active_at?->toIso8601String(), 'views' => $p->views,
             'whatsapp_available' => (bool) $p->whatsapp, 'socials' => $p->socialLinks(), 'user_id' => $p->user_id,
-            'resume' => app(\App\Domains\Pros\Services\ProResumeService::class)->forProfile($p),
+            'resume' => app(ProResumeService::class)->forProfile($p),
             'favorite' => $viewer ? DB::table('pro_favorites')->where('user_id', $viewer->id)->where('pro_profile_id', $p->id)->exists() : false,
             'mine' => $viewer?->id === $p->user_id,
             'share' => ['url' => rtrim((string) config('onibus.profissionais_frontend_url'), '/')."/p/{$p->slug}", 'text' => "{$p->name} · ".($p->mainCategory?->name ?? 'Profissional').' no Profissionais da Quebrada'],
@@ -165,7 +168,7 @@ class ProsPublicController extends Controller
      * GET /profissionais/p/{slug}/whatsapp — botão do perfil: leva direto à conversa no WhatsApp (wa.me) com a
      * mensagem pronta. O número não fica no HTML da página (menos captura por robôs); cada clique é contado.
      */
-    public function whatsapp(Request $r, string $slug): \Illuminate\Http\RedirectResponse
+    public function whatsapp(Request $r, string $slug): RedirectResponse
     {
         $p = $this->profileOr404($slug);
         abort_unless($p->whatsapp && $p->status === 'active', 404);
@@ -229,7 +232,7 @@ class ProsPublicController extends Controller
      * município IBGE, texto, verificados) + "perto de mim" (near_lat/near_lng/radius_km) ou área visível (bbox).
      * Posição pública arredondada em ~1 km; a distância é calculada com o ponto real.
      */
-    public function online(Request $r, \App\Domains\Pros\Services\ProOnlineMapService $map): JsonResponse
+    public function online(Request $r, ProOnlineMapService $map): JsonResponse
     {
         $f = $r->validate([
             'category' => ['nullable', 'string', 'max:80'], 'uf' => ['nullable', 'string', 'size:2'], 'municipality_id' => ['nullable', 'integer'],
@@ -250,7 +253,7 @@ class ProsPublicController extends Controller
         }
 
         return response()->json(['data' => $rows->map(fn ($p) => $map->publicPoint($p))->values(), 'meta' => [
-            'count' => $rows->count(), 'counts' => $counts, 'refresh_seconds' => 30, 'max' => \App\Domains\Pros\Services\ProOnlineMapService::MAX_POINTS, 'offline_max' => 300,
+            'count' => $rows->count(), 'counts' => $counts, 'refresh_seconds' => 30, 'max' => ProOnlineMapService::MAX_POINTS, 'offline_max' => 300,
         ]]);
     }
 
@@ -270,7 +273,7 @@ class ProsPublicController extends Controller
     }
 
     /** GET /profissionais/p/{slug}/timeline?page=&filter=all|platform|career|credentials — linha do tempo pública. */
-    public function timeline(Request $r, string $slug, \App\Domains\Pros\Services\ProResumeService $resume): JsonResponse
+    public function timeline(Request $r, string $slug, ProResumeService $resume): JsonResponse
     {
         $p = $this->profileOr404($slug);
         abort_if($p->status === 'paused' && $r->user('sanctum')?->id !== $p->user_id, 404);

@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Gambiras\Models\GambiraListing;
 use App\Domains\Gambiras\Models\GambiraProfile;
 use App\Domains\Gambiras\Models\GambiraReport;
 use App\Domains\Gambiras\Services\GambiraListingService;
 use App\Domains\Identity\Enums\RoleSlug;
-use App\Domains\Administration\Services\AuditLogger;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

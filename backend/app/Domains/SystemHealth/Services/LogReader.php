@@ -12,6 +12,7 @@ use App\Domains\SystemHealth\Support\SecretMasker;
 class LogReader
 {
     public const LEVELS = ['debug' => 0, 'info' => 1, 'notice' => 2, 'warning' => 3, 'error' => 4, 'critical' => 5, 'alert' => 6, 'emergency' => 7];
+
     private const HEADER = '/^\[(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[+\-]\d{2}:?\d{2}|Z)?)\]\s+([\w.\-]+)\.(\w+):\s?(.*)$/';
 
     /** Arquivos disponíveis: [id => [name, path, size, modified_at, readable]] */

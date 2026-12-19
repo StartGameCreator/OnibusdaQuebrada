@@ -8,6 +8,8 @@ use App\Domains\Transit\Models\BusStop;
 use App\Domains\Transit\Models\LineVariant;
 use App\Domains\Transit\Models\Terminal;
 use App\Domains\Transit\Models\TransitLine;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use ZipArchive;
@@ -107,7 +109,7 @@ final class GtfsImporter
         fclose($h);
     }
 
-    private function feedDate(string $dir): ?\Carbon\CarbonImmutable
+    private function feedDate(string $dir): ?CarbonImmutable
     {
         if (! is_file("$dir/feed_info.txt")) {
             return null;
@@ -115,7 +117,7 @@ final class GtfsImporter
         foreach ($this->rows("$dir/feed_info.txt") as $r) {
             $d = $r['feed_start_date'] ?? '';
             if (preg_match('/^\d{8}$/', $d)) {
-                return \Carbon\CarbonImmutable::createFromFormat('Ymd', $d)->startOfDay();
+                return CarbonImmutable::createFromFormat('Ymd', $d)->startOfDay();
             }
         }
 
@@ -135,6 +137,7 @@ final class GtfsImporter
             $lng = (float) ($r['stop_lon'] ?? 0);
             if (! $lat || ! $lng) {
                 $this->warnings[] = "Ponto {$r['stop_id']} sem coordenadas — ignorado.";
+
                 continue;
             }
             $prov = ['source' => $tag, 'source_updated_at' => $updatedAt, 'validation_status' => 'pending'];
@@ -146,6 +149,7 @@ final class GtfsImporter
                 ]);
                 $terminalIds[$r['stop_id']] = $t->id;
                 $this->stats['terminals']++;
+
                 continue;
             }
 
@@ -209,8 +213,8 @@ final class GtfsImporter
             foreach ($days as $d) {
                 $attrs[$d] = ($r[$d] ?? '0') === '1';
             }
-            $attrs['starts_on'] = preg_match('/^\d{8}$/', $r['start_date'] ?? '') ? \Carbon\Carbon::createFromFormat('Ymd', $r['start_date'])->toDateString() : null;
-            $attrs['ends_on'] = preg_match('/^\d{8}$/', $r['end_date'] ?? '') ? \Carbon\Carbon::createFromFormat('Ymd', $r['end_date'])->toDateString() : null;
+            $attrs['starts_on'] = preg_match('/^\d{8}$/', $r['start_date'] ?? '') ? Carbon::createFromFormat('Ymd', $r['start_date'])->toDateString() : null;
+            $attrs['ends_on'] = preg_match('/^\d{8}$/', $r['end_date'] ?? '') ? Carbon::createFromFormat('Ymd', $r['end_date'])->toDateString() : null;
             $code = mb_substr('G-'.preg_replace('/[^A-Za-z0-9]/', '', $source).'-'.$r['service_id'], 0, 40);
             $ids[$r['service_id']] = ServiceCalendar::updateOrCreate(['code' => $code], $attrs)->id;
             $this->stats['calendars']++;
@@ -242,6 +246,7 @@ final class GtfsImporter
         foreach ($this->rows("$dir/trips.txt") as $r) {
             if (! isset($lineIds[$r['route_id']])) {
                 $this->warnings[] = "Viagem {$r['trip_id']} referencia linha inexistente {$r['route_id']}.";
+
                 continue;
             }
             $dirId = ($r['direction_id'] ?? '') === '1' ? 1 : 0;

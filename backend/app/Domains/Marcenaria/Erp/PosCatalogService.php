@@ -3,6 +3,7 @@
 namespace App\Domains\Marcenaria\Erp;
 
 use App\Domains\Marcenaria\Engine\Barcode;
+use App\Domains\Marcenaria\Models\HardwareItem;
 use App\Domains\Marcenaria\Models\Inventory;
 use App\Domains\Marcenaria\Models\Material;
 use App\Domains\Marcenaria\Models\MaterialPrice;
@@ -82,13 +83,15 @@ class PosCatalogService
         if (! empty($d['material_id']) && ! Material::whereKey($d['material_id'])->where(fn ($q) => $q->whereNull('workshop_id')->orWhere('workshop_id', $workshopId))->exists()) {
             throw new TrackingException('not_found', 'Material não encontrado no catálogo.', 404);
         }
-        if (! empty($d['hardware_id']) && ! \App\Domains\Marcenaria\Models\HardwareItem::whereKey($d['hardware_id'])->where(fn ($q) => $q->whereNull('workshop_id')->orWhere('workshop_id', $workshopId))->exists()) {
+        if (! empty($d['hardware_id']) && ! HardwareItem::whereKey($d['hardware_id'])->where(fn ($q) => $q->whereNull('workshop_id')->orWhere('workshop_id', $workshopId))->exists()) {
             throw new TrackingException('not_found', 'Ferragem não encontrada no catálogo.', 404);
         }
         $p = $id ? Product::where('workshop_id', $workshopId)->findOrFail($id) : new Product(['workshop_id' => $workshopId]);
         foreach (['sku' => 'sku', 'barcode' => 'barcode', 'plu' => 'plu'] as $k => $label) {
             if (! empty($d[$k]) && Product::where('workshop_id', $workshopId)->where($k, $d[$k])->when($p->id, fn ($q) => $q->whereKeyNot($p->id))->exists()) {
-                throw new TrackingException($k.'_taken', match ($k) { 'sku' => 'Já existe um produto com este SKU.', 'barcode' => 'Já existe um produto com este código de barras.', default => 'Já existe um produto com este código de balança.' }, 422);
+                throw new TrackingException($k.'_taken', match ($k) {
+                    'sku' => 'Já existe um produto com este SKU.', 'barcode' => 'Já existe um produto com este código de barras.', default => 'Já existe um produto com este código de balança.'
+                }, 422);
             }
         }
         if ($p->exists && ! $canPrice) { // sem "alterar preços" não mexe em preço

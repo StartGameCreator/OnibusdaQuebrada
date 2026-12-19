@@ -6,6 +6,7 @@ use App\Domains\Culture\Models\CultureNewsItem;
 use App\Domains\Culture\Models\CultureNewsSource;
 use App\Domains\Culture\Support\FeedParser;
 use App\Domains\Tracking\Exceptions\TrackingException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -124,6 +125,7 @@ class CultureNewsService
                     throw new RuntimeException('Redirecionamento sem destino.');
                 }
                 $url = str_starts_with($loc, 'http') ? $loc : 'https://'.$host.'/'.ltrim($loc, '/');
+
                 continue;
             }
             if ($res->status() === 304) {
@@ -208,7 +210,7 @@ class CultureNewsService
                     if (! $i['link'] || ! $this->linkOk($i['link']) || ! $this->keep($i, $s->include_keywords ?? [], $s->exclude_keywords ?? [])) {
                         continue;
                     }
-                    $at = $i['published_at'] ? \Illuminate\Support\Carbon::instance($i['published_at'])->utc() : now();
+                    $at = $i['published_at'] ? Carbon::instance($i['published_at'])->utc() : now();
                     if ($at->gt(now()->addHour())) {
                         $at = now();
                     }

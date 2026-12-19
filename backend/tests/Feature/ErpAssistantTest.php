@@ -10,6 +10,7 @@ use App\Domains\Marcenaria\Models\AutomationLog;
 use App\Domains\Marcenaria\Models\Notice;
 use App\Domains\Marcenaria\Models\Order;
 use App\Domains\Marcenaria\Models\ProductionOrder;
+use App\Domains\Marcenaria\Models\Project;
 use App\Domains\Marcenaria\Models\Quote;
 use App\Domains\Marcenaria\Models\Warranty;
 use App\Domains\Marcenaria\Models\Workshop;
@@ -99,7 +100,7 @@ class ErpAssistantTest extends TestCase
     public function test_quote_sent_reaches_customer_inbox(): void
     {
         $customer = User::factory()->create();
-        $pr = \App\Domains\Marcenaria\Models\Project::create(['code' => 'P'.random_int(100000, 999999), 'customer_user_id' => $customer->id, 'workshop_id' => $this->w->id, 'title' => 'Painel de TV', 'status' => 'quoted']);
+        $pr = Project::create(['code' => 'P'.random_int(100000, 999999), 'customer_user_id' => $customer->id, 'workshop_id' => $this->w->id, 'title' => 'Painel de TV', 'status' => 'quoted']);
         $q = Quote::create(['workshop_id' => $this->w->id, 'project_id' => $pr->id, 'number' => 'ORC-T1', 'version' => 1, 'status' => 'sent', 'subtotal_cents' => 1000, 'total_cents' => 1000]);
         app(AutomationService::class)->onQuoteSent($q);
         $this->assertSame('/orcamentos/'.$q->id, Notice::where('user_id', $customer->id)->value('link'));

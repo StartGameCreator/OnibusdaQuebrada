@@ -20,6 +20,7 @@ use App\Domains\Marcenaria\Services\VisitService;
 use App\Domains\Marcenaria\Services\WorkshopAccess;
 use App\Domains\Marcenaria\Services\WorkshopService;
 use App\Domains\Marcenaria\Support\McCatalog;
+use App\Domains\Tracking\Exceptions\TrackingException;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -46,7 +47,7 @@ class MarceneiroPanelController extends Controller
 
         return response()->json(['data' => $this->workshops->panelView($w) + [
             'me' => ['role' => $m->role, 'permissions' => $m->permissions(), 'profile_id' => $m->profile_id],
-            'modules' => app(\App\Domains\Marcenaria\Services\WorkshopAccess::class)->modules($w), // ERP (ADR-073): menu mostra só o liberado
+            'modules' => app(WorkshopAccess::class)->modules($w), // ERP (ADR-073): menu mostra só o liberado
             'stats' => [
                 'leads_new' => QuoteRequest::where('workshop_id', $w->id)->where('status', 'new')->count(),
                 'leads_open' => QuoteRequest::where('workshop_id', $w->id)->whereIn('status', ['new', 'contacted', 'visit_scheduled', 'quoted'])->count(),
@@ -228,7 +229,7 @@ class MarceneiroPanelController extends Controller
         $m = $this->m($r, $workshop, 'customers.manage');
         $d = $r->validate(['name' => ['required', 'string', 'max:120'], 'email' => ['nullable', 'email', 'max:160'], 'phone' => ['nullable', 'string', 'max:20'],
             'municipality_id' => ['nullable', 'integer', 'exists:municipalities,id'], 'neighborhood' => ['nullable', 'string', 'max:80'],
-            'source' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(McCatalog::LEAD_SOURCES))], 'tags' => ['nullable', 'array', 'max:10'], 'tags.*' => ['string', 'max:30'], 'notes' => ['nullable', 'string', 'max:3000'],
+            'source' => ['nullable', Rule::in(array_keys(McCatalog::LEAD_SOURCES))], 'tags' => ['nullable', 'array', 'max:10'], 'tags.*' => ['string', 'max:30'], 'notes' => ['nullable', 'string', 'max:3000'],
             // CRM completo (ADR-075): PF/PJ, documento e endereço criptografados, contato responsável, preferências
             'person_type' => ['nullable', 'in:pf,pj'], 'document' => ['nullable', 'string', 'max:20'], 'address' => ['nullable', 'string', 'max:300'], 'contact_name' => ['nullable', 'string', 'max:120'],
             'preferences' => ['nullable', 'array'], 'preferences.materials' => ['nullable', 'array', 'max:20'], 'preferences.materials.*' => ['string', 'max:60'],
@@ -239,7 +240,7 @@ class MarceneiroPanelController extends Controller
             if ($doc !== null) {
                 $type = strlen($doc) === 14 ? 'cnpj' : 'cpf';
                 if (! ($type === 'cnpj' ? McCatalog::validCnpj($doc) : McCatalog::validCpf($doc))) {
-                    throw new \App\Domains\Tracking\Exceptions\TrackingException('invalid_document', $type === 'cnpj' ? 'CNPJ inválido.' : 'CPF inválido.', 422);
+                    throw new TrackingException('invalid_document', $type === 'cnpj' ? 'CNPJ inválido.' : 'CPF inválido.', 422);
                 }
                 $d['document_masked'] = McCatalog::maskDocument($type, $doc);
                 $d['person_type'] ??= $type === 'cnpj' ? 'pj' : 'pf';

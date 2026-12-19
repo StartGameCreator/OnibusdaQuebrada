@@ -3,6 +3,7 @@
 namespace App\Domains\Marcenaria\Erp;
 
 use App\Domains\Administration\Services\AuditLogger;
+use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Engine\EngineError;
 use App\Domains\Marcenaria\Engine\Installments;
 use App\Domains\Marcenaria\Engine\PosPricing;
@@ -16,10 +17,12 @@ use App\Domains\Marcenaria\Models\Inventory;
 use App\Domains\Marcenaria\Models\Offcut;
 use App\Domains\Marcenaria\Models\PosCharge;
 use App\Domains\Marcenaria\Models\PosPayment;
+use App\Domains\Marcenaria\Models\PosReturn;
 use App\Domains\Marcenaria\Models\PosSale;
 use App\Domains\Marcenaria\Models\PosSaleItem;
 use App\Domains\Marcenaria\Models\PriceTable;
 use App\Domains\Marcenaria\Models\Product;
+use App\Domains\Marcenaria\Models\Voucher;
 use App\Domains\Marcenaria\Models\Workshop;
 use App\Domains\Marcenaria\Models\WorkshopMember;
 use App\Domains\Marcenaria\Services\OperationsService;
@@ -27,6 +30,7 @@ use App\Domains\Marcenaria\Support\McCatalog;
 use App\Domains\Tracking\Exceptions\TrackingException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * Venda de balcão (ADR-074, seções 7, 8, 10, 11 e 34).
@@ -390,7 +394,7 @@ class PosService
         if ($pre->status !== 'completed') {
             $this->fail('not_completed', 'Só venda fechada pode ser cancelada.');
         }
-        if (\App\Domains\Marcenaria\Models\PosReturn::where('sale_id', $pre->id)->exists()) {
+        if (PosReturn::where('sale_id', $pre->id)->exists()) {
             $this->fail('has_returns', 'Esta venda já teve troca ou devolução; cancele pelas devoluções dos itens restantes.');
         }
         // Pix/Point do Mercado Pago: estorna na API ANTES de mexer no sistema (se o estorno falhar, nada muda aqui)
@@ -517,7 +521,7 @@ class PosService
             } else {
                 $voucher = $this->credits->issue($m->workshop_id, $amount, $sale->customer_id, $voucherExpiresOn, $sale->id, $m->user_id);
             }
-            $ret = \App\Domains\Marcenaria\Models\PosReturn::create(['workshop_id' => $m->workshop_id, 'sale_id' => $sale->id, 'refund_to' => $refundTo, 'amount_cents' => $amount,
+            $ret = PosReturn::create(['workshop_id' => $m->workshop_id, 'sale_id' => $sale->id, 'refund_to' => $refundTo, 'amount_cents' => $amount,
                 'reason' => mb_substr($reason, 0, 300), 'session_id' => $session?->id, 'voucher_id' => $voucher?->id, 'user_id' => $m->user_id, 'items' => $rows, 'created_at' => now()]);
             $this->audit->log('marcenaria.pos_return', $sale, ['amount_cents' => $amount, 'refund_to' => $refundTo], $m->user_id);
 
@@ -535,7 +539,7 @@ class PosService
 
     public function saleArray(PosSale $s, bool $full = false): array
     {
-        $users = \App\Domains\Identity\Models\User::whereIn('id', array_filter([$s->operator_user_id, $s->seller_user_id, $s->cancelled_by]))->pluck('name', 'id');
+        $users = User::whereIn('id', array_filter([$s->operator_user_id, $s->seller_user_id, $s->cancelled_by]))->pluck('name', 'id');
         $out = ['id' => $s->id, 'code' => $s->code, 'client_uuid' => $s->client_uuid, 'status' => $s->status, 'total_cents' => (int) $s->total_cents, 'gross_cents' => (int) $s->gross_cents,
             'subtotal_cents' => (int) $s->subtotal_cents, 'discount_cents' => (int) $s->discount_cents, 'surcharge_cents' => (int) $s->surcharge_cents, 'paid_cents' => (int) $s->paid_cents,
             'change_cents' => (int) $s->change_cents, 'receivable_cents' => (int) $s->receivable_cents, 'customer' => $s->customer ? ['id' => $s->customer->id, 'name' => $s->customer->name] : null,
@@ -547,9 +551,9 @@ class PosService
                 'unit' => $i->unit, 'quantity' => (float) $i->quantity, 'unit_price_cents' => (int) $i->unit_price_cents, 'gross_cents' => (int) $i->gross_cents,
                 'discount_cents' => (int) $i->discount_cents, 'total_cents' => (int) $i->total_cents, 'spec' => $i->spec, 'cut_status' => $i->cut_status,
                 'returned_quantity' => (float) $i->returned_quantity])->all();
-            $out['returns'] = \App\Domains\Marcenaria\Models\PosReturn::where('sale_id', $s->id)->orderBy('id')->get()->map(fn ($r) => ['id' => $r->id, 'refund_to' => $r->refund_to,
+            $out['returns'] = PosReturn::where('sale_id', $s->id)->orderBy('id')->get()->map(fn ($r) => ['id' => $r->id, 'refund_to' => $r->refund_to,
                 'amount_cents' => (int) $r->amount_cents, 'reason' => $r->reason, 'items' => $r->items, 'at' => $r->created_at?->toIso8601String(),
-                'voucher' => $r->voucher_id ? \App\Domains\Marcenaria\Models\Voucher::whereKey($r->voucher_id)->value('code') : null])->all();
+                'voucher' => $r->voucher_id ? Voucher::whereKey($r->voucher_id)->value('code') : null])->all();
             $out['payments'] = $s->payments()->get()->map(fn ($p) => ['method' => $p->method, 'label' => McCatalog::PAYMENT_METHODS[$p->method]['label'] ?? $p->method, 'amount_cents' => (int) $p->amount_cents,
                 'status' => $p->status, 'confirmation' => $p->confirmation, 'installments' => $p->installments, 'auth_code' => $p->auth_code])->all();
             $out['receivables'] = FinancialTransaction::where('pos_sale_id', $s->id)->where('kind', 'receivable')->where('status', '!=', 'paid')->orderBy('due_on')
@@ -605,6 +609,6 @@ class PosService
             .'<tr><td style="border-top:1px solid #ccc"><b>Total</b></td><td style="border-top:1px solid #ccc;text-align:right"><b>'.$money($d['total_cents']).'</b></td></tr>'.$pays
             .($d['change_cents'] > 0 ? '<tr><td>Troco</td><td style="text-align:right">'.$money($d['change_cents']).'</td></tr>' : '').'</table>'
             .($r['footer'] ? '<p style="color:#555">'.nl2br($e($r['footer'])).'</p>' : '').'</div>';
-        \Illuminate\Support\Facades\Mail::html($html, fn ($msg) => $msg->to($email)->subject('Comprovante da compra '.$d['code'].' — '.$r['trade_name']));
+        Mail::html($html, fn ($msg) => $msg->to($email)->subject('Comprovante da compra '.$d['code'].' — '.$r['trade_name']));
     }
 }

@@ -4,14 +4,15 @@ namespace App\Domains\Marcenaria\Erp;
 
 use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Models\User;
+use App\Domains\Marcenaria\Models\Commission;
 use App\Domains\Marcenaria\Models\Customer;
 use App\Domains\Marcenaria\Models\Delivery;
 use App\Domains\Marcenaria\Models\Employee;
 use App\Domains\Marcenaria\Models\HardwareItem;
-use App\Domains\Marcenaria\Models\Inventory;
 use App\Domains\Marcenaria\Models\Material;
 use App\Domains\Marcenaria\Models\MaterialPrice;
 use App\Domains\Marcenaria\Models\Order;
+use App\Domains\Marcenaria\Models\Payment;
 use App\Domains\Marcenaria\Models\PosPayment;
 use App\Domains\Marcenaria\Models\PosSale;
 use App\Domains\Marcenaria\Models\PosSaleItem;
@@ -19,6 +20,7 @@ use App\Domains\Marcenaria\Models\Product;
 use App\Domains\Marcenaria\Models\ProductionOperation;
 use App\Domains\Marcenaria\Models\ProductionOrder;
 use App\Domains\Marcenaria\Models\Project;
+use App\Domains\Marcenaria\Models\ServiceTicket;
 use App\Domains\Marcenaria\Models\TimeEntry;
 use App\Domains\Marcenaria\Models\WorkCenter;
 use App\Domains\Marcenaria\Models\Workshop;
@@ -80,8 +82,8 @@ class DemoCompany
         $n = 0;
         foreach (Workshop::where('slug', 'like', self::SLUG_PREFIX.'%')->get() as $w) {
             DB::transaction(function () use ($w) {
-                \App\Domains\Marcenaria\Models\Commission::where('workshop_id', $w->id)->delete();
-                \App\Domains\Marcenaria\Models\Payment::where('workshop_id', $w->id)->delete();
+                Commission::where('workshop_id', $w->id)->delete();
+                Payment::where('workshop_id', $w->id)->delete();
                 Order::where('workshop_id', $w->id)->delete();
                 Project::where('workshop_id', $w->id)->delete();
                 $w->delete();
@@ -147,7 +149,7 @@ class DemoCompany
                 foreach ([Project::class, Order::class] as $cls) {
                     $cls::where('workshop_id', $ws)->where('customer_user_id', $fake->id)->update(['customer_user_id' => $u->id]);
                 }
-                \App\Domains\Marcenaria\Models\ServiceTicket::where('workshop_id', $ws)->where('customer_user_id', $fake->id)->update(['customer_user_id' => $u->id]);
+                ServiceTicket::where('workshop_id', $ws)->where('customer_user_id', $fake->id)->update(['customer_user_id' => $u->id]);
                 Customer::where('workshop_id', $ws)->where('user_id', $fake->id)->update(['user_id' => $u->id]);
                 $out[] = "{$customerEmail}: é a cliente da cozinha (portal do cliente)";
             }

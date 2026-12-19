@@ -3,29 +3,38 @@
 namespace App\Http\Controllers\Api\V1\Marceneiro;
 
 use App\Domains\Administration\Services\AuditLogger;
+use App\Domains\Marcenaria\Engine\EngineError;
+use App\Domains\Marcenaria\Engine\XlsxReader;
 use App\Domains\Marcenaria\Erp\CashService;
+use App\Domains\Marcenaria\Erp\CreditService;
 use App\Domains\Marcenaria\Erp\PosCatalogService;
+use App\Domains\Marcenaria\Erp\PosChargeService;
 use App\Domains\Marcenaria\Erp\PosService;
 use App\Domains\Marcenaria\Models\CashSession;
 use App\Domains\Marcenaria\Models\Customer;
+use App\Domains\Marcenaria\Models\PosCharge;
 use App\Domains\Marcenaria\Models\PosSale;
 use App\Domains\Marcenaria\Models\PriceTable;
+use App\Domains\Marcenaria\Models\Product;
 use App\Domains\Marcenaria\Models\WorkshopMember;
+use App\Domains\Marcenaria\Payments\MercadoPagoMarketplace;
 use App\Domains\Marcenaria\Services\WorkshopAccess;
 use App\Domains\Marcenaria\Support\McCatalog;
 use App\Domains\Tracking\Exceptions\TrackingException;
 use App\Http\Controllers\Controller;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** PDV, produtos, tabelas de preço e caixa (ADR-074). Toda rota passa por WorkshopAccess (marcenaria + permissão + módulo). */
 class MarceneiroPosController extends Controller
 {
     public function __construct(private readonly WorkshopAccess $access, private readonly PosCatalogService $catalog, private readonly PosService $pos,
-        private readonly CashService $cash, private readonly AuditLogger $audit, private readonly \App\Domains\Marcenaria\Erp\PosChargeService $charges,
-        private readonly \App\Domains\Marcenaria\Erp\CreditService $credits) {}
+        private readonly CashService $cash, private readonly AuditLogger $audit, private readonly PosChargeService $charges,
+        private readonly CreditService $credits) {}
 
     private function member(Request $r, int $w, ?string $perm, string $module = 'pos'): WorkshopMember
     {
@@ -152,9 +161,9 @@ class MarceneiroPosController extends Controller
                 $out[] = ['client_uuid' => $raw['client_uuid'] ?? null, 'ok' => true, 'code' => $sale->code, 'id' => $sale->id, 'warnings' => $sale->sync_warnings ?? []];
             } catch (TrackingException $e) {
                 $out[] = ['client_uuid' => $raw['client_uuid'] ?? null, 'ok' => false, 'error' => $e->getMessage(), 'retry' => in_array($e->errorCode ?? '', ['no_open_session'], true)];
-            } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            } catch (ModelNotFoundException) {
                 $out[] = ['client_uuid' => $raw['client_uuid'] ?? null, 'ok' => false, 'error' => 'Produto, cliente, caixa ou sobra da venda não existe mais.', 'retry' => false];
-            } catch (\Illuminate\Validation\ValidationException $e) {
+            } catch (ValidationException $e) {
                 $out[] = ['client_uuid' => $raw['client_uuid'] ?? null, 'ok' => false, 'error' => collect($e->errors())->flatten()->first(), 'retry' => false];
             }
         }
@@ -233,7 +242,7 @@ class MarceneiroPosController extends Controller
 
         return response()->json(['data' => $this->catalog->products($m->workshop_id, $m->can('costs.view'), $d + ['limit' => 2000]),
             'meta' => ['units' => McCatalog::SALE_UNITS, 'kinds' => McCatalog::PRODUCT_KINDS, 'table_kinds' => McCatalog::PRICE_TABLE_KINDS, 'tables' => $this->catalog->tables($m->workshop_id),
-                'can_price' => $m->can('prices.edit'), 'can_cost' => $m->can('costs.view'), 'categories' => \App\Domains\Marcenaria\Models\Product::where('workshop_id', $m->workshop_id)->whereNotNull('category')->distinct()->orderBy('category')->pluck('category')]]);
+                'can_price' => $m->can('prices.edit'), 'can_cost' => $m->can('costs.view'), 'categories' => Product::where('workshop_id', $m->workshop_id)->whereNotNull('category')->distinct()->orderBy('category')->pluck('category')]]);
     }
 
     public function saveProduct(Request $r, int $workshop, ?int $id = null): JsonResponse
@@ -268,9 +277,9 @@ class MarceneiroPosController extends Controller
         $f = $r->file('file');
         if (strtolower($f->getClientOriginalExtension()) === 'xlsx' || str_contains((string) $f->getMimeType(), 'spreadsheetml') || $f->getMimeType() === 'application/zip') {
             try { // planilha Excel → mesmo importador do CSV (ADR-085)
-                $csv = \App\Domains\Marcenaria\Engine\XlsxReader::toCsv(\App\Domains\Marcenaria\Engine\XlsxReader::rows($f->getRealPath()));
-            } catch (\App\Domains\Marcenaria\Engine\EngineError $e) {
-                throw new \App\Domains\Tracking\Exceptions\TrackingException($e->key, $e->getMessage(), 422);
+                $csv = XlsxReader::toCsv(XlsxReader::rows($f->getRealPath()));
+            } catch (EngineError $e) {
+                throw new TrackingException($e->key, $e->getMessage(), 422);
             }
         } else {
             $csv = (string) file_get_contents($f->getRealPath());
@@ -432,7 +441,7 @@ class MarceneiroPosController extends Controller
         $m = $this->member($r, $workshop, 'pos.sell');
 
         return response()->json(['data' => $this->charges->toArray($r->boolean('check') ? $this->charges->refresh($m, $id)
-            : \App\Domains\Marcenaria\Models\PosCharge::where('workshop_id', $m->workshop_id)->findOrFail($id))]);
+            : PosCharge::where('workshop_id', $m->workshop_id)->findOrFail($id))]);
     }
 
     public function cancelCharge(Request $r, int $workshop, int $id): JsonResponse
@@ -447,7 +456,7 @@ class MarceneiroPosController extends Controller
     {
         $m = $this->member($r, $workshop, null, 'cash');
         $this->any($m, ['cash.close', 'refunds.manage']);
-        $list = \App\Domains\Marcenaria\Models\PosCharge::where('workshop_id', $m->workshop_id)->whereNull('sale_id')->whereIn('status', ['approved', 'needs_check'])
+        $list = PosCharge::where('workshop_id', $m->workshop_id)->whereNull('sale_id')->whereIn('status', ['approved', 'needs_check'])
             ->where('created_at', '<', now()->subMinutes(10))->orderByDesc('id')->limit(100)->get();
 
         return response()->json(['data' => $list->map(fn ($c) => $this->charges->toArray($c))]);
@@ -458,7 +467,7 @@ class MarceneiroPosController extends Controller
         $m = $this->member($r, $workshop, 'branches.manage');
         $a = $this->charges->account($m->workshop_id) ?? throw new TrackingException('mp_not_connected', 'Conecte a conta Mercado Pago da marcenaria primeiro.', 422);
 
-        return response()->json(['data' => app(\App\Domains\Marcenaria\Payments\MercadoPagoMarketplace::class)->terminals($a)]);
+        return response()->json(['data' => app(MercadoPagoMarketplace::class)->terminals($a)]);
     }
 
     public function terminalPdvMode(Request $r, int $workshop): JsonResponse
@@ -466,7 +475,7 @@ class MarceneiroPosController extends Controller
         $m = $this->member($r, $workshop, 'branches.manage');
         $d = $r->validate(['terminal_id' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9_\-]+$/']]);
         $a = $this->charges->account($m->workshop_id) ?? throw new TrackingException('mp_not_connected', 'Conecte a conta Mercado Pago da marcenaria primeiro.', 422);
-        app(\App\Domains\Marcenaria\Payments\MercadoPagoMarketplace::class)->setPdvMode($a, $d['terminal_id']);
+        app(MercadoPagoMarketplace::class)->setPdvMode($a, $d['terminal_id']);
         $this->audit->log('marcenaria.mp_terminal_pdv', $m->workshop, ['terminal' => $d['terminal_id']], $r->user()->id);
 
         return response()->json(['data' => ['ok' => true]]);

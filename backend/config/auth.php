@@ -1,5 +1,7 @@
 <?php
 
+use App\Domains\Identity\Models\User;
+
 return [
     'defaults' => [
         'guard' => 'web',
@@ -16,7 +18,7 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => App\Domains\Identity\Models\User::class,
+            'model' => User::class,
         ],
     ],
 

@@ -3,6 +3,7 @@
 namespace App\Domains\Marcenaria\Services;
 
 use App\Domains\Administration\Services\AuditLogger;
+use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Engine\DigitalSale;
 use App\Domains\Marcenaria\Engine\EngineError;
 use App\Domains\Marcenaria\Models\CuttingPlan;
@@ -12,8 +13,8 @@ use App\Domains\Marcenaria\Models\OrderItem;
 use App\Domains\Marcenaria\Models\Project;
 use App\Domains\Marcenaria\Models\Workshop;
 use App\Domains\Marcenaria\Models\WorkshopMember;
+use App\Domains\Marcenaria\Support\PrivateFiles;
 use App\Domains\Tracking\Exceptions\TrackingException;
-use App\Domains\Identity\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -99,7 +100,7 @@ class DigitalService
         }
         $id = (string) Str::uuid();
         $sha = hash_file('sha256', $file->getRealPath());
-        ['disk' => $disk, 'path' => $path] = \App\Domains\Marcenaria\Support\PrivateFiles::put($file, "marcenaria/digital/{$dp->id}", "{$id}.{$ext}");
+        ['disk' => $disk, 'path' => $path] = PrivateFiles::put($file, "marcenaria/digital/{$dp->id}", "{$id}.{$ext}");
         $files[] = ['id' => $id, 'disk' => $disk, 'path' => $path, 'name' => mb_substr(preg_replace('/[^\w.\- ]+/u', '_', (string) $file->getClientOriginalName()), 0, 120),
             'bytes' => (int) $file->getSize(), 'sha256' => $sha, 'added_at' => now()->toIso8601String()];
         $dp->update(['files' => $files]);
@@ -119,7 +120,7 @@ class DigitalService
             // já vendido: some para novos compradores, mas quem comprou antes continua baixando o que comprou
             $files[$idx]['removed_at'] = now()->toIso8601String();
         } else {
-            \App\Domains\Marcenaria\Support\PrivateFiles::delete($files[$idx]['disk'] ?? 'local', $files[$idx]['path']);
+            PrivateFiles::delete($files[$idx]['disk'] ?? 'local', $files[$idx]['path']);
             array_splice($files, $idx, 1);
         }
         $dp->update(['files' => array_values($files)]);
@@ -262,7 +263,7 @@ class DigitalService
         $allowed = collect($this->filesView($o->digitalProduct, $o))->pluck('id')->all();
         $f = in_array($fileId, $allowed, true) ? collect($o->digitalProduct->files)->firstWhere('id', $fileId) : null;
         $f ?? abort(404);
-        if (! \App\Domains\Marcenaria\Support\PrivateFiles::exists($f['disk'] ?? 'local', $f['path'])) {
+        if (! PrivateFiles::exists($f['disk'] ?? 'local', $f['path'])) {
             abort(404);
         }
         $this->audit->log('marcenaria.digital_downloaded', $o, ['file' => $fileId], $userId);

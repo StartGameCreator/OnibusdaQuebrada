@@ -2,6 +2,8 @@
 
 use App\Domains\Marcenaria\Engine\NarrativeInterpreter;
 use App\Domains\Marcenaria\Engine\Redactor;
+use App\Domains\Marcenaria\Services\WhatsAppNotifier;
+use App\Integrations\WhatsApp\MetaCloudWhatsApp;
 
 /** LGPD: dados pessoais saem do texto enviado à IA; medidas continuam. */
 return [
@@ -24,22 +26,22 @@ return [
     },
     'whatsapp_texto_curto_e_sem_dado_pessoal' => function () {
         $f = [];
-        $t = \App\Domains\Marcenaria\Services\WhatsAppNotifier::text('mc.order', ['order_id' => 7, 'status' => 'ready', 'status_label' => 'Pronto', 'customer' => 'Maria', 'phone' => '11999990000']);
+        $t = WhatsAppNotifier::text('mc.order', ['order_id' => 7, 'status' => 'ready', 'status_label' => 'Pronto', 'customer' => 'Maria', 'phone' => '11999990000']);
         $t === 'Pedido atualizado: Pronto' || $f[] = 'texto do pedido: '.$t;
         str_contains($t, 'Maria') || str_contains($t, '9999') ? $f[] = 'vazou dado pessoal' : null;
-        mb_strlen(\App\Domains\Marcenaria\Services\WhatsAppNotifier::text('mc.rfq', ['title' => str_repeat('x', 300)])) <= 120 || $f[] = 'texto longo';
-        \App\Domains\Marcenaria\Services\WhatsAppNotifier::text('mc.desconhecido', []) === 'Novidade' || $f[] = 'evento desconhecido';
+        mb_strlen(WhatsAppNotifier::text('mc.rfq', ['title' => str_repeat('x', 300)])) <= 120 || $f[] = 'texto longo';
+        WhatsAppNotifier::text('mc.desconhecido', []) === 'Novidade' || $f[] = 'evento desconhecido';
 
         return $f;
     },
     'whatsapp_corpo_da_cloud_api' => function () {
         $f = [];
-        $b = \App\Integrations\WhatsApp\MetaCloudWhatsApp::payload('+5511988887777', 'pedido_atualizado', 'pt_BR', ['Pedido atualizado: Pronto']);
+        $b = MetaCloudWhatsApp::payload('+5511988887777', 'pedido_atualizado', 'pt_BR', ['Pedido atualizado: Pronto']);
         $b['messaging_product'] === 'whatsapp' && $b['type'] === 'template' && $b['to'] === '5511988887777' || $f[] = 'cabeçalho';
         $b['template']['language'] === ['code' => 'pt_BR', 'policy' => 'deterministic'] || $f[] = 'idioma';
         ($b['template']['components'][0]['parameters'][0] ?? null) === ['type' => 'text', 'text' => 'Pedido atualizado: Pronto'] || $f[] = 'variável';
-        ! isset(\App\Integrations\WhatsApp\MetaCloudWhatsApp::payload('+55', 't', 'pt_BR', [])['template']['components']) || $f[] = 'sem variável não manda components';
-        (new \App\Integrations\WhatsApp\MetaCloudWhatsApp(['token' => '', 'phone_number_id' => '1']))->configured() && $f[] = 'sem token não está configurado';
+        ! isset(MetaCloudWhatsApp::payload('+55', 't', 'pt_BR', [])['template']['components']) || $f[] = 'sem variável não manda components';
+        (new MetaCloudWhatsApp(['token' => '', 'phone_number_id' => '1']))->configured() && $f[] = 'sem token não está configurado';
 
         return $f;
     },

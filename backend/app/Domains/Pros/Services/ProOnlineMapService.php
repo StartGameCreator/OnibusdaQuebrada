@@ -2,8 +2,10 @@
 
 namespace App\Domains\Pros\Services;
 
+use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Pros\Models\ProProfile;
 use App\Domains\Pros\Support\ProCatalog;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -23,7 +25,7 @@ class ProOnlineMapService
     private function focus(array &$f): ?array
     {
         if (! empty($f['municipality_id']) && ! isset($f['near_lat'])) {
-            $m = \App\Domains\Geolocation\Models\Municipality::find((int) $f['municipality_id'], ['id', 'uf', 'center_lat', 'center_lng']);
+            $m = Municipality::find((int) $f['municipality_id'], ['id', 'uf', 'center_lat', 'center_lng']);
             if ($m?->center_lat !== null) {
                 [$f['near_lat'], $f['near_lng'], $f['radius_km']] = [(float) $m->center_lat, (float) $m->center_lng, $f['radius_km'] ?? 25];
                 $f['uf'] = null;
@@ -77,6 +79,7 @@ class ProOnlineMapService
     /**
      * Off-line, para o mapa e a lista públicos: ponto do cadastro (GPS de onde sai para atender) ou, sem GPS,
      * o centro do município (IBGE). No público o ponto do cadastro vai numa grade de ~2 km.
+     *
      * @return Collection<int, ProProfile>
      */
     public function offline(array $f, int $limit = 300): Collection
@@ -146,7 +149,7 @@ class ProOnlineMapService
             'weak_signal' => $rows->filter(fn ($p) => $p->live_at && $p->live_at->lt(now()->subMinutes(3)))->count(),
             'pros_today' => (clone $sessions)->distinct('pro_profile_id')->count('pro_profile_id'),
             'sessions_today' => (clone $sessions)->count(),
-            'avg_minutes_today' => (int) round((float) (clone $sessions)->whereNotNull('ended_at')->get(['started_at', 'ended_at'])->avg(fn ($s) => \Carbon\Carbon::parse($s->started_at)->diffInMinutes(\Carbon\Carbon::parse($s->ended_at)))),
+            'avg_minutes_today' => (int) round((float) (clone $sessions)->whereNotNull('ended_at')->get(['started_at', 'ended_at'])->avg(fn ($s) => Carbon::parse($s->started_at)->diffInMinutes(Carbon::parse($s->ended_at)))),
             'by_area' => $count(fn ($p) => $p->mainCategory?->parent?->name ?? $p->mainCategory?->name),
             'by_uf' => $count(fn ($p) => $p->municipality?->uf),
             'by_city' => $count(fn ($p) => $p->municipality ? "{$p->municipality->name} - {$p->municipality->uf}" : null),

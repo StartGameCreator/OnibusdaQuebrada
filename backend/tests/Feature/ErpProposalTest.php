@@ -20,6 +20,7 @@ use App\Domains\Marcenaria\Models\Workshop;
 use Database\Seeders\MarcenariaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -152,6 +153,7 @@ class ErpProposalTest extends TestCase
         $this->putJson("{$this->p}/fiscal/configuracoes", ['environment' => 'producao'])->assertStatus(422);
         $this->putJson("{$this->p}/fiscal/configuracoes", ['regime' => 'simples', 'nfe_series' => 1, 'nfe_next_number' => 1, 'nfce_csc' => 'segredo-csc'])->assertOk();
         $this->assertStringNotContainsString('segredo-csc', $this->getJson("{$this->p}/fiscal")->getContent());
+        Storage::fake('local'); // o certificado de teste não vai para o disco real
         // certificado A1 de teste gerado na hora (autoassinado)
         $key = openssl_pkey_new(['private_key_bits' => 2048]);
         $csr = openssl_csr_new(['commonName' => 'EMPRESA TESTE:11222333000181'], $key);

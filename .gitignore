@@ -28,3 +28,10 @@ dist/
 __pycache__/
 .run/
 backend/bootstrap/cache/*.php
+
+# Arquivos gravados pela aplicação e pelos testes (uploads, certificados, importações, logs)
+backend/storage/app/*
+!backend/storage/app/public/
+backend/storage/app/public/*
+backend/storage/framework/
+backend/storage/logs/

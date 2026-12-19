@@ -86,6 +86,7 @@ class DemoCompany
                 Payment::where('workshop_id', $w->id)->delete();
                 Order::where('workshop_id', $w->id)->delete();
                 Project::where('workshop_id', $w->id)->delete();
+                WorkshopMember::where('workshop_id', $w->id)->delete(); // ninguém (nem conta real ligada à demo) fica com acesso
                 $w->delete();
             });
             $n++;

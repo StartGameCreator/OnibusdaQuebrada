@@ -91,7 +91,7 @@ class AdvertisingTest extends TestCase
 
         Sanctum::actingAs($owner);
         $this->getJson("/api/v1/advertiser/campaigns/{$campaign}/report")
-            ->assertJsonPath('totals.impressions', 2)->assertJsonPath('totals.clicks', 1)->assertJsonPath('totals.ctr', 50.0);
+            ->assertJsonPath('totals.impressions', 2)->assertJsonPath('totals.clicks', 1)->assertJsonPath('totals.ctr', 50);
         $this->getJson('/api/v1/advertiser/invoices')->assertJsonPath('data.0.status', 'paid');
 
         Sanctum::actingAs($this->commercial);

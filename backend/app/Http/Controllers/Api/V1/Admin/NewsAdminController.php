@@ -141,7 +141,9 @@ class NewsAdminController extends Controller
     public function store(Request $request): JsonResponse
     {
         $this->writer($request);
-        $a = $this->flow->create($request->user(), $this->withVideo($this->validated($request, true)));
+        $data = $this->validated($request, true);
+        $data['body'] ??= ''; // matéria em vídeo pode vir sem texto
+        $a = $this->flow->create($request->user(), $this->withVideo($data));
 
         return response()->json(['data' => $this->present($a->load('author:id,name'))], 201);
     }

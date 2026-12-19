@@ -11,6 +11,7 @@ use App\Domains\Marcenaria\Models\Notice;
 use App\Domains\Marcenaria\Models\Order;
 use App\Domains\Marcenaria\Models\ProductionOrder;
 use App\Domains\Marcenaria\Models\Project;
+use App\Domains\Marcenaria\Models\ProjectVersion;
 use App\Domains\Marcenaria\Models\Quote;
 use App\Domains\Marcenaria\Models\Warranty;
 use App\Domains\Marcenaria\Models\Workshop;
@@ -101,7 +102,8 @@ class ErpAssistantTest extends TestCase
     {
         $customer = User::factory()->create();
         $pr = Project::create(['code' => 'P'.random_int(100000, 999999), 'customer_user_id' => $customer->id, 'workshop_id' => $this->w->id, 'title' => 'Painel de TV', 'status' => 'quoted']);
-        $q = Quote::create(['workshop_id' => $this->w->id, 'project_id' => $pr->id, 'number' => 'ORC-T1', 'version' => 1, 'status' => 'sent', 'subtotal_cents' => 1000, 'total_cents' => 1000]);
+        $v = ProjectVersion::create(['project_id' => $pr->id, 'number' => 1, 'source' => 'editor', 'snapshot' => ['result' => []]]);
+        $q = Quote::create(['workshop_id' => $this->w->id, 'project_id' => $pr->id, 'project_version_id' => $v->id, 'number' => 'ORC-T1', 'version' => 1, 'commercial_mode' => 'full', 'valid_until' => now()->addDays(15)->toDateString(), 'price_snapshot' => [], 'status' => 'sent', 'subtotal_cents' => 1000, 'total_cents' => 1000]);
         app(AutomationService::class)->onQuoteSent($q);
         $this->assertSame('/orcamentos/'.$q->id, Notice::where('user_id', $customer->id)->value('link'));
     }

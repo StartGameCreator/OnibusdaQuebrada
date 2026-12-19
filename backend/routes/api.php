@@ -543,12 +543,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         // ERP Fase 7B (ADR-083): relatórios gerenciais (tela, CSV, Excel; PDF pela página de impressão)
         Route::prefix('marceneiro/painel/{workshop}/relatorios-erp')->whereNumber('workshop')->name('marceneiro.reports.')->controller(MarceneiroReportController::class)->group(function () {
             Route::get('/', 'catalog')->name('catalog');
-            Route::get('{key}', 'show')->where('key', '[a-z_]{2,30}')->middleware('throttle:60,1')->name('show');
+            Route::get('{key}', 'show')->where('key', '[a-z_]{2,30}')->middleware('throttle:60,1,mc-reports')->name('show');
         });
         // ERP Fase 7A (ADR-082): assistente com ferramentas fechadas, avisos automáticos e caixa de entrada
         Route::prefix('marceneiro')->name('marceneiro.assistant.')->controller(MarceneiroAssistantController::class)->group(function () {
             Route::get('painel/{workshop}/assistente', 'meta')->whereNumber('workshop')->name('meta');
-            Route::post('painel/{workshop}/assistente', 'ask')->whereNumber('workshop')->middleware('throttle:30,1')->name('ask');
+            Route::post('painel/{workshop}/assistente', 'ask')->whereNumber('workshop')->middleware('throttle:30,1,mc-assistant')->name('ask');
             Route::get('painel/{workshop}/automacoes', 'automations')->whereNumber('workshop')->name('automations');
             Route::put('painel/{workshop}/automacoes', 'saveAutomations')->whereNumber('workshop')->name('automations.save');
             Route::get('avisos', 'inbox')->name('inbox');

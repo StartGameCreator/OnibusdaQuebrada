@@ -45,7 +45,7 @@ final class GtfsImporter
             $tag = 'gtfs:'.$source;
             $updatedAt = $this->feedDate($dir) ?? now();
 
-            DB::transaction(function () use ($dir, $tag, $updatedAt, $municipalityId, $companyId) {
+            DB::transaction(function () use ($dir, $source, $tag, $updatedAt, $municipalityId, $companyId) {
                 [$stopIds, $terminalIds, $parentOf] = $this->importStops($dir, $tag, $updatedAt, $municipalityId);
                 $lineIds = $this->importRoutes($dir, $tag, $updatedAt, $municipalityId, $companyId);
                 $calendarIds = $this->importCalendars($dir, $source);

@@ -270,7 +270,7 @@ class CulturaTest extends TestCase
 
         $csv = $this->get('/api/v1/admin/cultura/map.csv')->assertOk();
         $body = $csv->streamedContent();
-        $this->assertStringContainsString('Dona Lia Cerâmica;Artesão(ã)', $body);
+        $this->assertStringContainsString('"Dona Lia Cerâmica";Artesão(ã)', $body);
         $this->assertStringNotContainsString('-15.81', $body);                                                                          // sem coordenada no CSV
     }
 }

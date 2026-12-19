@@ -161,8 +161,9 @@ class MarceneiroProductionController extends Controller
     public function setProjectMaterials(Request $r, int $workshop, int $id): JsonResponse
     {
         $m = $this->m($r, $workshop, 'projects.manage');
-        $d = $r->validate(['choices' => ['required', 'array'], 'choices.edge' => ['nullable', 'array']]);
-        $p = $this->prod->setMaterials($this->project($m, $id), $r->user(), $d['choices']);
+        $r->validate(['choices' => ['required', 'array'], 'choices.edge' => ['nullable', 'array']]);
+        // As chaves (carcass_18, back_6, edge.0.45...) dependem do projeto: o serviço só aceita as que o projeto pede.
+        $p = $this->prod->setMaterials($this->project($m, $id), $r->user(), (array) $r->input('choices'));
 
         return response()->json(['data' => $this->prod->materialsView($p)]);
     }

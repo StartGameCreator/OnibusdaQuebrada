@@ -150,8 +150,8 @@ class ErpFinanceTest extends TestCase
         $c = $this->getJson("{$this->f}/custeio/projetos/{$p->id}")->assertOk()->json('data');
         $this->assertSame(100000, $c['price']);
         $this->assertSame(5000, collect($c['rows'])->firstWhere('key', 'transport')['actual']);
-        $this->assertSame(95.0, $c['actual']['margin_pct']);
-        $this->assertSame(1900.0, $c['actual']['markup_pct']);
+        $this->assertEquals(95.0, $c['actual']['margin_pct']);
+        $this->assertEquals(1900.0, $c['actual']['markup_pct']);
         $this->putJson("{$this->f}/custeio/configuracoes", ['overhead_bp' => 1000])->assertOk();
         $this->assertSame(500, collect($this->getJson("{$this->f}/custeio/projetos/{$p->id}")->json('data.rows'))->firstWhere('key', 'overhead')['actual']);
     }

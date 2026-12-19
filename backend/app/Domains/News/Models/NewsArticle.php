@@ -93,7 +93,7 @@ class NewsArticle extends Model
 
     public function videoArray(): ?array
     {
-        return $this->video_provider && $this->video_ref ? VideoEmbed::toArray($this->video_provider, $this->video_ref, $this->video_is_live) : null;
+        return $this->video_provider && $this->video_ref ? VideoEmbed::toArray($this->video_provider, $this->video_ref, (bool) $this->video_is_live) : null;
     }
 
     public function readingMinutes(): int

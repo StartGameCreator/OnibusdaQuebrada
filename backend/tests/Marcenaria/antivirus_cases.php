@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Security\TurnCredentials;
 use App\Support\Security\VirusScanner;
 
 /** Antivírus (ADR-071): protocolo INSTREAM contra um clamd falso com socket de verdade. */
@@ -64,12 +65,12 @@ return [
     'turn_credenciais_temporarias' => function () {
         $f = [];
         // conta à mão: usuário "1700003600:42"; senha = base64(HMAC-SHA1("segredo", usuário))
-        $c = \App\Support\Security\TurnCredentials::make('segredo', '42', 3600, 1700000000);
+        $c = TurnCredentials::make('segredo', '42', 3600, 1700000000);
         $c['username'] === '1700003600:42' || $f[] = 'usuário';
         $c['credential'] === base64_encode(hash_hmac('sha1', '1700003600:42', 'segredo', true)) || $f[] = 'senha';
-        $s = \App\Support\Security\TurnCredentials::iceServers(['stun' => 'stun:x', 'turn_url' => 'turn:t:3478, turns:t:5349', 'turn_secret' => 'k', 'turn_ttl' => 60], '7', 100);
+        $s = TurnCredentials::iceServers(['stun' => 'stun:x', 'turn_url' => 'turn:t:3478, turns:t:5349', 'turn_secret' => 'k', 'turn_ttl' => 60], '7', 100);
         count($s) === 2 && $s[1]['urls'] === ['turn:t:3478', 'turns:t:5349'] && $s[1]['username'] === '160:7' || $f[] = 'lista ICE';
-        count(\App\Support\Security\TurnCredentials::iceServers(['stun' => 'stun:x', 'turn_url' => ''], '7', 100)) === 1 || $f[] = 'sem TURN só STUN';
+        count(TurnCredentials::iceServers(['stun' => 'stun:x', 'turn_url' => ''], '7', 100)) === 1 || $f[] = 'sem TURN só STUN';
 
         return $f;
     },

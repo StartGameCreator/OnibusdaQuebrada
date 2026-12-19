@@ -15,7 +15,7 @@ use App\Domains\Tracking\Exceptions\TrackingException;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Pessoas (ADR-081, seção 28): gestão com people.view/people.manage; qualquer pessoa da equipe aponta as próprias horas e

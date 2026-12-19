@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Communication\Models\ChatRoomMember;
 use App\Domains\Company\Enums\MemberPosition;
 use App\Domains\Identity\Models\User;
 use Illuminate\Support\Facades\Broadcast;
@@ -22,5 +23,5 @@ Broadcast::channel('user.{userId}', fn (User $user, int $userId) => $user->id ==
 
 // Rede de profissionais: só membros da sala
 Broadcast::channel('chat.room.{roomId}', function (User $user, int $roomId) {
-    return \App\Domains\Communication\Models\ChatRoomMember::where('chat_room_id', $roomId)->where('user_id', $user->id)->exists();
+    return ChatRoomMember::where('chat_room_id', $roomId)->where('user_id', $user->id)->exists();
 });

@@ -5,6 +5,7 @@ namespace App\Domains\Marcenaria\Services;
 use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Models\User;
+use App\Domains\Marcenaria\Erp\ErpSetup;
 use App\Domains\Marcenaria\Models\Offering;
 use App\Domains\Marcenaria\Models\Plan;
 use App\Domains\Marcenaria\Models\Specialty;
@@ -49,7 +50,7 @@ class WorkshopService
                 'status' => 'draft', 'plan_slug' => Plan::where('price_cents', 0)->where('active', true)->orderBy('position')->value('slug') ?? 'gratis',
             ]);
             WorkshopMember::create(['workshop_id' => $w->id, 'user_id' => $u->id, 'role' => 'owner', 'status' => 'active']);
-            \App\Domains\Marcenaria\Erp\ErpSetup::defaults($w->id); // Matriz + Depósito principal (ADR-073)
+            ErpSetup::defaults($w->id); // Matriz + Depósito principal (ADR-073)
             $this->audit->log('marcenaria.workshop_created', $w, ['kind' => $w->kind], $u->id);
 
             return $w;

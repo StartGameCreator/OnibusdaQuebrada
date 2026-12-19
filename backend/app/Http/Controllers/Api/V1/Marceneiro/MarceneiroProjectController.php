@@ -12,6 +12,7 @@ use App\Domains\Marcenaria\Models\Project;
 use App\Domains\Marcenaria\Models\ProjectRequirement;
 use App\Domains\Marcenaria\Models\ProjectVersion;
 use App\Domains\Marcenaria\Models\WorkshopMember;
+use App\Domains\Marcenaria\Services\ChargeService;
 use App\Domains\Marcenaria\Services\MarcenariaAi;
 use App\Domains\Marcenaria\Services\ProjectService;
 use App\Domains\Marcenaria\Services\WorkshopAccess;
@@ -60,7 +61,7 @@ class MarceneiroProjectController extends Controller
     public function assistant(Request $r, ParametricEngine $engine): JsonResponse
     {
         $d = $r->validate(['text' => ['required', 'string', 'min:10', 'max:4000']]);
-        $charges = app(\App\Domains\Marcenaria\Services\ChargeService::class);
+        $charges = app(ChargeService::class);
         $user = $r->user('sanctum');
         $charge = $charges->authorize('public_assistant', null, $user);
         $out = (new NarrativeInterpreter)->interpret($d['text']);
@@ -136,7 +137,7 @@ class MarceneiroProjectController extends Controller
         $m = $this->m($r, $workshop, 'projects.manage');
         $p = $this->project($m, $id);
         $useAi = $r->boolean('ai');
-        $aiOut = $useAi ? app(\App\Domains\Marcenaria\Services\ChargeService::class)->run('ai_interpret', $m->workshop, $r->user(), $p, fn () => $ai->interpret($r->user(), $p)) : null;
+        $aiOut = $useAi ? app(ChargeService::class)->run('ai_interpret', $m->workshop, $r->user(), $p, fn () => $ai->interpret($r->user(), $p)) : null;
         $out = $this->projects->interpret($p, $r->user(), $aiOut);
 
         return response()->json(['data' => $this->projects->view($p->fresh(), true) + ['interpretation' => $out]]);
@@ -175,7 +176,7 @@ class MarceneiroProjectController extends Controller
         }
         $d = $r->validate(self::moduleRules());
         // segundo nível (ADR-070): medido; só cobra se a equipe ligar a regra
-        $out = app(\App\Domains\Marcenaria\Services\ChargeService::class)->run('project_generate', $m->workshop, $r->user(), $p,
+        $out = app(ChargeService::class)->run('project_generate', $m->workshop, $r->user(), $p,
             fn () => $this->projects->generate($p, $r->user(), $d['modules'], array_filter($d['rules'] ?? [], fn ($v) => $v !== null)));
 
         return response()->json(['data' => $this->projects->view($p->fresh(), true) + ['generated' => $out['version']]]);

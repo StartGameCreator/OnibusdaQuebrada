@@ -6,9 +6,13 @@ namespace App\Domains\SystemHealth\Support;
 final class Status
 {
     public const OK = 'ok';
+
     public const WARNING = 'warning';
+
     public const CRITICAL = 'critical';
+
     public const UNKNOWN = 'unknown';
+
     public const INFO = 'info';
 
     private const RANK = [self::INFO => -1, self::OK => 0, self::UNKNOWN => 1, self::WARNING => 2, self::CRITICAL => 3];

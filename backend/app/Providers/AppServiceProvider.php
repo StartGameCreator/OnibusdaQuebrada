@@ -17,16 +17,21 @@ use App\Integrations\Payments\UnconfiguredPaymentGateway;
 use App\Integrations\Push\NullPushSender;
 use App\Integrations\Push\PushSender;
 use App\Integrations\Push\WebPushSender;
+use App\Integrations\WhatsApp\MetaCloudWhatsApp;
+use App\Integrations\WhatsApp\UnconfiguredWhatsApp;
+use App\Integrations\WhatsApp\WhatsAppGateway;
 use App\Policies\CompanyPolicy;
 use App\Policies\TransitLinePolicy;
 use App\Policies\VehiclePolicy;
+use App\Support\Security\VirusScanner;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Redis;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\ServiceProvider;
+use Minishlink\WebPush\WebPush;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -41,7 +46,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(PushSender::class, function () {
             $vapid = config('services.webpush');
 
-            return ! empty($vapid['public_key']) && ! empty($vapid['private_key']) && class_exists(\Minishlink\WebPush\WebPush::class)
+            return ! empty($vapid['public_key']) && ! empty($vapid['private_key']) && class_exists(WebPush::class)
                 ? new WebPushSender(['subject' => $vapid['subject'], 'publicKey' => $vapid['public_key'], 'privateKey' => $vapid['private_key']])
                 : new NullPushSender;
         });
@@ -57,15 +62,15 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Antivírus de anexos (ADR-071): desligado sem CLAMAV_ADDRESS
-        $this->app->singleton(\App\Support\Security\VirusScanner::class, fn () => new \App\Support\Security\VirusScanner(
+        $this->app->singleton(VirusScanner::class, fn () => new VirusScanner(
             (string) config('onibus.antivirus.address', ''), (float) config('onibus.antivirus.timeout', 15)));
 
         // WhatsApp (ADR-069/071): Cloud API da Meta só com provedor escolhido e credenciais; senão, não envia nada
-        $this->app->singleton(\App\Integrations\WhatsApp\WhatsAppGateway::class, function () {
+        $this->app->singleton(WhatsAppGateway::class, function () {
             $wa = (array) config('services.whatsapp');
-            $meta = new \App\Integrations\WhatsApp\MetaCloudWhatsApp((array) ($wa['meta'] ?? []));
+            $meta = new MetaCloudWhatsApp((array) ($wa['meta'] ?? []));
 
-            return ($wa['provider'] ?? '') === 'meta_cloud' && $meta->configured() ? $meta : new \App\Integrations\WhatsApp\UnconfiguredWhatsApp;
+            return ($wa['provider'] ?? '') === 'meta_cloud' && $meta->configured() ? $meta : new UnconfiguredWhatsApp;
         });
 
         $this->app->singleton(PositionValidator::class, fn () => new PositionValidator(

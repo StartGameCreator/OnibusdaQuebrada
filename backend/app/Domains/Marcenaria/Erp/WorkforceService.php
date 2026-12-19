@@ -178,7 +178,7 @@ class WorkforceService
         $t = TimeEntry::create(['workshop_id' => $m->workshop_id, 'employee_id' => $e->id, 'project_id' => $d['project_id'] ?? null, 'production_order_id' => $d['production_order_id'] ?? null,
             'stage' => $d['stage'], 'work_date' => $d['work_date'], 'started_at' => $d['started_at'] ?? null, 'ended_at' => $d['ended_at'] ?? null, 'minutes' => (int) $d['minutes'],
             'note' => isset($d['note']) ? mb_substr($d['note'], 0, 300) : null, 'created_by' => $m->user_id]
-            + ($manage && $e->user_id !== $m->user_id ? ['status' => 'approved', 'decided_by' => $m->user_id, 'decided_at' => now(), 'decision_note' => 'Lançado pela gestão'] : []));
+            + ($manage && $e->user_id !== $m->user_id ? ['status' => 'approved', 'decided_by' => $m->user_id, 'decided_at' => now(), 'decision_note' => 'Lançado pela gestão'] : ['status' => 'pending']));
         $this->audit->log('marcenaria.time_logged', $t, ['employee' => $e->id, 'minutes' => $t->minutes, 'stage' => $t->stage], $m->user_id);
 
         return $t;
@@ -192,8 +192,8 @@ class WorkforceService
         }
         $q = TimeEntry::where('workshop_id', $m->workshop_id)->when($mine, fn ($q) => $q->where('employee_id', $mine->id))
             ->when($f['employee_id'] ?? null, fn ($q, $v) => $q->where('employee_id', $v))->when($f['project_id'] ?? null, fn ($q, $v) => $q->where('project_id', $v))
-            ->when($f['status'] ?? null, fn ($q, $v) => $q->where('status', $v))->when($f['from'] ?? null, fn ($q, $v) => $q->where('work_date', '>=', $v))
-            ->when($f['to'] ?? null, fn ($q, $v) => $q->where('work_date', '<=', $v));
+            ->when($f['status'] ?? null, fn ($q, $v) => $q->where('status', $v))->when($f['from'] ?? null, fn ($q, $v) => $q->whereDate('work_date', '>=', $v))
+            ->when($f['to'] ?? null, fn ($q, $v) => $q->whereDate('work_date', '<=', $v));
         $list = $q->orderByDesc('work_date')->orderByDesc('id')->limit(500)->get();
         $emps = Employee::whereIn('id', $list->pluck('employee_id'))->pluck('name', 'id');
         $projects = Project::whereIn('id', $list->pluck('project_id')->filter())->pluck('title', 'id');
@@ -236,7 +236,7 @@ class WorkforceService
         $cfg = app(PcpService::class)->settings($ws);
         $available = Workforce::available($from, $to, array_map('intval', $cfg['workdays']), (int) $cfg['day_minutes']);
         $emps = Employee::where('workshop_id', $ws)->where('status', 'active')->orderBy('name')->get();
-        $mins = TimeEntry::where('workshop_id', $ws)->where('status', 'approved')->whereBetween('work_date', [$from, $to])->selectRaw('employee_id, stage, sum(minutes) as m')->groupBy('employee_id', 'stage')->get()->groupBy('employee_id');
+        $mins = TimeEntry::where('workshop_id', $ws)->where('status', 'approved')->whereDate('work_date', '>=', $from)->whereDate('work_date', '<=', $to)->selectRaw('employee_id, stage, sum(minutes) as m')->groupBy('employee_id', 'stage')->get()->groupBy('employee_id');
         $ops = ProductionOperation::where('workshop_id', $ws)->where('status', 'done')->whereBetween('finished_at', [$from, $to.' 23:59:59'])->whereNotNull('assigned_user_id')
             ->selectRaw('assigned_user_id as u, count(*) as n, sum(actual_minutes) as m')->groupBy('assigned_user_id')->get()->keyBy('u');
         $crews = Crew::where('workshop_id', $ws)->get();

@@ -2,6 +2,9 @@
 
 namespace App\Domains\Administration\Services;
 
+use App\Domains\Advertising\Models\Advertiser;
+use App\Domains\Advertising\Models\AdvertisingCampaign;
+use App\Domains\Billing\Models\Invoice;
 use App\Domains\Company\Enums\MemberStatus;
 use App\Domains\Company\Models\Company;
 use App\Domains\Company\Models\CompanyMember;
@@ -9,9 +12,11 @@ use App\Domains\Fleet\Models\Vehicle;
 use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Enums\RoleSlug;
 use App\Domains\Identity\Models\User;
+use App\Domains\Occurrence\Models\Occurrence;
 use App\Domains\Tracking\Contracts\LivePositionStore;
 use App\Domains\Tracking\Models\OperationalSession;
 use App\Domains\Transit\Models\TransitLine;
+use Illuminate\Support\Facades\DB;
 
 /** Indicadores da Fase 1. Itens de fases futuras retornam null (não zero) para não sugerir dado medido. */
 final class DashboardMetrics
@@ -40,12 +45,12 @@ final class DashboardMetrics
             'municipalities' => Municipality::where('is_active', true)->count(),
             'memberships_pending' => CompanyMember::where('status', MemberStatus::Pending->value)->count(),
             // Fases futuras
-            'occurrences' => \App\Domains\Occurrence\Models\Occurrence::active()->count(),
-            'advertisers_active' => \App\Domains\Advertising\Models\Advertiser::where('status', 'approved')->count(),
-            'ad_revenue' => (int) \App\Domains\Billing\Models\Invoice::where('status', 'paid')->where('paid_at', '>=', now()->startOfMonth())->sum('amount_cents'),
-            'campaigns_active' => \App\Domains\Advertising\Models\AdvertisingCampaign::where('status', 'active')->count(),
+            'occurrences' => Occurrence::active()->count(),
+            'advertisers_active' => Advertiser::where('status', 'approved')->count(),
+            'ad_revenue' => (int) Invoice::where('status', 'paid')->where('paid_at', '>=', now()->startOfMonth())->sum('amount_cents'),
+            'campaigns_active' => AdvertisingCampaign::where('status', 'active')->count(),
             'radio_audience' => null, // depende das estatísticas do AzuraCast
-            'marketplace_clicks' => (int) \Illuminate\Support\Facades\DB::table('marketplace_clicks')->where('day', '>=', now()->subDays(30)->toDateString())->sum('total'),
+            'marketplace_clicks' => (int) DB::table('marketplace_clicks')->where('day', '>=', now()->subDays(30)->toDateString())->sum('total'),
         ];
     }
 }

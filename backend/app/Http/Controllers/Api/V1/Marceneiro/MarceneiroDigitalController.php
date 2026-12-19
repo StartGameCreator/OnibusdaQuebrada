@@ -4,13 +4,18 @@ namespace App\Http\Controllers\Api\V1\Marceneiro;
 
 use App\Domains\Marcenaria\Models\DigitalProduct;
 use App\Domains\Marcenaria\Models\Order;
+use App\Domains\Marcenaria\Models\Plan;
 use App\Domains\Marcenaria\Models\Workshop;
+use App\Domains\Marcenaria\Payments\PlatformCheckout;
+use App\Domains\Marcenaria\Services\ChargeService;
 use App\Domains\Marcenaria\Services\DigitalService;
 use App\Domains\Marcenaria\Services\PlanService;
 use App\Domains\Marcenaria\Services\WorkshopAccess;
+use App\Domains\Marcenaria\Support\PrivateFiles;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /** ADR-068: loja de projetos digitais (vitrine pública, compra, acesso do comprador, gestão da marcenaria) e plano da marcenaria. */
 class MarceneiroDigitalController extends Controller
@@ -68,11 +73,11 @@ class MarceneiroDigitalController extends Controller
     }
 
     /** Download pelo link assinado (sem token: a assinatura com validade é a credencial). */
-    public function download(Request $r, int $order, string $file): \Symfony\Component\HttpFoundation\Response
+    public function download(Request $r, int $order, string $file): Response
     {
         $f = $this->digital->resolveDownload($order, $file, (int) $r->query('u'));
 
-        return \App\Domains\Marcenaria\Support\PrivateFiles::respond($f['disk'], $f['path'], $f['name'], null, false);
+        return PrivateFiles::respond($f['disk'], $f['path'], $f['name'], null, false);
     }
 
     // ------------------------------------------------------------------ marcenaria
@@ -166,7 +171,7 @@ class MarceneiroDigitalController extends Controller
     }
 
     /** GET /painel/{w}/consumo — serviços de segundo nível usados no mês e carteira (ADR-070). */
-    public function usage(Request $r, int $workshop, \App\Domains\Marcenaria\Services\ChargeService $c): JsonResponse
+    public function usage(Request $r, int $workshop, ChargeService $c): JsonResponse
     {
         $m = $this->access->member($r->user(), $workshop, 'workshop.edit');
 
@@ -174,14 +179,14 @@ class MarceneiroDigitalController extends Controller
     }
 
     /** GET /marceneiro/carteira — saldo do cliente (só é usado se a equipe ligar cobrança do cliente). */
-    public function myWallet(Request $r, \App\Domains\Marcenaria\Services\ChargeService $c): JsonResponse
+    public function myWallet(Request $r, ChargeService $c): JsonResponse
     {
         return response()->json(['data' => $c->walletView('user', $r->user()->id)]);
     }
 
     // ------------------------------------------------------------------ pagamento à plataforma pelo site (ADR-071)
 
-    public function topUpWorkshop(Request $r, int $workshop, \App\Domains\Marcenaria\Payments\PlatformCheckout $pc): JsonResponse
+    public function topUpWorkshop(Request $r, int $workshop, PlatformCheckout $pc): JsonResponse
     {
         $m = $this->access->member($r->user(), $workshop, 'workshop.edit');
         $d = $r->validate(['amount_cents' => ['required', 'integer', 'min:100', 'max:10000000']]);
@@ -189,16 +194,16 @@ class MarceneiroDigitalController extends Controller
         return response()->json(['data' => $pc->topUp('workshop', (int) $m->workshop_id, (int) $d['amount_cents'], $r->user(), "/painel/{$m->workshop_id}/plano")]);
     }
 
-    public function payPlan(Request $r, int $workshop, \App\Domains\Marcenaria\Payments\PlatformCheckout $pc): JsonResponse
+    public function payPlan(Request $r, int $workshop, PlatformCheckout $pc): JsonResponse
     {
         $m = $this->access->member($r->user(), $workshop, 'workshop.edit');
         $d = $r->validate(['plan_slug' => ['required', 'string', 'max:40']]);
-        $plan = \App\Domains\Marcenaria\Models\Plan::where('slug', $d['plan_slug'])->firstOrFail();
+        $plan = Plan::where('slug', $d['plan_slug'])->firstOrFail();
 
         return response()->json(['data' => $pc->buyPlan(Workshop::findOrFail($m->workshop_id), $plan, $r->user(), "/painel/{$m->workshop_id}/plano")]);
     }
 
-    public function topUpMine(Request $r, \App\Domains\Marcenaria\Payments\PlatformCheckout $pc): JsonResponse
+    public function topUpMine(Request $r, PlatformCheckout $pc): JsonResponse
     {
         $d = $r->validate(['amount_cents' => ['required', 'integer', 'min:100', 'max:10000000']]);
 

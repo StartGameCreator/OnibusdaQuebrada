@@ -16,6 +16,7 @@ use App\Domains\Pros\Models\ProRequest;
 use App\Domains\Pros\Models\ProReview;
 use App\Domains\Pros\Models\ProService;
 use App\Domains\Pros\Models\ProSubscription;
+use App\Domains\Pros\Models\ProThread;
 use App\Domains\Pros\Models\ProTimeOff;
 use App\Domains\Pros\Models\ProVerificationFile;
 use App\Domains\Pros\Services\ProAvailabilityService;
@@ -24,6 +25,7 @@ use App\Domains\Pros\Services\ProMediaService;
 use App\Domains\Pros\Services\ProOrderService;
 use App\Domains\Pros\Services\ProProfileService;
 use App\Domains\Pros\Services\ProRequestService;
+use App\Domains\Pros\Services\ProResumeService;
 use App\Domains\Pros\Services\ProReviewService;
 use App\Domains\Pros\Services\ProThreadService;
 use App\Domains\Pros\Support\ProCatalog;
@@ -296,7 +298,7 @@ class ProsMeController extends Controller
         $rows = ProQuote::with(['request.category', 'request.municipality:id,name,uf', 'request.user:id,name'])->where('pro_profile_id', $p->id)->latest('id')->limit(100)->get();
 
         return response()->json(['data' => $rows->map(fn ($q) => [...$q->card(), 'request' => $q->request?->leadCard(), 'charged' => $q->charged, 'credits_spent' => $q->credits_spent,
-            'thread_id' => \App\Domains\Pros\Models\ProThread::where('pro_profile_id', $p->id)->where('pro_request_id', $q->pro_request_id)->value('id')])->values()]);
+            'thread_id' => ProThread::where('pro_profile_id', $p->id)->where('pro_request_id', $q->pro_request_id)->value('id')])->values()]);
     }
 
     /** POST /profissionais/me/quotes/{id}/withdraw */
@@ -320,7 +322,7 @@ class ProsMeController extends Controller
             ->when($r->query('status'), fn ($q, $s) => $q->where('status', $s))->latest('id')->limit(200)->get();
 
         return response()->json(['data' => $rows->map(fn ($o) => [...$o->card('pro'),
-            'thread_id' => \App\Domains\Pros\Models\ProThread::where('pro_order_id', $o->id)->value('id')])->values()]);
+            'thread_id' => ProThread::where('pro_order_id', $o->id)->value('id')])->values()]);
     }
 
     /** POST /profissionais/me/orders/{id}/{action} */
@@ -432,13 +434,13 @@ class ProsMeController extends Controller
     }
 
     /** GET /profissionais/me/resume — certificados e experiências (com fotos ainda processando). */
-    public function resume(Request $r, \App\Domains\Pros\Services\ProResumeService $resume): JsonResponse
+    public function resume(Request $r, ProResumeService $resume): JsonResponse
     {
         return response()->json(['data' => $resume->forProfile($this->mine($r), true), 'meta' => ['credential_types' => ProCatalog::CREDENTIAL_TYPES, 'experience_kinds' => ProCatalog::EXPERIENCE_KINDS]]);
     }
 
     /** POST /profissionais/me/credentials (multipart, foto opcional) */
-    public function credentialStore(Request $r, \App\Domains\Pros\Services\ProResumeService $resume): JsonResponse
+    public function credentialStore(Request $r, ProResumeService $resume): JsonResponse
     {
         $p = $this->mine($r);
         $c = $resume->saveCredential($p, $r->validate($this->credentialRules()), $r->file('photo'));
@@ -447,7 +449,7 @@ class ProsMeController extends Controller
     }
 
     /** POST /profissionais/me/credentials/{id} (multipart; POST para aceitar arquivo) */
-    public function credentialUpdate(Request $r, int $id, \App\Domains\Pros\Services\ProResumeService $resume): JsonResponse
+    public function credentialUpdate(Request $r, int $id, ProResumeService $resume): JsonResponse
     {
         $p = $this->mine($r);
         $c = $p->credentials()->findOrFail($id);
@@ -455,21 +457,21 @@ class ProsMeController extends Controller
         return response()->json(['data' => $resume->saveCredential($p, $r->validate($this->credentialRules()), $r->file('photo'), $c)->card(true)]);
     }
 
-    public function credentialDelete(Request $r, int $id, \App\Domains\Pros\Services\ProResumeService $resume): Response
+    public function credentialDelete(Request $r, int $id, ProResumeService $resume): Response
     {
         $resume->deleteCredential($this->mine($r)->credentials()->findOrFail($id));
 
         return response()->noContent();
     }
 
-    public function experienceStore(Request $r, \App\Domains\Pros\Services\ProResumeService $resume): JsonResponse
+    public function experienceStore(Request $r, ProResumeService $resume): JsonResponse
     {
         $e = $resume->saveExperience($this->mine($r), $r->validate($this->experienceRules()));
 
         return response()->json(['data' => $e->load('municipality')->card()], 201);
     }
 
-    public function experienceUpdate(Request $r, int $id, \App\Domains\Pros\Services\ProResumeService $resume): JsonResponse
+    public function experienceUpdate(Request $r, int $id, ProResumeService $resume): JsonResponse
     {
         $p = $this->mine($r);
         $e = $resume->saveExperience($p, $r->validate($this->experienceRules()), $p->experiences()->findOrFail($id));
@@ -485,7 +487,7 @@ class ProsMeController extends Controller
     }
 
     /** GET /profissionais/me/timeline — minha linha do tempo (inclui serviços que tirei do público). */
-    public function timeline(Request $r, \App\Domains\Pros\Services\ProResumeService $resume): JsonResponse
+    public function timeline(Request $r, ProResumeService $resume): JsonResponse
     {
         $d = $r->validate(['page' => ['nullable', 'integer', 'min:1'], 'filter' => ['nullable', Rule::in(['all', 'platform', 'career', 'credentials'])]]);
 

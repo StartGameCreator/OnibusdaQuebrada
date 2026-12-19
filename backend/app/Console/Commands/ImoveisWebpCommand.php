@@ -25,7 +25,10 @@ class ImoveisWebpCommand extends Command
         if ($this->option('pending')) {
             $n = 0;
             (clone $base)->where('status', 'processing')->where('updated_at', '<', now()->subMinutes(5))->orderBy('id')
-                ->each(function (PropertyPhoto $p) use ($photos, &$n) { $photos->process($p); $n++; });
+                ->each(function (PropertyPhoto $p) use ($photos, &$n) {
+                    $photos->process($p);
+                    $n++;
+                });
             $this->info("Fotos pendentes processadas: $n");
         }
 
@@ -34,7 +37,9 @@ class ImoveisWebpCommand extends Command
                 return self::SUCCESS;
             }
             $ok = $fail = 0;
-            (clone $base)->where('status', 'ready')->orderBy('id')->each(function (PropertyPhoto $p) use ($photos, &$ok, &$fail) { $photos->reencode($p) ? $ok++ : $fail++; });
+            (clone $base)->where('status', 'ready')->orderBy('id')->each(function (PropertyPhoto $p) use ($photos, &$ok, &$fail) {
+                $photos->reencode($p) ? $ok++ : $fail++;
+            });
             $this->info("Reconvertidas: $ok · falhas: $fail");
         }
 

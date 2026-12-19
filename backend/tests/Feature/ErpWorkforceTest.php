@@ -65,7 +65,7 @@ class ErpWorkforceTest extends TestCase
         $this->assertSame('***.982.247-**', $e->fresh()->document_masked);
         $this->assertSame(3000, $this->getJson("{$this->p}/{$e->id}")->assertOk()->json('data.hourly_cost_cents'));
         $this->postJson($this->p, ['name' => 'Dênis', 'kind' => 'outsourced', 'job_role' => 'outsourced'])->assertCreated();
-        $this->postJson($this->p, ['name' => 'X', 'job_role' => 'helper', 'user_id' => User::factory()->create()->id])->assertStatus(422)->assertJsonPath('error', 'not_member');
+        $this->postJson($this->p, ['name' => 'Xavier', 'job_role' => 'helper', 'user_id' => User::factory()->create()->id])->assertStatus(422)->assertJsonPath('error', 'not_member');
 
         Sanctum::actingAs($beto); // montador: sem people.view, sem custo
         $this->getJson($this->p)->assertStatus(403);
@@ -148,7 +148,7 @@ class ErpWorkforceTest extends TestCase
         ProductionOrder::create(['workshop_id' => $this->w->id, 'order_id' => $o->id, 'project_id' => $pr->id, 'code' => 'OP-'.random_int(100000, 999999), 'stage' => 'cutting']);
         OrderPaymentStage::create(['workshop_id' => $this->w->id, 'order_id' => $o->id, 'position' => 1, 'label' => 'Sinal', 'trigger' => 'approval', 'amount_cents' => 90000, 'status' => 'pending']);
         $body = 'Contrato de fabricação — texto final.';
-        $k = Contract::create(['workshop_id' => $this->w->id, 'code' => 'CT-000001', 'order_id' => $o->id, 'kind' => 'manufacturing', 'title' => 'Contrato de fabricação', 'body' => $body,
+        $k = Contract::create(['workshop_id' => $this->w->id, 'code' => 'CT-000001', 'template_version' => 1, 'order_id' => $o->id, 'kind' => 'manufacturing', 'title' => 'Contrato de fabricação', 'body' => $body,
             'content_hash' => hash('sha256', $body), 'status' => 'sent', 'token_hash' => hash('sha256', 'x'), 'sent_at' => now()]);
 
         Sanctum::actingAs(User::factory()->create());

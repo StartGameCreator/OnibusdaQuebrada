@@ -208,8 +208,7 @@ class DatabaseAuditor
                 $bad = match (true) {
                     str_starts_with($cast, 'encrypted') => ! in_array($t, self::TEXT_TYPES, true) ? 'criptografado precisa de coluna texto' : null,
                     in_array($cast, ['bool', 'boolean'], true) => $t !== 'bool' && $t !== 'boolean' ? 'cast booleano em coluna não booleana' : null,
-                    in_array($cast, ['array', 'json', 'object', 'collection'], true) || str_starts_with($cast, 'asarrayobject') || str_starts_with($cast, 'ascollection')
-                        => ! in_array($t, ['json', 'jsonb', ...self::TEXT_TYPES], true) ? 'cast json em coluna que não é json/texto' : null,
+                    in_array($cast, ['array', 'json', 'object', 'collection'], true) || str_starts_with($cast, 'asarrayobject') || str_starts_with($cast, 'ascollection') => ! in_array($t, ['json', 'jsonb', ...self::TEXT_TYPES], true) ? 'cast json em coluna que não é json/texto' : null,
                     default => null,
                 };
                 if ($bad) {

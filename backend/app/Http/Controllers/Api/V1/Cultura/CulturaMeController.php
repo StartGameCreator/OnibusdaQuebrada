@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1\Cultura;
 
-use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Culture\Models\CultureActivity;
 use App\Domains\Culture\Models\CultureBooking;
-use App\Domains\Culture\Models\CultureCredential;
 use App\Domains\Culture\Models\CultureComment;
+use App\Domains\Culture\Models\CultureCredential;
 use App\Domains\Culture\Models\CultureGroup;
 use App\Domains\Culture\Models\CultureMedia;
 use App\Domains\Culture\Models\CulturePost;
@@ -16,9 +15,10 @@ use App\Domains\Culture\Services\CultureGigService;
 use App\Domains\Culture\Services\CultureMediaService;
 use App\Domains\Culture\Services\CultureProfileService;
 use App\Domains\Culture\Services\CultureResumeService;
-use App\Domains\Culture\Support\ResumeCatalog;
 use App\Domains\Culture\Services\CultureSocialService;
 use App\Domains\Culture\Support\CultureCatalog;
+use App\Domains\Culture\Support\ResumeCatalog;
+use App\Domains\Geolocation\Models\Municipality;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

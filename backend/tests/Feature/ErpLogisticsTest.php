@@ -57,7 +57,7 @@ class ErpLogisticsTest extends TestCase
         $o = Order::create(['code' => 'MC-'.random_int(100000, 999999), 'workshop_id' => $this->w->id, 'customer_user_id' => $this->customer->id, 'kind' => 'custom',
             'status' => $status, 'subtotal_cents' => 100000, 'total_cents' => 100000, 'delivery_address' => 'Rua das Tábuas, 10']);
         $po = ProductionOrder::create(['workshop_id' => $this->w->id, 'order_id' => $o->id, 'code' => 'OP-'.random_int(100000, 999999), 'stage' => 'ready']);
-        ProductionPiece::create(['workshop_id' => $this->w->id, 'production_order_id' => $po->id, 'name' => 'Lateral', 'length_mm' => 700, 'width_mm' => 550, 'thickness_mm' => 18, 'status' => 'ok']);
+        ProductionPiece::create(['workshop_id' => $this->w->id, 'production_order_id' => $po->id, 'component_code' => 'LAT-E', 'name' => 'Lateral', 'length_mm' => 700, 'width_mm' => 550, 'thickness_mm' => 18, 'status' => 'ok']);
 
         return $o;
     }

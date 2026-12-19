@@ -66,7 +66,9 @@ class ProMediaService
 
     private function attach(ProMedia $m): void
     {
-        $field = match ($m->role) { 'avatar' => 'avatar_media_id', 'cover' => 'cover_media_id', default => null };
+        $field = match ($m->role) {
+            'avatar' => 'avatar_media_id', 'cover' => 'cover_media_id', default => null
+        };
         if (! $field || $m->owner_type !== 'profile' || ! ($p = ProProfile::find($m->owner_id))) {
             return;
         }

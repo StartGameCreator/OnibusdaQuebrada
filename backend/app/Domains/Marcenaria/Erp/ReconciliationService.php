@@ -36,7 +36,9 @@ class ReconciliationService
             $text = mb_convert_encoding($text, 'UTF-8', 'ISO-8859-1'); // OFX de banco brasileiro costuma vir em Latin-1
         }
         try {
-            $lines = match ($source) { 'ofx' => StatementParser::ofx($text), 'mercadopago' => StatementParser::mercadoPago($text), default => StatementParser::csv($text, $map ?? []) };
+            $lines = match ($source) {
+                'ofx' => StatementParser::ofx($text), 'mercadopago' => StatementParser::mercadoPago($text), default => StatementParser::csv($text, $map ?? [])
+            };
         } catch (EngineError $e) {
             throw new TrackingException($e->key, $e->getMessage(), 422);
         }
@@ -50,6 +52,7 @@ class ReconciliationService
             foreach ($lines as $l) {
                 if (isset($have[$l['fitid']])) {
                     $dup++;
+
                     continue;
                 }
                 $have[$l['fitid']] = true;

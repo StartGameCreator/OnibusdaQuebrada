@@ -19,7 +19,7 @@ final class Xlsx
             throw new RuntimeException('Extensão zip do PHP ausente.');
         }
         $tmp = tempnam(sys_get_temp_dir(), 'xlsx');
-        $z = new ZipArchive();
+        $z = new ZipArchive;
         if ($z->open($tmp, ZipArchive::OVERWRITE) !== true) {
             throw new RuntimeException('Não foi possível montar a planilha.');
         }

@@ -100,7 +100,7 @@ return [
         $r = (new ParametricEngine)->build([['template' => 'base_cabinet', 'params' => ['width' => 800, 'height' => 720, 'depth' => 560, 'doors' => 2, 'shelves' => 1]]]);
         $b = (new Bom)->build($r,
             [['material' => ['name' => 'MDF 18', 'price_sheet_cents' => 30000], 'sheets' => 1, 'sheet_area_mm2' => 5_087_500],
-             ['material' => ['name' => 'HDF 6', 'price_m2_cents' => 2000], 'sheets' => 1, 'sheet_area_mm2' => 5_087_500]],
+                ['material' => ['name' => 'HDF 6', 'price_m2_cents' => 2000], 'sheets' => 1, 'sheet_area_mm2' => 5_087_500]],
             ['0.45' => ['name' => 'Fita 0,45', 'price_m_cents' => 120]], ['dobradica_35' => ['price_cents' => 450]]);
         $f = [];
         $by = fn ($n) => array_values(array_filter($b['lines'], fn ($l) => $l['name'] === $n))[0] ?? null;

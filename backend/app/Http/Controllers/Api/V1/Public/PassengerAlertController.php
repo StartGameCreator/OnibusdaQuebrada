@@ -58,6 +58,7 @@ class PassengerAlertController extends Controller
             'transit_line_id' => $data['line_id'] ?? null,
             'destination' => isset($data['destination']) ? trim($data['destination']) : null,
             'repeat' => $repeat,
+            'is_active' => true,
             // "Uma vez": vale até 12 h. "Sempre": vale 30 dias.
             'active_until' => $repeat ? now()->addDays(30) : now()->addHours(12),
         ]);

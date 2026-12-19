@@ -19,9 +19,11 @@ use App\Domains\Marcenaria\Models\PurchaseReceipt;
 use App\Domains\Marcenaria\Models\PurchaseReceiptItem;
 use App\Domains\Marcenaria\Models\PurchaseReturn;
 use App\Domains\Marcenaria\Models\Sheet;
+use App\Domains\Marcenaria\Models\SheetEvent;
 use App\Domains\Marcenaria\Models\Vendor;
 use App\Domains\Marcenaria\Models\VendorItem;
 use App\Domains\Marcenaria\Models\VendorPrice;
+use App\Domains\Marcenaria\Models\Warehouse;
 use App\Domains\Marcenaria\Models\Workshop;
 use App\Domains\Marcenaria\Models\WorkshopMember;
 use App\Domains\Marcenaria\Services\OperationsService;
@@ -126,7 +128,7 @@ class PurchasingService
     {
         $vendor = Vendor::where('workshop_id', $m->workshop_id)->where('active', true)->findOrFail((int) $d['vendor_id']);
         if (! empty($d['warehouse_id'])) {
-            \App\Domains\Marcenaria\Models\Warehouse::where('workshop_id', $m->workshop_id)->findOrFail((int) $d['warehouse_id']);
+            Warehouse::where('workshop_id', $m->workshop_id)->findOrFail((int) $d['warehouse_id']);
         }
 
         return DB::transaction(function () use ($m, $d, $id, $vendor) {
@@ -374,7 +376,7 @@ class PurchasingService
                 if ($it->item_type === 'material') {
                     foreach (Sheet::where('receipt_id', $r->id)->where('material_id', $it->item_id)->where('status', 'available')->orderByDesc('id')->limit((int) $q)->get() as $s) {
                         $s->update(['status' => 'discarded', 'notes' => 'Devolvida ao fornecedor']);
-                        \App\Domains\Marcenaria\Models\SheetEvent::create(['sheet_id' => $s->id, 'kind' => 'returned', 'from_status' => 'available', 'to_status' => 'discarded', 'note' => mb_substr($reason, 0, 300), 'user_id' => $m->user_id, 'created_at' => now()]);
+                        SheetEvent::create(['sheet_id' => $s->id, 'kind' => 'returned', 'from_status' => 'available', 'to_status' => 'discarded', 'note' => mb_substr($reason, 0, 300), 'user_id' => $m->user_id, 'created_at' => now()]);
                     }
                 }
                 $value = (int) round($q * $it->unit_cost_cents);

@@ -147,7 +147,7 @@ class FeedParser
         $cut = mb_substr($t, 0, self::SUMMARY_MAX);
         $sp = mb_strrpos($cut, ' ');
 
-        return rtrim($sp > 200 ? mb_substr($cut, 0, $sp) : $cut, " ,.;:-").'…';
+        return rtrim($sp > 200 ? mb_substr($cut, 0, $sp) : $cut, ' ,.;:-').'…';
     }
 
     private static function limit(string $s, int $n): string

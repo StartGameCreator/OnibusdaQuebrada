@@ -4,22 +4,36 @@ namespace Tests\Feature;
 
 use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Models\User;
+use App\Domains\Marcenaria\Models\Commission;
 use App\Domains\Marcenaria\Models\FinancialTransaction;
 use App\Domains\Marcenaria\Models\Material;
-use App\Domains\Marcenaria\Models\Plan;
-use App\Domains\Marcenaria\Models\Supplier;
-use App\Domains\Marcenaria\Services\PlanService;
+use App\Domains\Marcenaria\Models\Message;
 use App\Domains\Marcenaria\Models\Order;
 use App\Domains\Marcenaria\Models\Payment;
 use App\Domains\Marcenaria\Models\PaymentAccount;
 use App\Domains\Marcenaria\Models\PaymentWebhook;
+use App\Domains\Marcenaria\Models\Plan;
+use App\Domains\Marcenaria\Models\PlatformCharge;
 use App\Domains\Marcenaria\Models\Project;
+use App\Domains\Marcenaria\Models\Supplier;
+use App\Domains\Marcenaria\Models\UsageEvent;
+use App\Domains\Marcenaria\Models\Wallet;
+use App\Domains\Marcenaria\Models\WhatsAppOutbox;
 use App\Domains\Marcenaria\Models\Workshop;
 use App\Domains\Marcenaria\Models\WorkshopMember;
+use App\Domains\Marcenaria\Payments\PlatformCheckout;
+use App\Domains\Marcenaria\Services\ChargeService;
+use App\Domains\Marcenaria\Services\McNotifier;
+use App\Domains\Marcenaria\Services\PlanService;
+use App\Domains\Marcenaria\Services\ReadinessService;
 use App\Domains\Marcenaria\Support\McCatalog;
+use App\Domains\Tracking\Exceptions\TrackingException;
+use Database\Seeders\AdvertisingSeeder;
 use Database\Seeders\MarcenariaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -259,7 +273,7 @@ class MarcenariaFlowTest extends TestCase
         $this->assertSame('payment_approved', $o->project->fresh()->status);
         $send('req-3', '557')->assertOk()->assertJsonPath('status', 'ignored');
         $this->assertSame(1, PaymentWebhook::where('request_id', 'req-3')->count());
-        $this->assertSame(1, \App\Domains\Marcenaria\Models\Commission::where('order_id', $o->id)->count());
+        $this->assertSame(1, Commission::where('order_id', $o->id)->count());
         unset($acc);
     }
 
@@ -274,10 +288,10 @@ class MarcenariaFlowTest extends TestCase
 
     public function test_chat_attachment_is_private_to_participants(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('local');
+        Storage::fake('local');
         Sanctum::actingAs($this->customer);
         $cid = $this->postJson("/api/v1/marceneiro/profissionais/{$this->a->slug}/conversa")->assertOk()->json('data.id');
-        $file = \Illuminate\Http\UploadedFile::fake()->create('medidas.pdf', 120, 'application/pdf');
+        $file = UploadedFile::fake()->create('medidas.pdf', 120, 'application/pdf');
         $mid = $this->post("/api/v1/marceneiro/conversas/{$cid}/anexo", ['file' => $file], ['Accept' => 'application/json'])->assertCreated()->json('data.id');
         $this->get("/api/v1/marceneiro/conversas/{$cid}/anexos/{$mid}")->assertOk();
         Sanctum::actingAs($this->ownerB);
@@ -364,14 +378,14 @@ class MarcenariaFlowTest extends TestCase
 
     public function test_digital_product_is_released_only_after_payment(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('local');
+        Storage::fake('local');
         $p = $this->validatedProjectWithFinalPlan();
         $w = $this->a->id;
         $this->postJson("/api/v1/marceneiro/painel/{$w}/projetos-digitais", ['project_id' => $p->id, 'title' => 'Balcão de pia 80 cm', 'price_cents' => 4900, 'license' => 'pessoal'])
             ->assertStatus(422); // sem declarar direito de venda
         $did = $this->postJson("/api/v1/marceneiro/painel/{$w}/projetos-digitais", ['project_id' => $p->id, 'title' => 'Balcão de pia 80 cm', 'price_cents' => 4900, 'license' => 'pessoal',
             'rights_confirmed' => true])->assertCreated()->json('data.id');
-        $this->post("/api/v1/marceneiro/painel/{$w}/projetos-digitais/{$did}/arquivos", ['file' => \Illuminate\Http\UploadedFile::fake()->create('corte.dxf', 30)], ['Accept' => 'application/json'])
+        $this->post("/api/v1/marceneiro/painel/{$w}/projetos-digitais/{$did}/arquivos", ['file' => UploadedFile::fake()->create('corte.dxf', 30)], ['Accept' => 'application/json'])
             ->assertCreated();
         $slug = $this->postJson("/api/v1/marceneiro/painel/{$w}/projetos-digitais/{$did}/publicar", ['published' => true])->assertOk()->json('data.slug');
 
@@ -431,14 +445,14 @@ class MarcenariaFlowTest extends TestCase
         $this->putJson('/api/v1/marceneiro/notificacoes', ['whatsapp_opt_in' => true, 'phone' => '123'])->assertStatus(422);
         $this->putJson('/api/v1/marceneiro/notificacoes', ['whatsapp_opt_in' => true, 'phone' => '(11) 98888-7777', 'events' => ['mc.order']])
             ->assertOk()->assertJsonPath('data.opt_in', true)->assertJsonPath('data.events', ['mc.order']);
-        app(\App\Domains\Marcenaria\Services\McNotifier::class)->send('mc.order', ['status_label' => 'Pronto'], [$this->customer->id]);
-        $this->assertSame(0, \App\Domains\Marcenaria\Models\WhatsAppOutbox::count()); // sem provedor, nada na fila
+        app(McNotifier::class)->send('mc.order', ['status_label' => 'Pronto'], [$this->customer->id]);
+        $this->assertSame(0, WhatsAppOutbox::count()); // sem provedor, nada na fila
         $this->putJson('/api/v1/marceneiro/notificacoes', ['whatsapp_opt_in' => false])->assertOk()->assertJsonPath('data.phone_masked', null);
     }
 
     public function test_marceneiro_ad_placements_exist_and_supplier_ads_flag_is_public(): void
     {
-        $this->seed(\Database\Seeders\AdvertisingSeeder::class);
+        $this->seed(AdvertisingSeeder::class);
         $this->getJson('/api/v1/ads?placement=marceneiro_banner')->assertOk();
         $this->getJson('/api/v1/ads/list?placement=marceneiro_fornecedores')->assertOk()->assertJsonCount(0, 'data');
         $this->getJson('/api/v1/marceneiro/catalog')->assertOk()->assertJsonPath('data.supplier_ads_enabled', false);
@@ -449,15 +463,15 @@ class MarcenariaFlowTest extends TestCase
     public function test_second_level_services_are_free_but_metered(): void
     {
         $p = $this->generatedProject(); // gerar versão = project_generate
-        $this->assertSame(1, \App\Domains\Marcenaria\Models\UsageEvent::where('feature', 'project_generate')->where('mode', 'free')->where('amount_cents', 0)->count());
+        $this->assertSame(1, UsageEvent::where('feature', 'project_generate')->where('mode', 'free')->where('amount_cents', 0)->count());
         $this->getJson("/api/v1/marceneiro/painel/{$this->a->id}/consumo")->assertOk()->assertJsonPath('data.wallet.balance_cents', 0);
         $this->postJson('/api/v1/marceneiro/assistente', ['text' => 'Quero um balcão de 80 cm de largura'])->assertOk();
-        $this->assertSame(1, \App\Domains\Marcenaria\Models\UsageEvent::where('feature', 'public_assistant')->count());
+        $this->assertSame(1, UsageEvent::where('feature', 'public_assistant')->count());
     }
 
     public function test_charging_rules_wallet_and_customer_pass_through(): void
     {
-        $charges = app(\App\Domains\Marcenaria\Services\ChargeService::class);
+        $charges = app(ChargeService::class);
         $charges->saveRule('project_generate', ['enabled' => true, 'payer' => 'workshop', 'price_cents' => 200, 'free_quota_month' => 0], $this->ownerA);
         Sanctum::actingAs($this->ownerA);
         $id = $this->postJson("/api/v1/marceneiro/painel/{$this->a->id}/projetos", ['title' => 'Estante'])->assertCreated()->json('data.id');
@@ -466,15 +480,15 @@ class MarcenariaFlowTest extends TestCase
         $gen()->assertStatus(402); // sem saldo
         $charges->topUp('workshop', $this->a->id, 500, 'topup', 'pix', $this->ownerA);
         $gen()->assertOk();
-        $this->assertSame(300, (int) \App\Domains\Marcenaria\Models\Wallet::where('owner_type', 'workshop')->where('owner_id', $this->a->id)->value('balance_cents'));
+        $this->assertSame(300, (int) Wallet::where('owner_type', 'workshop')->where('owner_id', $this->a->id)->value('balance_cents'));
         // regra inválida: digital só pode ser paga pela marcenaria; ligar sem preço é recusado
-        $this->expectException(\App\Domains\Tracking\Exceptions\TrackingException::class);
+        $this->expectException(TrackingException::class);
         $charges->saveRule('digital_publish', ['enabled' => true, 'payer' => 'customer', 'price_cents' => 100], $this->ownerA);
     }
 
     public function test_customer_paid_fees_go_into_the_quote_as_platform_commission(): void
     {
-        app(\App\Domains\Marcenaria\Services\ChargeService::class)->saveRule('cutting_plan', ['enabled' => true, 'payer' => 'customer', 'price_cents' => 1500, 'free_quota_month' => 0], $this->ownerA);
+        app(ChargeService::class)->saveRule('cutting_plan', ['enabled' => true, 'payer' => 'customer', 'price_cents' => 1500, 'free_quota_month' => 0], $this->ownerA);
         $o = $this->pricedQuoteAccepted(51500); // gera plano de corte (1 uso = R$ 15,00 para o cliente) e orçamento "só projeto" de R$ 500,00
         $this->assertSame(51500, (int) $o->total_cents);
         $this->assertSame(1500, (int) $o->items()->where('kind', 'platform')->value('total_cents'));
@@ -486,20 +500,20 @@ class MarcenariaFlowTest extends TestCase
     public function test_platform_payment_tops_up_wallet_and_activates_plan_once(): void
     {
         config(['onibus.marcenaria.platform_checkout_enabled' => true, 'services.mercadopago.platform_access_token' => 'TEST-x', 'services.mercadopago.webhook_secret' => 's']);
-        $pc = app(\App\Domains\Marcenaria\Payments\PlatformCheckout::class);
-        $top = \App\Domains\Marcenaria\Models\PlatformCharge::create(['reference' => 'plat_t1', 'kind' => 'wallet_topup', 'owner_type' => 'workshop', 'owner_id' => $this->a->id,
+        $pc = app(PlatformCheckout::class);
+        $top = PlatformCharge::create(['reference' => 'plat_t1', 'kind' => 'wallet_topup', 'owner_type' => 'workshop', 'owner_id' => $this->a->id,
             'amount_cents' => 5000, 'status' => 'pending', 'created_by_user_id' => $this->ownerA->id]);
         $mp = ['id' => 99, 'status' => 'approved', 'external_reference' => 'plat_t1', 'transaction_amount' => 50.0, 'currency_id' => 'BRL'];
         $pc->apply($mp);
         $pc->apply($mp); // repetido: não credita duas vezes
-        $this->assertSame(5000, (int) \App\Domains\Marcenaria\Models\Wallet::where('owner_type', 'workshop')->where('owner_id', $this->a->id)->value('balance_cents'));
+        $this->assertSame(5000, (int) Wallet::where('owner_type', 'workshop')->where('owner_id', $this->a->id)->value('balance_cents'));
         try {
             $pc->apply(['id' => 100, 'status' => 'approved', 'external_reference' => 'plat_t1', 'transaction_amount' => 1.0, 'currency_id' => 'BRL']);
             $this->fail('valor diferente devia ser recusado');
-        } catch (\App\Domains\Tracking\Exceptions\TrackingException) {
+        } catch (TrackingException) {
         }
         $plan = Plan::create(['slug' => 'pro-site', 'name' => 'Profissional', 'price_cents' => 9900, 'interval' => 'month', 'active' => true]);
-        \App\Domains\Marcenaria\Models\PlatformCharge::create(['reference' => 'plat_p1', 'kind' => 'plan', 'owner_type' => 'workshop', 'owner_id' => $this->a->id, 'plan_id' => $plan->id,
+        PlatformCharge::create(['reference' => 'plat_p1', 'kind' => 'plan', 'owner_type' => 'workshop', 'owner_id' => $this->a->id, 'plan_id' => $plan->id,
             'amount_cents' => 9900, 'status' => 'pending', 'created_by_user_id' => $this->ownerA->id]);
         $pc->apply(['id' => 101, 'status' => 'approved', 'external_reference' => 'plat_p1', 'transaction_amount' => 99.0, 'currency_id' => 'BRL']);
         $this->assertSame('pro-site', $this->a->refresh()->plan_slug);
@@ -516,7 +530,7 @@ class MarcenariaFlowTest extends TestCase
         $this->getJson('/api/v1/marceneiro/chamadas/config')->assertOk()->assertJsonPath('data.ice_servers.1.urls.0', 'turn:t:3478');
         $this->postJson("/api/v1/marceneiro/conversas/{$cid}/chamada", $body)->assertOk();
         $this->postJson("/api/v1/marceneiro/conversas/{$cid}/chamada", ['action' => 'hangup', 'call_id' => 'abcdef12-3456', 'duration_s' => 125])->assertOk();
-        $this->assertSame(1, \App\Domains\Marcenaria\Models\Message::where('conversation_id', $cid)->where('kind', 'system')->where('body', 'like', 'Chamada de voz%')->count());
+        $this->assertSame(1, Message::where('conversation_id', $cid)->where('kind', 'system')->where('body', 'like', 'Chamada de voz%')->count());
         Sanctum::actingAs($this->ownerB); // fora da conversa
         $this->postJson("/api/v1/marceneiro/conversas/{$cid}/chamada", $body)->assertNotFound();
     }
@@ -524,7 +538,7 @@ class MarcenariaFlowTest extends TestCase
     public function test_readiness_never_exposes_secrets(): void
     {
         config(['services.mercadopago.webhook_secret' => 'segredo-que-nao-pode-vazar', 'services.google.client_secret' => 'outro-segredo']);
-        $out = json_encode(app(\App\Domains\Marcenaria\Services\ReadinessService::class)->check());
+        $out = json_encode(app(ReadinessService::class)->check());
         $this->assertStringNotContainsString('segredo-que-nao-pode-vazar', $out);
         $this->assertStringNotContainsString('outro-segredo', $out);
         Sanctum::actingAs($this->ownerA);

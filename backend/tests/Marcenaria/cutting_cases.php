@@ -40,14 +40,14 @@ $invariants = function (array $plan, array $pieces, bool $sheetGrain = false): a
                 if ($a === $b) {
                     continue;
                 }
-                $sepX = $a['x'] + $a['length'] + $k <= $b['x'] || $b['x'] + $b['length'] + $k <= $a['x'];
-                $sepY = $a['y'] + $a['width'] + $k <= $b['y'] || $b['y'] + $b['width'] + $k <= $a['y'];
+                $sepX = $b['x'] >= $a['x'] + $a['length'] + $k || $a['x'] >= $b['x'] + $b['length'] + $k;
+                $sepY = $b['y'] >= $a['y'] + $a['width'] + $k || $a['y'] >= $b['y'] + $b['width'] + $k;
                 if (! $sepX && ! $sepY) {
                     $f[] = "{$a['code']}/{$a['i']} encosta ou sobrepõe {$b['code']}/{$b['i']} na chapa {$s['index']} (sem a folga da serra)";
                 }
             }
             foreach ($s['leftovers'] as $l) {
-                if (! ($l['x'] >= $a['x'] + $a['length'] || $l['x'] + $l['length'] <= $a['x'] || $l['y'] >= $a['y'] + $a['width'] || $l['y'] + $l['width'] <= $a['y'])) {
+                if (! ($l['x'] >= $a['x'] + $a['length'] || $a['x'] >= $l['x'] + $l['length'] || $l['y'] >= $a['y'] + $a['width'] || $a['y'] >= $l['y'] + $l['width'])) {
                     $f[] = "sobra sobre a peça {$a['code']}";
                 }
             }

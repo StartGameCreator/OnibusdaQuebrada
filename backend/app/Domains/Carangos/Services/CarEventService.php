@@ -12,7 +12,6 @@ use App\Domains\Messenger\Events\MessengerEvent;
 use App\Domains\Tracking\Exceptions\TrackingException;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -227,7 +226,7 @@ class CarEventService
     public function ics(CarEvent $e): string
     {
         $fmt = fn ($d) => $d->copy()->utc()->format('Ymd\THis\Z');
-        $esc = fn (?string $s) => str_replace(["\\", ";", ",", "\r\n", "\n"], ["\\\\", '\;', '\,', '\n', '\n'], (string) $s);
+        $esc = fn (?string $s) => str_replace(['\\', ';', ',', "\r\n", "\n"], ['\\\\', '\;', '\,', '\n', '\n'], (string) $s);
         $url = rtrim((string) config('onibus.carangos_frontend_url'), '/')."/antigos/evento/{$e->slug}-{$e->id}";
         $end = $e->ends_at ?? $e->starts_at->copy()->addHours(4);
         $lines = [

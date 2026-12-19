@@ -3,6 +3,7 @@
 namespace App\Domains\Marcenaria\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 /** Projeto digital à venda (seção 19). `files` e `package` são privados: só o comprador com pagamento confirmado acessa. */
 class DigitalProduct extends Model
@@ -26,7 +27,7 @@ class DigitalProduct extends Model
 
     public function coverUrl(): ?string
     {
-        return $this->cover_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->cover_path) : null;
+        return $this->cover_path ? Storage::disk('public')->url($this->cover_path) : null;
     }
 
     /** O que aparece na vitrine (antes da compra): nada de arquivo, só a descrição e o que vem no pacote. */

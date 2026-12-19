@@ -40,6 +40,7 @@ final class GoogleLoginService
                 'google_id' => $google['id'],
                 'avatar_url' => $google['avatar'],
                 'requested_profile' => RoleSlug::Passenger->value,
+                'status' => 'active',
             ]);
             $user->forceFill(['email_verified_at' => now()])->save();
 

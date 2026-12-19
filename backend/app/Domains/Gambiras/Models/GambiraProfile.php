@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class GambiraProfile extends Model
 {
     protected $primaryKey = 'user_id';
+
     public $incrementing = false;
 
     protected $fillable = ['user_id', 'display_name', 'municipality_id', 'adult_confirmed_at', 'terms_accepted_at', 'rating', 'ratings_count', 'deals_count', 'banned_at', 'ban_reason'];

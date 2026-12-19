@@ -2,6 +2,7 @@
 
 namespace App\Domains\Marcenaria\Services;
 
+use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Engine\NarrativeInterpreter;
 use App\Domains\Marcenaria\Engine\ParametricEngine;
@@ -19,7 +20,6 @@ use App\Domains\Marcenaria\Models\QuoteRequest;
 use App\Domains\Marcenaria\Models\Workshop;
 use App\Domains\Marcenaria\Support\McCatalog;
 use App\Domains\Tracking\Exceptions\TrackingException;
-use App\Domains\Administration\Services\AuditLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 

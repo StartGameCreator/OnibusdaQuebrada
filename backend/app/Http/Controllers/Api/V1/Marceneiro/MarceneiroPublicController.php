@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Api\V1\Marceneiro;
 
+use App\Domains\Geolocation\Models\Municipality;
+use App\Domains\Marcenaria\Models\Offcut;
 use App\Domains\Marcenaria\Models\Plan;
 use App\Domains\Marcenaria\Models\Portfolio;
 use App\Domains\Marcenaria\Models\Review;
 use App\Domains\Marcenaria\Models\Specialty;
 use App\Domains\Marcenaria\Models\Workshop;
 use App\Domains\Marcenaria\Services\MarketplaceSearch;
+use App\Domains\Marcenaria\Services\PlatformSettings;
 use App\Domains\Marcenaria\Services\VisitService;
 use App\Domains\Marcenaria\Support\McCatalog;
 use App\Http\Controllers\Controller;
@@ -19,7 +22,7 @@ use Illuminate\Support\Facades\Cache;
 class MarceneiroPublicController extends Controller
 {
     /** GET /marceneiro/catalog */
-    public function catalog(\App\Domains\Marcenaria\Services\PlatformSettings $settings): JsonResponse
+    public function catalog(PlatformSettings $settings): JsonResponse
     {
         // a chave de publicidade de fornecedor fica fora do cache: muda na hora em que a equipe liga/desliga
         return response()->json(['data' => ['supplier_ads_enabled' => $settings->bool('supplier_ads_enabled', false)] + Cache::remember('mc:catalog', 600, fn () => [
@@ -67,7 +70,7 @@ class MarceneiroPublicController extends Controller
     {
         $w = Workshop::public()->where('slug', $slug)->with(['municipality', 'specialties', 'logo', 'cover', 'offerings' => fn ($q) => $q->where('active', true)->orderBy('position')])->firstOrFail();
         Workshop::whereKey($w->id)->increment('views');
-        $cities = $w->service_municipalities ? \App\Domains\Geolocation\Models\Municipality::whereIn('id', $w->service_municipalities)->get(['id', 'name', 'uf']) : collect();
+        $cities = $w->service_municipalities ? Municipality::whereIn('id', $w->service_municipalities)->get(['id', 'name', 'uf']) : collect();
 
         return response()->json(['data' => $w->card() + [
             'about' => $w->about, 'public_email' => $w->public_email, 'website' => $w->website, 'instagram' => $w->instagram,
@@ -113,7 +116,7 @@ class MarceneiroPublicController extends Controller
     public function offcuts(string $slug): JsonResponse
     {
         $w = Workshop::public()->where('slug', $slug)->firstOrFail();
-        $list = \App\Domains\Marcenaria\Models\Offcut::where('workshop_id', $w->id)->where('status', 'available')->where('marketplace_listed', true)->whereNotNull('price_cents')
+        $list = Offcut::where('workshop_id', $w->id)->where('status', 'available')->where('marketplace_listed', true)->whereNotNull('price_cents')
             ->with('material:id,name')->orderByDesc('id')->limit(100)->get();
 
         return response()->json(['data' => $list->map(fn ($o) => ['id' => $o->id, 'code' => $o->code, 'material' => $o->material?->name, 'length_mm' => $o->length_mm, 'width_mm' => $o->width_mm,

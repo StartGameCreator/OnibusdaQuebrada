@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -80,7 +81,7 @@ class ErpCommercialTest extends TestCase
         });
     }
 
-    private function notify(string $orderId): \Illuminate\Testing\TestResponse
+    private function notify(string $orderId): TestResponse
     {
         $ts = (string) time();
         $rid = (string) Str::uuid();

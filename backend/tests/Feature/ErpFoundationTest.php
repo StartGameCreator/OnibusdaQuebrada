@@ -2,9 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Domains\Identity\Models\User;
 use App\Domains\Geolocation\Models\Municipality;
+use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Models\Order;
+use App\Domains\Marcenaria\Models\Plan;
 use App\Domains\Marcenaria\Models\RoleProfile;
 use App\Domains\Marcenaria\Models\Workshop;
 use App\Domains\Marcenaria\Models\WorkshopMember;
@@ -113,7 +114,7 @@ class ErpFoundationTest extends TestCase
         Sanctum::actingAs($this->ownerA);
         $this->assertContains('pos', $this->getJson("/api/v1/marceneiro/painel/{$this->a->id}")->assertOk()->json('data.modules'));
         app(PlatformSettings::class)->set(['erp_module_gating' => true], $this->ownerA->id);
-        \App\Domains\Marcenaria\Models\Plan::where('slug', $this->a->plan_slug)->update(['modules' => json_encode(['dashboard'])]);
+        Plan::where('slug', $this->a->plan_slug)->update(['modules' => json_encode(['dashboard'])]);
         $mods = $this->getJson("/api/v1/marceneiro/painel/{$this->a->id}")->assertOk()->json('data.modules');
         $this->assertSame(['dashboard'], $mods);
         $this->postJson("/api/v1/marceneiro/painel/{$this->a->id}/erp/filiais", ['name' => 'Filial 2', 'code' => 'F2'])->assertForbidden(); // multi_branch fora do plano

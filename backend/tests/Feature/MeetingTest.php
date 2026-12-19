@@ -8,6 +8,7 @@ use App\Domains\Meetings\Models\Meeting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -44,7 +45,7 @@ class MeetingTest extends TestCase
         ]);
     }
 
-    private function create(array $extra = []): \Illuminate\Testing\TestResponse
+    private function create(array $extra = []): TestResponse
     {
         Sanctum::actingAs($this->organizer);
 

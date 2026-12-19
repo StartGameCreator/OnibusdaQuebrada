@@ -155,7 +155,7 @@ class CompanyOperationsTest extends TestCase
 
         $this->getJson("/api/v1/admin/companies/{$this->company->id}/operations/trip-times?days=7")->assertOk()
             ->assertJsonPath('data.0.trips', 1)
-            ->assertJsonPath('data.0.avg_min', 30.0)
+            ->assertJsonPath('data.0.avg_min', 30)
             ->assertJsonPath('data.0.route', 'Rodoviária A → Rodoviária B');
     }
 

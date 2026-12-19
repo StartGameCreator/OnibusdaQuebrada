@@ -150,7 +150,7 @@ class CultureProfileService
             $url = CultureCatalog::normalizeUrl((string) ($l['platform'] ?? ''), (string) ($l['url'] ?? ''));
             if (! $url) {
                 $label = CultureCatalog::PLATFORMS[$l['platform'] ?? '']['0'] ?? 'essa plataforma';
-                $this->fail('invalid_link', "O link ".($i + 1)." não parece ser do {$label}. Cole o endereço completo do seu perfil ou obra.");
+                $this->fail('invalid_link', 'O link '.($i + 1)." não parece ser do {$label}. Cole o endereço completo do seu perfil ou obra.");
             }
             $clean[] = ['culture_profile_id' => $p->id, 'platform' => $l['platform'], 'url' => $url, 'position' => $i, 'featured' => (bool) ($l['featured'] ?? false)];
         }

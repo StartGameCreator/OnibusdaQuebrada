@@ -64,7 +64,9 @@ class EventosAdminController extends Controller
     {
         $this->guard($r);
         $d = $r->validate(['decision' => ['required', Rule::in(['approve', 'reject', 'suspend', 'unpublish', 'cancel'])], 'note' => ['nullable', 'string', 'max:300'], 'featured' => ['nullable', 'boolean']]);
-        $m = match ($type) { 'parceiro' => EvPartner::findOrFail($id), 'cobertura' => EvCoverage::findOrFail($id), 'evento' => EvEvent::findOrFail($id), default => abort(404) };
+        $m = match ($type) {
+            'parceiro' => EvPartner::findOrFail($id), 'cobertura' => EvCoverage::findOrFail($id), 'evento' => EvEvent::findOrFail($id), default => abort(404)
+        };
         $m = $this->events->review($r->user(), $m, $d['decision'], $d['note'] ?? null);
         if (array_key_exists('featured', $d) && ($m instanceof EvCoverage || $m instanceof EvEvent)) {
             $m->update(['featured' => (bool) $d['featured']]);

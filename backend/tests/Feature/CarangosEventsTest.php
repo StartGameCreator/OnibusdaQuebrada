@@ -6,6 +6,7 @@ use App\Domains\Carangos\Models\CarEvent;
 use App\Domains\Carangos\Services\CarEventService;
 use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Models\User;
+use App\Domains\Messenger\Events\MessengerEvent;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -75,7 +76,7 @@ class CarangosEventsTest extends TestCase
 
     public function test_rsvp_updates_notify_going_and_date_change_becomes_an_update(): void
     {
-        Event::fake([\App\Domains\Messenger\Events\MessengerEvent::class]);
+        Event::fake([MessengerEvent::class]);
         $org = User::factory()->withRole('passenger')->create();
         $id = $this->published($org);
         $fan = User::factory()->withRole('passenger')->create();
@@ -86,7 +87,7 @@ class CarangosEventsTest extends TestCase
         $this->as($org)->patchJson("/api/v1/carangos/me/events/$id", ['starts_at' => now()->addDays(17)->setTime(9, 0)->toDateTimeString(), 'ends_at' => now()->addDays(17)->setTime(15, 0)->toDateTimeString()])
             ->assertOk()->assertJsonPath('data.status', 'published')->assertJsonPath('data.updates.0.kind', 'changed');
         $this->postJson("/api/v1/carangos/me/events/$id/updates", ['body' => 'Vai ter food truck e sorteio de miniaturas.'])->assertCreated();
-        Event::assertDispatched(\App\Domains\Messenger\Events\MessengerEvent::class, fn ($e) => $e->name === 'carangos.event_update' && in_array($fan->id, $e->userIds, true));
+        Event::assertDispatched(MessengerEvent::class, fn ($e) => $e->name === 'carangos.event_update' && in_array($fan->id, $e->userIds, true));
         $this->getJson('/api/v1/carangos/me/events')->assertOk()->assertJsonPath('data.0.exhibitors_count', 1);
 
         // Texto novo volta para a moderação

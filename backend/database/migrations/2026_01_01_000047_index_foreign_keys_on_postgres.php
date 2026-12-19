@@ -1,8 +1,8 @@
 <?php
 
+use App\Support\Database\ForeignKeyIndexer;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
-use App\Support\Database\ForeignKeyIndexer;
 
 /**
  * PostgreSQL não cria índice para chave estrangeira (o MySQL criava sozinho). Sem índice, filtros por esses

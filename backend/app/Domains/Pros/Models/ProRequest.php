@@ -6,6 +6,7 @@ use App\Domains\Geolocation\Models\AdministrativeRegion;
 use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Models\User;
 use App\Domains\Pros\Support\ProCatalog;
+use App\Domains\Pros\Support\ProGeo;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -55,7 +56,7 @@ class ProRequest extends Model
 
     public function geoPoint(): ?array
     {
-        return \App\Domains\Pros\Support\ProGeo::point($this->lat, $this->lng, $this->municipality);
+        return ProGeo::point($this->lat, $this->lng, $this->municipality);
     }
 
     public function isOpen(): bool

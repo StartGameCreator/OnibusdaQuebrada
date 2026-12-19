@@ -4,6 +4,9 @@ namespace App\Domains\Marcenaria\Services;
 
 use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Marcenaria\Engine\CashFlow;
+use App\Domains\Marcenaria\Erp\ErpSetup;
+use App\Domains\Marcenaria\Erp\ProposalService;
+use App\Domains\Marcenaria\Erp\StockService;
 use App\Domains\Marcenaria\Models\CuttingPlan;
 use App\Domains\Marcenaria\Models\FinancialTransaction;
 use App\Domains\Marcenaria\Models\HardwareItem;
@@ -12,6 +15,7 @@ use App\Domains\Marcenaria\Models\InventoryMovement;
 use App\Domains\Marcenaria\Models\Material;
 use App\Domains\Marcenaria\Models\Order;
 use App\Domains\Marcenaria\Models\Payment;
+use App\Domains\Marcenaria\Models\Product;
 use App\Domains\Marcenaria\Models\ProductionOrder;
 use App\Domains\Marcenaria\Models\Warranty;
 use App\Domains\Marcenaria\Models\WorkshopMember;
@@ -59,7 +63,7 @@ class OperationsService
         // corte terminado (ADR-076): chapas físicas em corte do projeto passam a consumidas/transformadas em sobras
         $after = ['edging', 'drilling', 'assembly_prep', 'finishing', 'ready', 'delivered'];
         if ($p->project_id && in_array($before, ['backlog', 'cutting'], true) && in_array($p->stage, $after, true)) {
-            app(\App\Domains\Marcenaria\Erp\StockService::class)->finishCutting((int) $p->workshop_id, (int) $p->project_id, $userId);
+            app(StockService::class)->finishCutting((int) $p->workshop_id, (int) $p->project_id, $userId);
         }
         $this->audit->log('marcenaria.production_moved', $p, $upd, $userId);
 
@@ -80,7 +84,7 @@ class OperationsService
     private function itemName(string $type, int $id, int $workshopId): ?string
     {
         if ($type === 'product') { // produto do PDV (ADR-074): só da própria marcenaria
-            return \App\Domains\Marcenaria\Models\Product::where('workshop_id', $workshopId)->whereKey($id)->value('name');
+            return Product::where('workshop_id', $workshopId)->whereKey($id)->value('name');
         }
         $q = ($type === 'material' ? Material::query() : HardwareItem::query())->where('id', $id)->where(fn ($q) => $q->whereNull('workshop_id')->orWhere('workshop_id', $workshopId));
 
@@ -90,7 +94,7 @@ class OperationsService
     public function stock(int $workshopId): array
     {
         $items = Inventory::where('workshop_id', $workshopId)->orderBy('item_type')->orderBy('id')->get();
-        $names = ['product' => \App\Domains\Marcenaria\Models\Product::whereIn('id', $items->where('item_type', 'product')->pluck('item_id'))->pluck('name', 'id'),
+        $names = ['product' => Product::whereIn('id', $items->where('item_type', 'product')->pluck('item_id'))->pluck('name', 'id'),
             'material' => Material::whereIn('id', $items->where('item_type', 'material')->pluck('item_id'))->pluck('name', 'id'),
             'hardware' => HardwareItem::whereIn('id', $items->where('item_type', 'hardware')->pluck('item_id'))->pluck('name', 'id')];
 
@@ -108,16 +112,18 @@ class OperationsService
             throw new TrackingException('qty_invalid', 'Quantidade inválida.', 422);
         }
 
-        return DB::transaction(function () use ($workshopId, $type, $itemId, $kind, $qty, $note, $userId, $refType, $refId, $name) {
+        return DB::transaction(function () use ($workshopId, $type, $itemId, $kind, $qty, $note, $userId, $refType, $refId) {
             $unit = match ($type) {
                 'material' => Material::find($itemId)?->sale_unit === 'm' ? 'm' : 'chapa',
-                'product' => mb_substr((string) \App\Domains\Marcenaria\Models\Product::whereKey($itemId)->value('unit'), 0, 6) ?: 'un',
+                'product' => mb_substr((string) Product::whereKey($itemId)->value('unit'), 0, 6) ?: 'un',
                 default => 'un',
             };
             $inv = Inventory::where('workshop_id', $workshopId)->where('item_type', $type)->where('item_id', $itemId)->lockForUpdate()->first()
-                ?? Inventory::create(['workshop_id' => $workshopId, 'warehouse_id' => \App\Domains\Marcenaria\Erp\ErpSetup::defaultWarehouseId($workshopId),
+                ?? Inventory::create(['workshop_id' => $workshopId, 'warehouse_id' => ErpSetup::defaultWarehouseId($workshopId),
                     'item_type' => $type, 'item_id' => $itemId, 'quantity' => 0, 'unit' => $unit]);
-            $new = match ($kind) { 'in' => $inv->quantity + $qty, 'out' => $inv->quantity - $qty, default => $qty };
+            $new = match ($kind) {
+                'in' => $inv->quantity + $qty, 'out' => $inv->quantity - $qty, default => $qty
+            };
             InventoryMovement::create(['inventory_id' => $inv->id, 'kind' => $kind, 'quantity' => $kind === 'adjust' ? $new - $inv->quantity : ($kind === 'out' ? -$qty : $qty),
                 'ref_type' => $refType, 'ref_id' => $refId, 'user_id' => $userId, 'note' => $note ? mb_substr($note, 0, 200) : null]);
             $inv->update(['quantity' => round($new, 3)]);
@@ -165,7 +171,7 @@ class OperationsService
         }
         $day = ($p->approved_at ?? now())->toDateString();
         $base = ['workshop_id' => $o->workshop_id, 'order_id' => $o->id, 'payment_id' => $p->id, 'counterparty' => $o->customer?->name];
-        app(\App\Domains\Marcenaria\Erp\ProposalService::class)->settledByPayment($o); // pago integral: cronograma por etapa deixa de cobrar (ADR-079)
+        app(ProposalService::class)->settledByPayment($o); // pago integral: cronograma por etapa deixa de cobrar (ADR-079)
         FinancialTransaction::create($base + ['kind' => 'receivable', 'category' => 'venda', 'description' => "Pedido {$o->code}", 'amount_cents' => $p->amount_cents,
             'due_on' => $day, 'paid_on' => $day, 'status' => 'paid']);
         if ($p->provider === 'mercadopago') {

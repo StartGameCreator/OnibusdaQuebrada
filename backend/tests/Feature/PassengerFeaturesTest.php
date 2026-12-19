@@ -133,7 +133,8 @@ class PassengerFeaturesTest extends TestCase
         $this->assertEqualsWithDelta(2142, $a['distance_m'], 30);
         $this->assertGreaterThanOrEqual(3, $a['eta_min']);
         $this->assertLessThanOrEqual(6, $a['eta_min']);
-        $this->assertLessThanOrEqual($a['eta_min'], $a['eta_range_min'][1]);
+        $this->assertGreaterThanOrEqual($a['eta_min'], $a['eta_range_min'][1]); // teto da faixa >= estimativa
+        $this->assertLessThanOrEqual($a['eta_min'], $a['eta_range_min'][0]); // piso da faixa <= estimativa
         $this->assertNotEmpty($res->json('data.disclaimer'));
     }
 

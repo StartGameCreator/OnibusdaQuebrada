@@ -12,7 +12,6 @@ use App\Domains\Marcenaria\Models\Offcut;
 use App\Domains\Marcenaria\Models\Order;
 use App\Domains\Marcenaria\Models\ProductionOperation;
 use App\Domains\Marcenaria\Models\ProductionOrder;
-use App\Domains\Marcenaria\Models\Project;
 use App\Domains\Marcenaria\Models\PurchaseOrderItem;
 use App\Domains\Marcenaria\Models\Sheet;
 use App\Domains\Marcenaria\Models\Vendor;

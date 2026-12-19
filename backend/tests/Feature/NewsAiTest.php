@@ -126,7 +126,7 @@ class NewsAiTest extends TestCase
             'news_category_id' => NewsCategory::first()->id, 'author_id' => $this->reporter->id, 'status' => 'draft',
         ]);
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->geminiResponse(json_encode([
-            'title' => 'Nova linha liga Ceilândia ao Plano', 'subtitle' => 'Linha fina', 'body' => "Texto <script>x</script> [VERIFICAR: horário]", 'tags' => ['Ônibus', 'Ceilândia'],
+            'title' => 'Nova linha liga Ceilândia ao Plano', 'subtitle' => 'Linha fina', 'body' => 'Texto <script>x</script> [VERIFICAR: horário]', 'tags' => ['Ônibus', 'Ceilândia'],
         ])))]);
 
         Sanctum::actingAs($this->reporter);

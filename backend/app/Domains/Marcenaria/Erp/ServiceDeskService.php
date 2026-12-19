@@ -3,6 +3,7 @@
 namespace App\Domains\Marcenaria\Erp;
 
 use App\Domains\Administration\Services\AuditLogger;
+use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Engine\AfterSales;
 use App\Domains\Marcenaria\Models\Customer;
 use App\Domains\Marcenaria\Models\Delivery;
@@ -17,10 +18,10 @@ use App\Domains\Marcenaria\Models\TicketEvent;
 use App\Domains\Marcenaria\Models\Warranty;
 use App\Domains\Marcenaria\Models\WorkCenter;
 use App\Domains\Marcenaria\Models\WorkshopMember;
-use App\Domains\Marcenaria\Services\ProductionService;
-use App\Domains\Marcenaria\Support\McCatalog;
 use App\Domains\Marcenaria\Services\McNotifier;
+use App\Domains\Marcenaria\Services\ProductionService;
 use App\Domains\Marcenaria\Services\WorkshopAccess;
+use App\Domains\Marcenaria\Support\McCatalog;
 use App\Domains\Tracking\Exceptions\TrackingException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -138,7 +139,7 @@ class ServiceDeskService
             'customer_comment' => $t->customer_comment, 'assigned_user_id' => $t->assigned_user_id, 'production_order' => $t->production_order_id ? ProductionOrder::find($t->production_order_id)?->only(['id', 'code', 'stage']) : null,
             'warranty' => $w ? ['starts_on' => $w->starts_on?->toDateString(), 'ends_on' => $w->ends_on?->toDateString(), 'status' => $w->status, 'terms' => $w->terms] : null,
             'events' => TicketEvent::where('ticket_id', $t->id)->orderBy('id')->get()->map(fn ($e) => ['kind' => $e->kind, 'body' => $e->body, 'by_customer' => $e->by_customer,
-                'user' => $e->user_id ? \App\Domains\Identity\Models\User::whereKey($e->user_id)->value('name') : null, 'at' => $e->created_at?->toIso8601String()])->all(),
+                'user' => $e->user_id ? User::whereKey($e->user_id)->value('name') : null, 'at' => $e->created_at?->toIso8601String()])->all(),
             'visits' => Delivery::where('ticket_id', $t->id)->orderBy('id')->get(['id', 'code', 'status', 'scheduled_start'])->toArray(),
             'photos' => LogisticsPhoto::where('ticket_id', $t->id)->orderBy('id')->get(['id', 'kind', 'by_customer'])->toArray()];
     }

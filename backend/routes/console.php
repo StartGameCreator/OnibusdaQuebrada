@@ -1,14 +1,38 @@
 <?php
 
+use App\Domains\Advertising\Services\AdServer;
+use App\Domains\Barbearia\Services\BookingService;
+use App\Domains\Barbearia\Store\NuvemshopStore;
+use App\Domains\Carangos\Services\CarListingService;
+use App\Domains\Gambiras\Services\GambiraListingService;
+use App\Domains\Marcenaria\Erp\AutomationService;
+use App\Domains\Marcenaria\Services\PlanService;
+use App\Domains\Marcenaria\Services\WhatsAppNotifier;
+use App\Domains\Messenger\Services\MessengerService;
+use App\Domains\News\Services\NewsWorkflow;
+use App\Domains\Notification\Models\AppNotification;
+use App\Domains\Notification\Models\PassengerAlert;
+use App\Domains\Notification\Services\ApproachingAlertService;
 use App\Domains\Occurrence\Services\OccurrenceService;
+use App\Domains\Pros\Services\ProAvailabilityService;
+use App\Domains\Pros\Services\ProBillingService;
+use App\Domains\Pros\Services\ProRequestService;
+use App\Domains\Radio\Services\RadioHealthMonitor;
+use App\Domains\RadioAudience\Services\RadioAudienceService;
+use App\Domains\RadioChat\Models\RadioChatMessage;
+use App\Domains\RealEstate\Services\ListingService;
+use App\Domains\Rides\Services\DriverService;
+use App\Domains\Rides\Services\RideService;
+use App\Domains\SystemHealth\Services\HealthChecker;
+use App\Domains\SystemHealth\Services\HealthRecorder;
 use App\Domains\Tracking\Contracts\LivePositionStore;
 use App\Domains\Tracking\Events\VehicleWentOffline;
 use App\Domains\Tracking\Models\VehiclePositionHistory;
 use App\Domains\Tracking\Services\OperationalSessionService;
 use App\Domains\Transit\Services\StopDemandService;
 use App\Domains\Trip\Services\OnboardService;
-use App\Domains\RadioAudience\Services\RadioAudienceService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 // Remove do mapa posições sem atualização (nunca exibir posição velha como atual)
@@ -45,31 +69,31 @@ Schedule::call(fn (OnboardService $s) => $s->purgeExpired())
 
 // Alertas de passageiro vencidos e notificações com mais de 30 dias
 Schedule::call(function () {
-    \App\Domains\Notification\Models\PassengerAlert::where('active_until', '<', now()->subDays(7))->delete();
-    \App\Domains\Notification\Models\AppNotification::where('created_at', '<', now()->subDays(30))->delete();
+    PassengerAlert::where('active_until', '<', now()->subDays(7))->delete();
+    AppNotification::where('created_at', '<', now()->subDays(30))->delete();
 })->daily()->name('alerts:cleanup');
 
 // "Ônibus chegando no meu ponto": avalia a previsão a cada minuto
-Schedule::call(fn (\App\Domains\Notification\Services\ApproachingAlertService $s) => $s->run())
+Schedule::call(fn (ApproachingAlertService $s) => $s->run())
     ->everyMinute()->name('alerts:approaching')->withoutOverlapping();
 
 // LGPD: efetiva pedidos de exclusão após o prazo de análise
 Schedule::command('onibus:process-deletions')->dailyAt('04:00');
 
 // Rádio: vigia o AzuraCast e pede reinício da estação se ficar fora do ar
-Schedule::call(fn (\App\Domains\Radio\Services\RadioHealthMonitor $m) => $m->run())
+Schedule::call(fn (RadioHealthMonitor $m) => $m->run())
     ->everyMinute()->name('radio:health')->withoutOverlapping();
 
 // Rádio: mensagens do chat com mais de 90 dias são apagadas (LGPD, minimização)
-Schedule::call(fn () => \App\Domains\RadioChat\Models\RadioChatMessage::where('created_at', '<', now()->subDays(90))->delete())
+Schedule::call(fn () => RadioChatMessage::where('created_at', '<', now()->subDays(90))->delete())
     ->dailyAt('03:30')->name('radio-chat:purge');
 
 // Notícias: publica as agendadas e encerra o "plantão" depois de 12 h
-Schedule::call(fn (\App\Domains\News\Services\NewsWorkflow $w) => $w->tick())
+Schedule::call(fn (NewsWorkflow $w) => $w->tick())
     ->everyMinute()->name('news:tick')->withoutOverlapping();
 
 // Publicidade: ativa campanhas agendadas e encerra as vencidas
-Schedule::call(fn (\App\Domains\Advertising\Services\AdServer $s) => $s->lifecycle())
+Schedule::call(fn (AdServer $s) => $s->lifecycle())
     ->hourly()->name('ads:lifecycle');
 
 // Audiência da rádio: agrega as últimas horas (refaz, pois sessões longas seguem somando tempo)
@@ -90,47 +114,47 @@ Schedule::call(fn (RadioAudienceService $a) => $a->housekeeping())->everyTenMinu
 
 // Saúde do Sistema: batimento do agendador, série histórica (1 por minuto) e limpeza
 Schedule::call(function () {
-    \Illuminate\Support\Facades\Cache::forever(\App\Domains\SystemHealth\Services\HealthChecker::SCHEDULER_KEY, now()->toIso8601String());
-    app(\App\Domains\SystemHealth\Services\HealthRecorder::class)->record();
+    Cache::forever(HealthChecker::SCHEDULER_KEY, now()->toIso8601String());
+    app(HealthRecorder::class)->record();
 })->everyMinute()->name('system-health:record')->withoutOverlapping(2);
-Schedule::call(fn (\App\Domains\SystemHealth\Services\HealthRecorder $r) => $r->purge())->dailyAt('04:20')->name('system-health:purge');
+Schedule::call(fn (HealthRecorder $r) => $r->purge())->dailyAt('04:20')->name('system-health:purge');
 // Auditoria do banco (Saúde do Sistema → Banco de dados), depois da limpeza diária
 Schedule::command('db:audit')->dailyAt('04:45')->name('system-health:db-audit')->withoutOverlapping(30);
 
 // Messenger: elimina o texto de mensagens apagadas há mais de 30 dias
-Schedule::call(fn (\App\Domains\Messenger\Services\MessengerService $m) => $m->purgeDeleted())->dailyAt('04:30')->name('messenger:purge-deleted');
+Schedule::call(fn (MessengerService $m) => $m->purgeDeleted())->dailyAt('04:30')->name('messenger:purge-deleted');
 
 // Imóveis: expira anúncios vencidos e conclui fotos que ficaram sem converter (fila parada)
-Schedule::call(fn (\App\Domains\RealEstate\Services\ListingService $l) => $l->expire())->hourlyAt(15)->name('imoveis:expire');
+Schedule::call(fn (ListingService $l) => $l->expire())->hourlyAt(15)->name('imoveis:expire');
 Schedule::command('imoveis:webp --pending')->everyTenMinutes()->name('imoveis:webp-pending')->withoutOverlapping();
 
 // Gambiras: expira anúncios vencidos
-Schedule::call(fn (\App\Domains\Gambiras\Services\GambiraListingService $l) => $l->expire())->hourlyAt(25)->name('gambiras:expire');
-Schedule::call(fn (\App\Domains\Carangos\Services\CarListingService $l) => $l->expire())->hourlyAt(35)->name('carangos:expire');
+Schedule::call(fn (GambiraListingService $l) => $l->expire())->hourlyAt(25)->name('gambiras:expire');
+Schedule::call(fn (CarListingService $l) => $l->expire())->hourlyAt(35)->name('carangos:expire');
 
 // Profissionais: pedidos vencidos (devolve créditos de propostas não vistas) e planos vencidos
-Schedule::call(fn (\App\Domains\Pros\Services\ProRequestService $r) => $r->expire())->hourlyAt(40)->name('profissionais:expire-requests');
-Schedule::call(fn (\App\Domains\Pros\Services\ProBillingService $b) => $b->expirePlans())->hourlyAt(45)->name('profissionais:expire-plans');
+Schedule::call(fn (ProRequestService $r) => $r->expire())->hourlyAt(40)->name('profissionais:expire-requests');
+Schedule::call(fn (ProBillingService $b) => $b->expirePlans())->hourlyAt(45)->name('profissionais:expire-plans');
 // "Estou disponível": sem posição nova há alguns minutos (site fechado, sem sinal) → indisponível e posição apagada
-Schedule::call(fn (\App\Domains\Pros\Services\ProAvailabilityService $a) => $a->expire())->everyMinute()->name('profissionais:expire-available')->withoutOverlapping();
+Schedule::call(fn (ProAvailabilityService $a) => $a->expire())->everyMinute()->name('profissionais:expire-available')->withoutOverlapping();
 
 // Marceneiros: planos pagos vencidos voltam ao gratuito
-Schedule::call(fn (\App\Domains\Marcenaria\Services\PlanService $p) => $p->expire())->hourlyAt(50)->name('marceneiro:expire-plans');
+Schedule::call(fn (PlanService $p) => $p->expire())->hourlyAt(50)->name('marceneiro:expire-plans');
 
 // Marceneiros ERP (ADR-082): avisos por data (parcela, garantia, material em falta, documentos)
-Schedule::call(fn (\App\Domains\Marcenaria\Erp\AutomationService $a) => $a->daily())->dailyAt('07:10')->name('marceneiro:automations')->withoutOverlapping();
-Schedule::call(fn (\App\Domains\Marcenaria\Services\WhatsAppNotifier $w) => $w->process())->everyMinute()->name('marceneiro:whatsapp-outbox')->withoutOverlapping();
+Schedule::call(fn (AutomationService $a) => $a->daily())->dailyAt('07:10')->name('marceneiro:automations')->withoutOverlapping();
+Schedule::call(fn (WhatsAppNotifier $w) => $w->process())->everyMinute()->name('marceneiro:whatsapp-outbox')->withoutOverlapping();
 
 // Cultura: notícias por RSS de sites oficiais (cada fonte tem o próprio intervalo; erro aumenta a espera)
 // Motorista da Quebrada: pedidos sem resposta expiram; quem parou de mandar sinal sai do radar
-Schedule::call(fn (\App\Domains\Rides\Services\RideService $r) => $r->expireDue())->everyMinute()->name('motorista:expire-requests')->withoutOverlapping();
-Schedule::call(fn (\App\Domains\Rides\Services\DriverService $d) => $d->sweep())->everyFiveMinutes()->name('motorista:sweep-drivers')->withoutOverlapping();
+Schedule::call(fn (RideService $r) => $r->expireDue())->everyMinute()->name('motorista:expire-requests')->withoutOverlapping();
+Schedule::call(fn (DriverService $d) => $d->sweep())->everyFiveMinutes()->name('motorista:sweep-drivers')->withoutOverlapping();
 Schedule::command('cultura:news')->everyFifteenMinutes()->name('cultura:news')->withoutOverlapping();
 Schedule::command('cultura:news --prune')->dailyAt('04:50')->name('cultura:news-prune');
 
 // Barbeiros da Quebrada (ADR-088): horário com sinal não pago libera a agenda; loja copia os produtos da Nuvemshop
-Schedule::call(fn (\App\Domains\Barbearia\Services\BookingService $b) => $b->expirePending())->everyFiveMinutes()->name('barbeiros:expire-pending')->withoutOverlapping();
-Schedule::call(function (\App\Domains\Barbearia\Store\NuvemshopStore $s) {
+Schedule::call(fn (BookingService $b) => $b->expirePending())->everyFiveMinutes()->name('barbeiros:expire-pending')->withoutOverlapping();
+Schedule::call(function (NuvemshopStore $s) {
     if ($s->integration()?->access_token) {
         $s->sync();
     }

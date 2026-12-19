@@ -98,7 +98,7 @@ final class AdServer
         return AdvertisingCreative::query()
             ->where('review_status', 'approved')
             ->whereIn('format', self::FORMATS[$placementKey] ?? ['banner'])
-            ->whereHas('campaign', fn ($q) => $q->where('status', 'active')->where('starts_on', '<=', $today)->where('ends_on', '>=', $today))
+            ->whereHas('campaign', fn ($q) => $q->where('status', 'active')->whereDate('starts_on', '<=', $today)->whereDate('ends_on', '>=', $today))
             ->with(['campaign.plan', 'campaign.advertiser'])
             ->get()
             ->filter(function (AdvertisingCreative $c) use ($placementKey, $municipalityId, $lineId) {
@@ -146,9 +146,9 @@ final class AdServer
     public function lifecycle(): array
     {
         $today = now()->toDateString();
-        $activated = AdvertisingCampaign::where('status', 'scheduled')->where('starts_on', '<=', $today)->update(['status' => 'active']);
-        $ended = AdvertisingCampaign::whereIn('status', ['active', 'scheduled', 'paused'])->where('ends_on', '<', $today)->update(['status' => 'ended']);
-        DB::table('subscriptions')->where('status', 'active')->where('ends_on', '<', $today)->update(['status' => 'expired']);
+        $activated = AdvertisingCampaign::where('status', 'scheduled')->whereDate('starts_on', '<=', $today)->update(['status' => 'active']);
+        $ended = AdvertisingCampaign::whereIn('status', ['active', 'scheduled', 'paused'])->whereDate('ends_on', '<', $today)->update(['status' => 'ended']);
+        DB::table('subscriptions')->where('status', 'active')->whereDate('ends_on', '<', $today)->update(['status' => 'expired']);
 
         return ['activated' => $activated, 'ended' => $ended];
     }

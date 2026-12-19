@@ -9,8 +9,8 @@ use App\Domains\Marcenaria\Models\ChartAccount;
 use App\Domains\Marcenaria\Models\Customer;
 use App\Domains\Marcenaria\Models\CuttingPlan;
 use App\Domains\Marcenaria\Models\Delivery;
-use App\Domains\Marcenaria\Models\EmployeeBonus;
 use App\Domains\Marcenaria\Models\Employee;
+use App\Domains\Marcenaria\Models\EmployeeBonus;
 use App\Domains\Marcenaria\Models\FinancialTransaction;
 use App\Domains\Marcenaria\Models\FiscalDocument;
 use App\Domains\Marcenaria\Models\HardwareItem;
@@ -27,15 +27,17 @@ use App\Domains\Marcenaria\Models\Product;
 use App\Domains\Marcenaria\Models\ProductionOperation;
 use App\Domains\Marcenaria\Models\ProductionOrder;
 use App\Domains\Marcenaria\Models\Project;
+use App\Domains\Marcenaria\Models\ProjectVersion;
 use App\Domains\Marcenaria\Models\ServiceTicket;
 use App\Domains\Marcenaria\Models\StockCount;
 use App\Domains\Marcenaria\Models\StockCountItem;
 use App\Domains\Marcenaria\Models\Warranty;
 use App\Domains\Marcenaria\Models\WorkCenter;
 use App\Domains\Marcenaria\Models\WorkshopMember;
-use App\Domains\Marcenaria\Services\OperationsService;
 use App\Domains\Marcenaria\Support\McCatalog;
 use App\Domains\Tracking\Exceptions\TrackingException;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Relatórios gerenciais (ADR-083, seção 35). Cada relatório lê pelos serviços e tabelas já existentes, com a permissão
@@ -267,7 +269,7 @@ class ReportService
         $chart = ChartAccount::where('workshop_id', $m->workshop_id)->where('code', '4.05')->value('id');
         $tx = FinancialTransaction::where('workshop_id', $m->workshop_id)->where('kind', 'payable')->whereNotIn('status', ['cancelled', 'reversed'])
             ->where(fn ($q) => $q->where('chart_account_id', $chart ?? 0)->orWhere(fn ($x) => $x->whereLikeText('description', 'Comissão%')))
-            ->whereBetween(\Illuminate\Support\Facades\DB::raw('coalesce(competence_on, due_on)'), [$from, $to])->orderBy('due_on')->get();
+            ->whereBetween(DB::raw('coalesce(competence_on, due_on)'), [$from, $to])->orderBy('due_on')->get();
         $rows = $tx->map(fn ($t) => ['who' => $t->counterparty, 'description' => $t->description, 'origin' => 'Financeiro', 'due_on' => $t->due_on?->toDateString(), 'amount_cents' => (int) $t->amount_cents,
             'status' => ['open' => 'Em aberto', 'partial' => 'Parcial', 'paid' => 'Pago'][$t->status] ?? $t->status])->all();
         $bon = EmployeeBonus::where('workshop_id', $m->workshop_id)->where('kind', 'commission')->whereIn('status', ['approved'])->whereBetween('month', [substr($from, 0, 7), substr($to, 0, 7)])->get();
@@ -360,7 +362,7 @@ class ReportService
 
         return ['columns' => [self::c('counterparty', 'Cliente'), self::c('count', 'Parcelas', 'int'), self::c('open_cents', 'Em aberto', 'money'), self::c('oldest_due', 'Vencida desde', 'date'), self::c('days', 'Dias de atraso', 'int', ['no_total' => true])],
             'rows' => array_map(fn ($c) => ['counterparty' => $c['counterparty'], 'count' => $c['count'], 'open_cents' => $c['open_cents'], 'oldest_due' => $c['oldest_due'],
-                'days' => (int) \Carbon\Carbon::parse($c['oldest_due'])->diffInDays($today)], $d['customers']),
+                'days' => (int) Carbon::parse($c['oldest_due'])->diffInDays($today)], $d['customers']),
             'notes' => ['Por idade: '.implode(' · ', array_map(fn ($k, $l) => "{$l}: R$ ".Report::text($d['aging']['cents'][$k] ?? 0, 'money').' ('.($d['aging']['count'][$k] ?? 0).')',
                 ['1_30', '31_60', '61_90', '90_plus'], ['1 a 30 dias', '31 a 60', '61 a 90', 'mais de 90'])).'.']];
     }
@@ -439,7 +441,7 @@ class ReportService
 
     private function r_turnover(WorkshopMember $m, string $from, string $to): array
     {
-        $days = (int) \Carbon\Carbon::parse($from)->diffInDays(\Carbon\Carbon::parse($to)) + 1;
+        $days = (int) Carbon::parse($from)->diffInDays(Carbon::parse($to)) + 1;
         $rows = collect($this->flows($m->workshop_id, null, $from, $to))->map(function ($f) use ($days) {
             $t = Report::turnover($f['out'], ($f['start'] + $f['end']) / 2, $f['end'], $days);
 
@@ -482,7 +484,7 @@ class ReportService
     private function r_sheet_utilization(WorkshopMember $m, string $from, string $to): array
     {
         $plans = $this->plans($m->workshop_id, $from, $to);
-        $versions = \App\Domains\Marcenaria\Models\ProjectVersion::whereIn('id', $plans->pluck('project_version_id'))->pluck('project_id', 'id');
+        $versions = ProjectVersion::whereIn('id', $plans->pluck('project_version_id'))->pluck('project_id', 'id');
         $titles = Project::whereIn('id', $versions->values())->pluck('title', 'id');
 
         return ['columns' => [self::c('date', 'Finalizado', 'date'), self::c('project', 'Projeto'), self::c('sheets', 'Chapas', 'int'), self::c('used', 'Área usada (m²)', 'num'), self::c('waste', 'Sobra/perda (m²)', 'num'),

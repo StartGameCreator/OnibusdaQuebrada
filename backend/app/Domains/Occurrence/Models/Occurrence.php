@@ -16,10 +16,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Occurrence extends Model
 {
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_CONFIRMED = 'confirmed';
+
     public const STATUS_OFFICIAL = 'official';
+
     public const STATUS_DISMISSED = 'dismissed';
+
     public const STATUS_EXPIRED = 'expired';
+
     public const STATUS_RESOLVED = 'resolved';
 
     public const VISIBLE = [self::STATUS_PENDING, self::STATUS_CONFIRMED, self::STATUS_OFFICIAL];

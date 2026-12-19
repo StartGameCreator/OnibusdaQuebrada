@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class CultureMember extends Model
 {
     protected $primaryKey = 'user_id';
+
     public $incrementing = false;
 
     protected $fillable = ['user_id', 'display_name', 'age_band', 'municipality_id', 'terms_accepted_at', 'banned_at', 'ban_reason'];

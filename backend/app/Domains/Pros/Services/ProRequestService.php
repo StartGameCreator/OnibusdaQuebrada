@@ -11,6 +11,7 @@ use App\Domains\Pros\Models\ProProfile;
 use App\Domains\Pros\Models\ProQuote;
 use App\Domains\Pros\Models\ProRequest;
 use App\Domains\Pros\Models\ProSetting;
+use App\Domains\Pros\Models\ProThread;
 use App\Domains\Pros\Support\ProCatalog;
 use App\Domains\Pros\Support\ProGeo;
 use App\Domains\Tracking\Exceptions\TrackingException;
@@ -203,7 +204,7 @@ class ProRequestService
         ProQuote::whereIn('id', $quotes->whereNull('viewed_at')->pluck('id'))->update(['viewed_at' => now(), 'status' => DB::raw("CASE WHEN status = 'sent' THEN 'viewed' ELSE status END")]);
 
         return $quotes->map(fn ($q) => [...$q->card(), 'pro' => $q->profile->card(),
-            'thread_id' => \App\Domains\Pros\Models\ProThread::where('pro_profile_id', $q->pro_profile_id)->where('client_id', $u->id)->where('pro_request_id', $r->id)->value('id')])->all();
+            'thread_id' => ProThread::where('pro_profile_id', $q->pro_profile_id)->where('client_id', $u->id)->where('pro_request_id', $r->id)->value('id')])->all();
     }
 
     /** Cliente contrata a proposta: fecha o pedido e cria a contratação já combinada. */

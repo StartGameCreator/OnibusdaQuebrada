@@ -13,6 +13,7 @@ use App\Domains\Marcenaria\Models\WorkshopMember;
 use Database\Seeders\MarcenariaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -62,7 +63,7 @@ class ErpPosTest extends TestCase
             ->assertCreated()->json('data.id');
     }
 
-    private function sale(array $items, array $payments, array $extra = []): \Illuminate\Testing\TestResponse
+    private function sale(array $items, array $payments, array $extra = []): TestResponse
     {
         return $this->postJson("{$this->base}/vendas", $extra + ['client_uuid' => (string) Str::uuid(), 'register_id' => $this->register, 'items' => $items, 'payments' => $payments]);
     }

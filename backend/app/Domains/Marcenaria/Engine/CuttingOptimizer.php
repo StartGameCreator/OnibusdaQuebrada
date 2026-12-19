@@ -70,7 +70,9 @@ final class CuttingOptimizer
                     'rot' => (bool) $o['allow_rotation'] && ! ($sheetGrain && ($p['grain'] ?? 'none') === 'length')];
             }
         }
-        $primary = fn ($x) => match ($v['sort']) { 'area' => $x['l'] * $x['w'], 'length' => $x['l'], 'width' => $x['w'], default => max($x['l'], $x['w']) };
+        $primary = fn ($x) => match ($v['sort']) {
+            'area' => $x['l'] * $x['w'], 'length' => $x['l'], 'width' => $x['w'], default => max($x['l'], $x['w'])
+        };
         usort($items, fn ($a, $b) => [$primary($b), $b['l'] * $b['w'], max($b['l'], $b['w']), $a['code'], $a['i']] <=> [$primary($a), $a['l'] * $a['w'], max($a['l'], $a['w']), $b['code'], $b['i']]);
 
         $bins = [];
@@ -157,7 +159,7 @@ final class CuttingOptimizer
             // tenta sem girar em todos os espaços; só gira se não couber de jeito nenhum
             $fitsStraight = false;
             foreach ($bin['free'] as [, , $fl, $fw]) {
-                if ($it['l'] + $k <= $fl && $it['w'] + $k <= $fw) {
+                if ($fl >= $it['l'] + $k && $fw >= $it['w'] + $k) {
                     $fitsStraight = true;
                     break;
                 }

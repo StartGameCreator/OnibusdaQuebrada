@@ -10,10 +10,12 @@ use App\Domains\Events\Models\EvPartner;
 use App\Domains\Events\Services\EngagementService;
 use App\Domains\Events\Services\EventImageService;
 use App\Domains\Events\Support\EventCatalog;
+use App\Domains\Learning\Services\CourseVideo;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -103,7 +105,7 @@ class EventosPublicController extends Controller
             ->where(fn ($q) => $q->where('municipality_id', $c->municipality_id)->orWhere('partner_id', $c->partner_id))->latest('published_at')->limit(6)->get();
 
         return response()->json(['data' => $c->card() + [
-            'body' => $c->body, 'embeds' => (object) \App\Domains\Learning\Services\CourseVideo::embedsIn($c->body), 'video' => $c->video(), 'comments_enabled' => $c->comments_enabled,
+            'body' => $c->body, 'embeds' => (object) CourseVideo::embedsIn($c->body), 'video' => $c->video(), 'comments_enabled' => $c->comments_enabled,
             'event' => $c->event && in_array($c->event->status, ['published', 'cancelled'], true) ? $c->event->card() : null,
             'partner_full' => $c->partner?->approved() ? $c->partner->card() : null,
             'liked' => $uid ? DB::table('ev_likes')->where(['user_id' => $uid, 'target_type' => 'coverage', 'target_id' => $c->id])->exists() : false,
@@ -136,7 +138,7 @@ class EventosPublicController extends Controller
     {
         $f = $r->validate(['municipality_id' => ['nullable', 'integer'], 'uf' => ['nullable', 'string', 'size:2'], 'genero' => ['nullable', Rule::in(array_keys(EventCatalog::GENRES))],
             'de' => ['nullable', 'date'], 'q' => ['nullable', 'string', 'max:80'], 'page' => ['nullable', 'integer', 'min:1', 'max:200']]);
-        $from = isset($f['de']) ? \Illuminate\Support\Carbon::parse($f['de'], config('onibus.pros.timezone'))->startOfDay() : now()->subHours(6);
+        $from = isset($f['de']) ? Carbon::parse($f['de'], config('onibus.pros.timezone'))->startOfDay() : now()->subHours(6);
         $q = EvEvent::published()->with(self::WITH_EVENT)->where('starts_at', '>=', $from)
             ->when($f['municipality_id'] ?? null, fn ($q, $m) => $q->where('municipality_id', $m))
             ->when(($f['uf'] ?? null) && empty($f['municipality_id']), fn ($q) => $q->whereHas('municipality', fn ($m) => $m->where('uf', strtoupper($f['uf']))))

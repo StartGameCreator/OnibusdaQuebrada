@@ -114,7 +114,7 @@ final class Workforce
     public static function payrollCsv(string $month, array $rows): string
     {
         $money = fn (int $c) => number_format($c / 100, 2, ',', '');
-        $out = ["Mês;Colaborador;Matrícula;Documento;Horas apontadas;Bonificações (R$);Reembolsos (R$)"];
+        $out = ['Mês;Colaborador;Matrícula;Documento;Horas apontadas;Bonificações (R$);Reembolsos (R$)'];
         foreach ($rows as $r) {
             $out[] = implode(';', [self::cell($month), self::cell($r['name']), self::cell($r['payroll_ref']), self::cell($r['document_masked']),
                 intdiv($r['minutes'], 60).':'.str_pad((string) ($r['minutes'] % 60), 2, '0', STR_PAD_LEFT), $money($r['bonus_cents']), $money($r['reimbursement_cents'])]);

@@ -12,12 +12,19 @@ use Carbon\CarbonImmutable;
 final class PositionValidator
 {
     public const REJECT_INVALID_COORDINATE = 'invalid_coordinate';
+
     public const REJECT_LOW_ACCURACY = 'low_accuracy';
+
     public const REJECT_FUTURE_TIMESTAMP = 'future_timestamp';
+
     public const REJECT_TOO_OLD = 'too_old';
+
     public const REJECT_OUTSIDE_AREA = 'outside_operation_area';
+
     public const REJECT_IMPOSSIBLE_JUMP = 'impossible_jump';
+
     public const REJECT_SPEED_OUT_OF_RANGE = 'speed_out_of_range';
+
     public const REJECT_DUPLICATE = 'duplicate';
 
     public const FLAG_SUSPICIOUS_ACCURACY = 'suspicious_accuracy';

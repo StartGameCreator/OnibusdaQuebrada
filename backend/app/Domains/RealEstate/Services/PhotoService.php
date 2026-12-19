@@ -2,11 +2,11 @@
 
 namespace App\Domains\RealEstate\Services;
 
+use App\Domains\Media\Services\WebpConverter;
 use App\Domains\RealEstate\Jobs\ProcessPropertyPhoto;
 use App\Domains\RealEstate\Models\Property;
 use App\Domains\RealEstate\Models\PropertyPhoto;
 use App\Domains\Tracking\Exceptions\TrackingException;
-use App\Domains\Media\Services\WebpConverter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;

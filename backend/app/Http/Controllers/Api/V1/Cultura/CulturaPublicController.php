@@ -3,23 +3,24 @@
 namespace App\Http\Controllers\Api\V1\Cultura;
 
 use App\Domains\Culture\Models\CultureGroup;
-use App\Domains\Culture\Og\CultureOgService;
-use App\Domains\Culture\Services\CultureResumeService;
 use App\Domains\Culture\Models\CultureNewsItem;
 use App\Domains\Culture\Models\CultureNewsSource;
 use App\Domains\Culture\Models\CultureProfile;
 use App\Domains\Culture\Models\CultureServicePlan;
 use App\Domains\Culture\Models\CultureShow;
+use App\Domains\Culture\Og\CultureOgService;
+use App\Domains\Culture\Services\CultureResumeService;
 use App\Domains\Culture\Services\CultureSocialService;
 use App\Domains\Culture\Support\CultureCatalog;
 use App\Domains\Geolocation\Models\AdministrativeRegion;
 use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Geolocation\Models\State;
 use App\Http\Controllers\Controller;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -91,7 +92,7 @@ class CulturaPublicController extends Controller
     }
 
     /** GET /cultura/news/{item}/go — conta o clique e leva para a matéria no site da fonte. */
-    public function newsGo(int $item): \Illuminate\Http\RedirectResponse
+    public function newsGo(int $item): RedirectResponse
     {
         $n = CultureNewsItem::visible()->findOrFail($item);
         $n->increment('clicks');

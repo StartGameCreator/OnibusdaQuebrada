@@ -5,9 +5,9 @@ namespace App\Domains\RadioAudience\Services;
 use App\Domains\Geolocation\Models\AdministrativeRegion;
 use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Geolocation\Support\Geo;
+use App\Domains\Radio\Models\RadioProgram;
 use App\Domains\Radio\Services\RadioNowPlayingService;
 use App\Domains\RadioAudience\Models\RadioListenSession;
-use App\Domains\Radio\Models\RadioProgram;
 use App\Domains\Schedule\Services\ScheduleQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
@@ -25,9 +25,13 @@ use Throwable;
 class RadioAudienceService
 {
     public const TZ = ScheduleQuery::TZ;
+
     public const SOURCES = ['onibus_app', 'radio_site', 'news_site'];
+
     public const PLATFORMS = ['web', 'pwa', 'android', 'ios'];
+
     public const DEVICES = ['mobile', 'tablet', 'desktop'];
+
     public const VIAS = ['direct', 'onibus', 'radio', 'noticias', 'lojas', 'google', 'facebook', 'instagram', 'whatsapp', 'youtube', 'tiktok', 'x', 'other'];
 
     public function __construct(private readonly RadioNowPlayingService $np) {}

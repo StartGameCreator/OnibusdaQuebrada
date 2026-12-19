@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Identity\Enums\RoleSlug;
 use App\Domains\Pros\Models\ProCategory;
+use App\Domains\Pros\Models\ProCredential;
 use App\Domains\Pros\Models\ProCreditEntry;
 use App\Domains\Pros\Models\ProCreditPackage;
 use App\Domains\Pros\Models\ProLicense;
@@ -20,7 +21,9 @@ use App\Domains\Pros\Models\ProSetting;
 use App\Domains\Pros\Models\ProSponsorship;
 use App\Domains\Pros\Models\ProSubscription;
 use App\Domains\Pros\Models\ProVerificationFile;
+use App\Domains\Pros\Services\ProAvailabilityService;
 use App\Domains\Pros\Services\ProBillingService;
+use App\Domains\Pros\Services\ProOnlineMapService;
 use App\Domains\Pros\Services\ProProfileService;
 use App\Domains\Pros\Services\ProRequestService;
 use App\Domains\Pros\Services\ProReviewService;
@@ -113,7 +116,7 @@ class ProsAdminController extends Controller
     {
         $p?->update(['status' => $status, 'suspended_reason' => $status === 'suspended' ? $reason : null]);
         if ($p && $status === 'suspended' && $p->is_available) {
-            app(\App\Domains\Pros\Services\ProAvailabilityService::class)->stop($p, 'suspended');
+            app(ProAvailabilityService::class)->stop($p, 'suspended');
         }
         Cache::forget('pros:catalog');
     }
@@ -367,7 +370,7 @@ class ProsAdminController extends Controller
     }
 
     /** GET /admin/profissionais/online — mapa do painel: quem está disponível agora (ponto ao vivo ~110 m). Auditado. */
-    public function online(Request $r, \App\Domains\Pros\Services\ProOnlineMapService $map): JsonResponse
+    public function online(Request $r, ProOnlineMapService $map): JsonResponse
     {
         abort_unless($r->user()->hasRole(RoleSlug::Moderator, RoleSlug::RegionalAdmin, RoleSlug::CommercialManager, RoleSlug::SuperAdmin), 403);
         $f = $r->validate([
@@ -387,7 +390,7 @@ class ProsAdminController extends Controller
     public function credentials(Request $r): JsonResponse
     {
         $this->mod($r);
-        $q = \App\Domains\Pros\Models\ProCredential::with(['media', 'profile:id,slug,name'])
+        $q = ProCredential::with(['media', 'profile:id,slug,name'])
             ->when($r->boolean('pending', true), fn ($q) => $q->whereNull('verified_at'))->latest('id');
 
         return response()->json(['data' => $q->limit(100)->get()->map(fn ($c) => [...$c->card(true), 'profile' => $c->profile?->only(['id', 'slug', 'name']), 'created_at' => $c->created_at?->toIso8601String()])->values()]);
@@ -397,7 +400,7 @@ class ProsAdminController extends Controller
     public function verifyCredential(Request $r, int $id): JsonResponse
     {
         $this->mod($r);
-        $c = \App\Domains\Pros\Models\ProCredential::findOrFail($id);
+        $c = ProCredential::findOrFail($id);
         $ok = $r->validate(['verified' => ['required', 'boolean']])['verified'];
         $c->update(['verified_at' => $ok ? now() : null, 'verified_by' => $ok ? $r->user()->id : null]);
         $this->audit->log($ok ? 'pros.credential.verified' : 'pros.credential.unverified', $c, ['profile_id' => $c->pro_profile_id], $r->user()->id);

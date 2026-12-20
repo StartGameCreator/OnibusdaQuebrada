@@ -60,6 +60,11 @@ class GoogleAuthController extends Controller
     public function redirect(Request $request): RedirectResponse|JsonResponse
     {
         if (! config('services.google.client_id')) {
+            // Só na máquina de desenvolvimento: entra por e-mail até o Google ser configurado
+            if (DevEmailLoginController::enabled($request)) {
+                return redirect()->route('api.v1.auth.dev-email.show', ['app' => (string) $request->query('app')]);
+            }
+
             return response()->json([
                 'error' => 'google_not_configured',
                 'message' => 'Login Google ainda não configurado neste ambiente (GOOGLE_CLIENT_ID).',

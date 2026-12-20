@@ -82,7 +82,7 @@ class SystemHealthController extends Controller
     {
         $this->authorizeAdmin($request);
 
-        return response()->json(['data' => array_values(array_map(fn ($f) => array_diff_key($f, ['path' => 1]), $this->logs->files()))]);
+        return response()->json(['data' => array_values(array_map(fn ($f) => array_diff_key($f, ['path' => 1, 'agent_key' => 1]), $this->logs->files()))]);
     }
 
     /** GET /api/v1/admin/system-health/logs?file=&level=&q=&limit= */
@@ -100,7 +100,7 @@ class SystemHealthController extends Controller
         abort_unless($file && isset($files[$file]), 404, 'Arquivo de log não encontrado.');
         $this->audit->log('system_health.logs_viewed', null, ['file' => $files[$file]['name'], 'level' => $d['level'] ?? null, 'q' => isset($d['q']) ? SecretMasker::mask($d['q']) : null], $request->user()->id);
 
-        return response()->json(['data' => [...$this->logs->read($file, $d['level'] ?? null, $d['q'] ?? null, (int) ($d['limit'] ?? 200)), 'file' => array_diff_key($files[$file], ['path' => 1])]]);
+        return response()->json(['data' => [...$this->logs->read($file, $d['level'] ?? null, $d['q'] ?? null, (int) ($d['limit'] ?? 200)), 'file' => array_diff_key($files[$file], ['path' => 1, 'agent_key' => 1])]]);
     }
 
     /** GET /api/v1/admin/system-health/failed-jobs */

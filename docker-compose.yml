@@ -56,5 +56,35 @@ services:
       - ./infrastructure/nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on: [app]
 
+  # Saúde do Sistema: proxy do socket do Docker só leitura (nada de POST) + agente que manda
+  # CPU, memória, disco, containers e logs para a API a cada minuto. Funciona no Docker Desktop
+  # (Windows/macOS): ali o "servidor" é a máquina virtual do Docker. Precisa de HEALTH_AGENT_TOKEN
+  # igual no .env da raiz (lido pelo compose) e no backend/.env. Sem token, o agente fica parado.
+  docker-proxy:
+    image: ghcr.io/tecnativa/docker-socket-proxy:lts
+    environment:
+      CONTAINERS: 1   # lista, inspeciona, estatísticas e logs
+      SYSTEM: 1       # /system/df (uso de disco do Docker)
+      POST: 0         # só leitura: não liga, não para, não apaga nada
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    restart: unless-stopped
+
+  health-agent:
+    image: python:3.13-alpine
+    command: ["python3", "-I", "/agent/daquebrada-health-agent.py", "--loop", "60"]
+    environment:
+      HEALTH_AGENT_TOKEN: ${HEALTH_AGENT_TOKEN:-}
+      HEALTH_AGENT_API_URL: ${HEALTH_AGENT_API_URL:-http://nginx/api/v1/internal/health/agent}
+      HEALTH_AGENT_HOSTNAME: ${HEALTH_AGENT_HOSTNAME:-docker-local}
+      HEALTH_AGENT_DOCKER_SOCKET: tcp://docker-proxy:2375
+      HEALTH_AGENT_CONTAINER_LOGS: all
+      HEALTH_AGENT_LOG_LINES: 80
+      HEALTH_AGENT_DISK_PATHS: /
+      HEALTH_AGENT_DOMAINS: ${HEALTH_AGENT_DOMAINS:-}
+      HEALTH_AGENT_JOURNAL: 0
+    volumes: ["./infrastructure/health-agent:/agent:ro"]
+    depends_on: [docker-proxy, nginx]
+    restart: unless-stopped
+
 volumes:
   postgres_data:

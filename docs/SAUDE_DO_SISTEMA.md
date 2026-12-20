@@ -31,6 +31,25 @@ python3 daquebrada-health-agent.py --print   # confere o que seria enviado, sem 
 systemctl start daquebrada-health-agent.service && journalctl -u daquebrada-health-agent -n 20
 ```
 
+## Agente como container (Docker local, inclusive Windows, ou servidor só com Docker)
+
+O `docker-compose.yml` traz dois serviços:
+
+- `docker-proxy` (`ghcr.io/tecnativa/docker-socket-proxy`): expõe a API do Docker **só para leitura** (`POST=0`), liberando só containers e `/system/df`. O agente nunca recebe o socket direto.
+- `health-agent` (`python:3.13-alpine`): roda o mesmo script com `--loop 60`. No Docker Desktop ele mede a máquina virtual do Docker (CPU, memória e disco onde os containers rodam), não o Windows.
+
+```bash
+openssl rand -hex 32                      # gere o token (ou qualquer texto longo e aleatório)
+# .env da raiz do projeto (lido pelo docker compose):  HEALTH_AGENT_TOKEN=<token>
+# backend/.env (lido pelo Laravel):                    HEALTH_AGENT_TOKEN=<o mesmo token>
+docker compose up -d docker-proxy health-agent
+docker compose logs -f health-agent       # sem erro = chegando no painel
+```
+
+Se a API não estiver no serviço `nginx` do compose, ajuste `HEALTH_AGENT_API_URL` no `.env` da raiz (ex.: `http://host.docker.internal:8000/api/v1/internal/health/agent`). Sem token, o agente fica parado esperando, sem reiniciar sem parar.
+
+O que ele manda, além de CPU, memória e disco: estado, health, CPU, memória e reinícios de cada container, as últimas 80 linhas de log de **todos** os containers (`CONTAINER_LOGS=all`) e quanto o Docker ocupa (imagens, containers, volumes, cache de build; atualizado a cada 10 min). Na VPS (systemd) ele também manda os avisos e erros da última hora do journal (`JOURNAL=1`).
+
 Sem `HEALTH_AGENT_TOKEN`, o endpoint `POST /api/v1/internal/health/agent` responde 404 e o painel mostra só a parte da aplicação.
 
 ## Estados e limites
@@ -57,6 +76,7 @@ Serviços listados em `HEALTH_EXPECTED_SERVICES` ficam **críticos** se pararem.
 ## Logs
 
 - Lê o fim (2 MB) de `storage/logs/*.log` e dos arquivos em `HEALTH_EXTRA_LOGS` (Supervisor). O arquivo é escolhido por um id, nunca por caminho vindo do navegador.
+- Também lista, agrupados, os logs enviados pelo agente: um por container (`container/<nome>`, últimas linhas, nível deduzido do texto ou do cabeçalho do Laravel) e o journal do sistema (`sistema/journal`). A aba Containers tem um botão "Ver log" por container, e a aba Logs tem o modo "Ao vivo" (15 s).
 - Filtro por nível mínimo e busca por texto; mensagem, contexto e rastro de pilha separados.
 - **Mascaramento** antes de sair do servidor: tokens Bearer/Basic, senhas e chaves (`password=`, `"token":`, `api_key` …), JWT, chaves Google (`AIza…`), Asaas, GitHub, e-mails (`f***@dominio`), CPF e o último bloco de IPs. Os logs dos containers são mascarados de novo ao chegar.
 - Cada consulta de log fica registrada na auditoria (`system_health.logs_viewed`). Reenviar ou apagar tarefas com falha também.
@@ -71,8 +91,9 @@ Serviços listados em `HEALTH_EXPECTED_SERVICES` ficam **críticos** se pararem.
 ## Segurança
 
 - Painel e API só para `super_admin`.
-- O agente roda como root porque precisa do Docker; o serviço do systemd usa `ProtectHome=read-only`, `PrivateTmp` e `NoNewPrivileges`. O token fica em `/etc/daquebrada/health-agent.env` com `chmod 600`.
-- O relatório do agente é saneado (só campos conhecidos, textos curtos, até 512 KB) e o endpoint tem limite de 10 chamadas por minuto.
+- No modo container, o agente fala com o Docker só pelo `docker-proxy` (só GET; containers e `/system/df`).
+- Na VPS, o agente roda como root porque precisa do Docker; o serviço do systemd usa `ProtectHome=read-only`, `PrivateTmp` e `NoNewPrivileges`. O token fica em `/etc/daquebrada/health-agent.env` com `chmod 600`.
+- O relatório do agente é saneado (só campos conhecidos, textos curtos, até 3 MB, no máximo 200 linhas de log por container) e o endpoint tem limite de 10 chamadas por minuto.
 
 ## Banco de dados (auditoria)
 

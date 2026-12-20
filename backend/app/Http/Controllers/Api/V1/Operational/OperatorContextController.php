@@ -36,7 +36,7 @@ class OperatorContextController extends Controller
                         'default_line_id' => $v->default_line_id,
                         'in_use' => in_array($v->id, $busy, true),
                     ]),
-                'lines' => TransitLine::where('company_id', $c->id)->where('is_active', true)->with('variants')->orderBy('code')->get()
+                'lines' => TransitLine::where('company_id', $c->id)->where('is_active', true)->with(['variants' => fn ($q) => $q->orderBy('direction')->orderBy('id')])->orderBy('code')->get()
                     ->map(fn (TransitLine $l) => [
                         'id' => $l->id,
                         'code' => $l->code,

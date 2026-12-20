@@ -24,7 +24,7 @@ class TransitLineController extends Controller
         $this->authorize('create', TransitLine::class);
 
         return response()->json(
-            TransitLine::with(['company:id,trade_name', 'variants'])
+            TransitLine::with(['company:id,trade_name', 'variants' => fn ($q) => $q->orderBy('direction')->orderBy('id')])
                 ->when($request->filled('validation_status'), fn ($q) => $q->where('validation_status', (string) $request->input('validation_status')))
                 ->orderBy('code')
                 ->paginate(50)

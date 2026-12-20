@@ -72,6 +72,40 @@ Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (My
 - Gemini: conta Google autorizada precisa ser a do login (testado, inclusive e-mail com maiúsculas); `state` de uso único (testado); tokens e chave criptografados e nunca devolvidos (testado); renovação automática do token (testado); limite diário (testado); só perfis da redação (testado); dados do leitor da pauta nunca enviados; resposta passa por `strip_tags`; sugestões do Google em iframe `sandbox` sem scripts.
 - Leituras contadas 1 vez por IP a cada 6 h, só total diário (testado). RSS e páginas Open Graph com escape de HTML/XML; tags de artigo, imagem padrão e prévia de editoria testadas. Os três `index.html` têm exatamente as mesmas tags (conferido por script).
 
+## Auditoria de rotas da API (20/12/2026)
+
+Ambiente: PHP 8.3.6 com `vendor/` instalado, `php artisan route:list`, reflexão sobre as rotas registradas e varredura dos 14 frontends.
+
+| Verificação | Resultado |
+|---|---|
+| Rotas em `/api/v1` | 1.274 (mais 21 do Horizon fora do prefixo, do pacote) |
+| Controller e método existem e são públicos | ✓ todas |
+| Nome de rota: todas nomeadas, sem nome repetido, no padrão `api.v1.<area>.<recurso>.<ação>` | ✓ (exceções do framework: `broadcasting/auth`; `api.v1.health` e `api.v1.config` sem área, por serem globais) |
+| Mesmo método + URI registrado duas vezes | ✓ nenhum |
+| Rota encoberta por outra registrada antes (`/x/{id}` antes de `/x/novo`) | ✓ nenhuma |
+| Parâmetro `{x}` × assinatura do método (model binding com nome diferente, `int` sem `whereNumber`) | ✓ nenhum caso que quebre (2 casos de nome diferente, mas posicionais e corretos) |
+| Rotas privadas (`/admin`, `/me`, `/painel`, moderação, operação) sem `auth:sanctum` | ✓ nenhuma |
+| Escrita pública sem limite de requisições | só `POST /payments/webhook` (esperado: chamado pelo provedor) |
+| Chamadas dos frontends (`api()`, `apiUpload()`, `upload()`, `apiDownload()`) × rotas existentes e método HTTP | ✓ 1.228 chamadas literais em 14 apps, todas casam; 65 caminhos montados em variável conferidos à mão |
+| WhatsApp CRM → API (`/me`, `/lines`, `/news/articles`, `/internal/whatsapp/order-status`) | ✓ |
+| Login central: `FRONTS`, CORS, `config/onibus.php`, `?app=` de cada site e `hub-web/src/services/catalog.ts` | ✓ consistentes |
+| Todas as rotas chamadas como visitante, usuário e superadmin, com corpo vazio e id inexistente | 2 erros 500 achados e corrigidos (abaixo) |
+
+### Erros corrigidos
+1. **`GET /eventos/og-img/{id}.jpg` respondia 500 sempre.** `EvMedia::visible()` chamava estaticamente o método de instância `visible()` (o model também tem `scopeVisible`, e o nome igual faz o PHP chamar o método comum). Trocado por `EvMedia::query()->visible()`. A prévia de compartilhamento (og:image) dos eventos e coberturas nunca funcionava.
+2. **`POST /messenger/blocks/{userId}` com pessoa inexistente respondia 500** (violação de chave estrangeira). Agora responde 404 "Pessoa não encontrada.".
+
+### Nomes padronizados
+22 nomes de rota que fugiam da convenção do Laravel usada no resto da API foram renomeados (só o nome; URI e comportamento iguais, e nenhum código chamava esses nomes): `create` → `store`, `delete`/`remove` → `destroy`, `list` → `index`. Afeta `barbeiros.*` (feed, painel, fotos, serviços, produtos, bloqueios, campanhas), `marceneiro.*` (pessoas, entregas, propostas, títulos, máquinas, perfis do ERP, arquivos digitais, equipe) e `ads.list` → `ads.index`.
+
+### Novo teste permanente
+`tests/Feature/RouteSmokeTest.php`: (a) toda rota de `/api/v1` tem nome no padrão, sem repetição, e aponta para método existente; (b) nenhuma rota responde 500 a corpo vazio ou id inexistente, para visitante, usuário e superadmin (rede externa simulada fora do ar; 503 de integração desligada é aceito). Rota nova entra automaticamente.
+
+### Pendências (não corrigidas aqui)
+- **691 das 1.274 rotas não são chamadas por nenhum teste** de comportamento; a lista completa por área está em `docs/ROTAS_SEM_TESTE.md`. As maiores lacunas: Marceneiro (207), Admin (183), Profissionais (67, sem nenhum teste), Motorista (43, sem nenhum teste), Eventos (41, sem nenhum teste), Barbeiros (38). O `RouteSmokeTest` só garante que não há 500 na entrada inválida.
+- **Idioma dos caminhos misturado:** Ônibus, Admin, Cultura, Gambiras, Carangos e Imóveis usam caminhos em inglês (`/me/listings`), enquanto Barbeiros, Marceneiro, Motorista e Eventos usam português (`/painel/servicos`, `/coberturas`). Não foi alterado porque mudar URI quebra os apps publicados; manter a escolha de cada módulo e decidir o padrão para módulos novos.
+- Nomes de ação fora do CRUD (`save` para gravação única, `toggle`, `decide`, etc.) foram mantidos por descreverem a ação.
+
 ## Pontos de atenção
 1. `php artisan install:broadcasting` pode tentar reescrever `bootstrap/app.php` e `routes/channels.php`: recusar a sobrescrita.
 2. As versões das dependências foram fixadas em majors conhecidas e estáveis (ex.: React Router 7, Vite 7, TypeScript 5.9), não nas mais recentes do registro npm (React Router 8, Vite 8, TypeScript 7). Atualizar depois de rodar os testes.

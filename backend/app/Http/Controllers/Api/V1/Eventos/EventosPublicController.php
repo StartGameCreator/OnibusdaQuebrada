@@ -238,7 +238,7 @@ class EventosPublicController extends Controller
     /** GET /eventos/og-img/{id}.jpg — capa/flyer em JPEG 1200×630 (só de conteúdo publicado). */
     public function ogImage(int $id, EventImageService $img): StreamedResponse
     {
-        $m = EvMedia::visible()->findOrFail($id);
+        $m = EvMedia::query()->visible()->findOrFail($id);
         $ok = match ($m->owner_type) {
             'coverage' => EvCoverage::published()->whereKey($m->owner_id)->exists(),
             'event' => EvEvent::published()->whereKey($m->owner_id)->exists(),

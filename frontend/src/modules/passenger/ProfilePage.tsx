@@ -7,7 +7,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useThemeStore, type ThemeMode } from '@/stores/themeStore'
 import { useMe } from '@/modules/auth/useMe'
 import { Loading, PageHeader } from '@/components/States'
-import type { Municipality } from '@/types/api'
+import type { Me, Municipality } from '@/types/api'
 
 const PROFILES = [
   ['passenger', 'Passageiro'],
@@ -45,8 +45,9 @@ export function ProfilePage() {
                 <p className="text-sm text-neutral-500">{me.email}</p>
               </div>
             </div>
-            <ProfileForm />
-            <MembershipSection />
+            {/* "me" vem da consulta: o store só é preenchido depois deste render (logo após entrar, ele ainda é null) */}
+            <ProfileForm me={me} />
+            <MembershipSection me={me} />
             <DevicesSection />
             <PrivacySection />
           </>
@@ -73,8 +74,7 @@ function ThemePicker({ mode, setMode }: { mode: ThemeMode; setMode: (m: ThemeMod
   )
 }
 
-function ProfileForm() {
-  const me = useAuthStore((s) => s.me)!
+function ProfileForm({ me }: { me: Me }) {
   const qc = useQueryClient()
   const municipalities = useQuery({ queryKey: ['municipalities'], queryFn: () => api<{ data: Municipality[] }>('/municipalities'), staleTime: 86_400_000 })
   const [form, setForm] = useState({ name: me.name, phone: '', requested_profile: me.requested_profile, municipality_id: me.municipality_id ?? '', administrative_region_id: me.administrative_region_id ?? '' })
@@ -125,8 +125,7 @@ function ProfileForm() {
   )
 }
 
-function MembershipSection() {
-  const me = useAuthStore((s) => s.me)!
+function MembershipSection({ me }: { me: Me }) {
   const qc = useQueryClient()
   const [companyId, setCompanyId] = useState('')
   const [position, setPosition] = useState('driver')

@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\V1\Advertising\CommercialAdminController;
 use App\Http\Controllers\Api\V1\Advertising\MarketplaceController;
 use App\Http\Controllers\Api\V1\Advertising\PaymentWebhookController;
 use App\Http\Controllers\Api\V1\Auth\AccountController;
+use App\Http\Controllers\Api\V1\Auth\DevEmailLoginController;
 use App\Http\Controllers\Api\V1\Auth\GeminiOAuthController;
 use App\Http\Controllers\Api\V1\Auth\GoogleAuthController;
 use App\Http\Controllers\Api\V1\Barbeiros\BarbeirosController;
@@ -213,6 +214,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('google/redirect', [GoogleAuthController::class, 'redirect'])->name('google.redirect');
         Route::get('google/callback', [GoogleAuthController::class, 'callback'])->name('google.callback');
         Route::post('exchange', [GoogleAuthController::class, 'exchange'])->name('exchange');
+        // Entrada por e-mail só no ambiente local sem Google configurado (404 em qualquer outro caso)
+        Route::get('dev-email', [DevEmailLoginController::class, 'show'])->name('dev-email.show');
+        Route::post('dev-email', [DevEmailLoginController::class, 'store'])->name('dev-email.store');
     });
     // Retorno do Google ao conectar o Gemini da redação (state de uso único)
     Route::get('ai/google/callback', GeminiOAuthController::class)->middleware('throttle:auth')->name('ai.google.callback');

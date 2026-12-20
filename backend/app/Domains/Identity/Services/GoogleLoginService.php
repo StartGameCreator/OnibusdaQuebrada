@@ -34,21 +34,7 @@ final class GoogleLoginService
         }
 
         if (! $user) {
-            $user = User::create([
-                'name' => $google['name'] ?: Str::before($google['email'], '@'),
-                'email' => $google['email'],
-                'google_id' => $google['id'],
-                'avatar_url' => $google['avatar'],
-                'requested_profile' => RoleSlug::Passenger->value,
-                'status' => 'active',
-            ]);
-            $user->forceFill(['email_verified_at' => now()])->save();
-
-            $passenger = Role::where('slug', RoleSlug::Passenger->value)->first();
-            if ($passenger) {
-                $user->roles()->attach($passenger->id);
-            }
-            $this->audit->log('identity.user.registered', $user, [], $user->id);
+            $user = $this->createPassenger($google['name'] ?: Str::before($google['email'], '@'), $google['email'], $google['id'], $google['avatar']);
         } else {
             $user->forceFill([
                 'google_id' => $user->google_id ?: $google['id'],
@@ -61,6 +47,49 @@ final class GoogleLoginService
         }
 
         $user->forceFill(['last_login_at' => now()])->save();
+
+        return $user;
+    }
+
+    /**
+     * Entrada por e-mail só para desenvolvimento local (DevEmailLoginController): sem Google, sem senha.
+     * Quem chama garante que o modo está ligado; aqui só se acha ou cria a conta (passageiro), como no Google.
+     */
+    public function resolveDevEmailUser(string $email): User
+    {
+        $email = mb_strtolower(trim($email));
+        $user = User::withTrashed()->whereRaw('LOWER(email) = ?', [$email])->first();
+
+        if ($user?->trashed()) {
+            abort(403, 'Esta conta foi excluída.');
+        }
+        $user ??= $this->createPassenger(Str::before($email, '@'), $email, null, null);
+
+        if ($user->status !== 'active') {
+            abort(403, 'Sua conta está suspensa. Procure o suporte.');
+        }
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        return $user;
+    }
+
+    private function createPassenger(string $name, string $email, ?string $googleId, ?string $avatar): User
+    {
+        $user = User::create([
+            'name' => $name,
+            'email' => $email,
+            'google_id' => $googleId,
+            'avatar_url' => $avatar,
+            'requested_profile' => RoleSlug::Passenger->value,
+            'status' => 'active',
+        ]);
+        $user->forceFill(['email_verified_at' => now()])->save();
+
+        $passenger = Role::where('slug', RoleSlug::Passenger->value)->first();
+        if ($passenger) {
+            $user->roles()->attach($passenger->id);
+        }
+        $this->audit->log('identity.user.registered', $user, [], $user->id);
 
         return $user;
     }

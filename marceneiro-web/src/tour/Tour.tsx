@@ -45,7 +45,15 @@ export function TourHost() {
   const qc = useQueryClient()
   const { tour, open } = useTourStore()
   const server = useQuery({ queryKey: ['mcq-tours', token], queryFn: () => api<{ data: Seen }>('/marceneiro/tutoriais'), enabled: !!token, staleTime: Infinity, retry: false })
-  const seen = useMemo<Seen>(() => ({ ...readLocal(), ...(server.data?.data ?? {}) }), [server.data])
+  // localRev muda quando o aparelho grava "visto": sem ele, o memo ficava com a leitura antiga e o tour reabria
+  // ao fechar (sem login, ou enquanto o POST não volta / quando ele falha)
+  const [localRev, setLocalRev] = useState(0)
+  const seen = useMemo<Seen>(() => {
+    void localRev
+    const out = readLocal()
+    for (const [k, v] of Object.entries(server.data?.data ?? {})) if (!out[k] || out[k].version <= v.version) out[k] = v
+    return out
+  }, [server.data, localRev])
 
   // ao entrar na conta, leva para o servidor o que foi visto antes (ex.: o tour inicial sem login)
   useEffect(() => {
@@ -76,6 +84,7 @@ export function TourHost() {
     const local = readLocal()
     local[t.id] = { status, version: t.version }
     writeLocal(local)
+    setLocalRev((n) => n + 1)
     if (token) {
       void api<{ data: Seen }>('/marceneiro/tutoriais', { method: 'POST', body: { items: [{ tour: t.id, status, version: t.version }] } })
         .then((x) => qc.setQueryData(['mcq-tours', token], x)).catch(() => {})

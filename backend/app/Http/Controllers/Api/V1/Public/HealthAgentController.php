@@ -20,7 +20,7 @@ class HealthAgentController extends Controller
         $expected = (string) config('onibus.system_health.agent_token');
         abort_if($expected === '', 404);
         abort_unless(hash_equals($expected, (string) $request->bearerToken()), 401);
-        abort_if(strlen((string) $request->getContent()) > 512 * 1024, 413, 'Relatório grande demais.');
+        abort_if(strlen((string) $request->getContent()) > 3 * 1024 * 1024, 413, 'Relatório grande demais.');
 
         $request->validate(['hostname' => ['required', 'string', 'max:120'], 'agent_version' => ['required', 'string', 'max:20']]);
         $store->store($request->all());

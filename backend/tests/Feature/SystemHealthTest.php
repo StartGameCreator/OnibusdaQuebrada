@@ -140,6 +140,48 @@ class SystemHealthTest extends TestCase
         $this->getJson('/api/v1/admin/system-health/logs?file=0000000000000000')->assertNotFound();
     }
 
+    public function test_container_and_system_logs_from_the_agent_show_up_as_log_sources(): void
+    {
+        config(['onibus.system_health.agent_token' => $t = Str::random(64)]);
+        $this->postJson('/api/v1/internal/health/agent', $this->agentPayload([
+            'containers' => [['name' => 'onibus-app-1', 'image' => 'php', 'state' => 'running', 'status' => 'Up', 'restart_count' => 0, 'compose_service' => 'app',
+                'cpu_percent' => 12.5, 'mem_percent' => 30, 'logs' => [
+                    '2026-12-20T21:00:00.000000000Z servidor iniciado',
+                    '2026-12-20T21:00:05.000000000Z PHP Fatal error: estourou password=supersecreta123',
+                    '2026-12-20T21:00:06.000000000Z [2026-12-20 21:00:06] local.WARNING: lento',
+                ]]],
+            'docker_disk' => ['images' => ['count' => 3, 'size' => 3e9, 'reclaimable' => 1e9], 'containers' => ['count' => 1, 'size' => 1e6],
+                'volumes' => ['count' => 1, 'size' => 2e9, 'items' => [['name' => 'onibus_postgres_data', 'size' => 2e9]]], 'build_cache' => ['count' => 0, 'size' => 0, 'reclaimable' => 0]],
+            'system_logs' => [['time' => '2026-12-20T21:00:00+00:00', 'unit' => 'nginx.service', 'level' => 'error', 'message' => 'falhou token=abcdefgh123']],
+        ]), ['Authorization' => "Bearer $t"])->assertOk();
+
+        $this->admin();
+        $d = $this->getJson('/api/v1/admin/system-health')->assertOk()->json('data');
+        $c = collect($d['checks'])->keyBy('key');
+        $this->assertSame('warning', $c['container_logs']['status']);
+        $this->assertSame('info', $c['docker_disk']['status']);
+        $this->assertSame('warning', $c['system_logs']['status']);
+        $this->assertSame('app', $d['host']['containers'][0]['compose_service']);
+        $this->assertSame('onibus_postgres_data', $d['host']['docker_disk']['volumes']['items'][0]['name']);
+
+        $files = collect($this->getJson('/api/v1/admin/system-health/logs/files')->assertOk()->json('data'));
+        $container = $files->firstWhere('name', 'container/onibus-app-1');
+        $this->assertSame('container', $container['source']);
+        $this->assertArrayNotHasKey('agent_key', $container);
+        $this->assertSame('system', $files->firstWhere('source', 'system')['source']);
+
+        $r = $this->getJson("/api/v1/admin/system-health/logs?file={$container['id']}&level=debug")->assertOk()->json('data');
+        $this->assertCount(3, $r['entries']);
+        $this->assertSame('warning', $r['entries'][0]['level']);                  // nível do Laravel preservado
+        $this->assertSame('critical', $r['entries'][1]['level']);                 // "Fatal" vira crítico
+        $this->assertSame('2026-12-20T21:00:05.000000000Z', $r['entries'][1]['time']);
+        $this->assertStringNotContainsString('supersecreta123', json_encode($r));
+
+        $sys = $this->getJson('/api/v1/admin/system-health/logs?file='.$files->firstWhere('source', 'system')['id'])->assertOk()->json('data');
+        $this->assertSame('nginx.service', $sys['entries'][0]['channel']);
+        $this->assertStringNotContainsString('abcdefgh123', json_encode($sys));
+    }
+
     public function test_masker_hides_common_secrets(): void
     {
         $m = SecretMasker::mask('password=abc123 Authorization: Bearer xyzxyzxyzxyz1234 AIzaSyA1234567890abcdefghijklmnopqrstuv 10.0.0.15 joao@x.com');

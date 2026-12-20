@@ -103,6 +103,32 @@ class HealthChecker
             $checks[] = $this->c('container:'.$c['name'], 'containers', $c['name'], $st, $c['health'] ?: $c['state'], trim(($c['status'] ?? '').($c['restart_count'] ? " · {$c['restart_count']} reinícios" : '')));
         }
 
+        // Erros nas últimas linhas de log dos containers
+        $withErrors = [];
+        foreach ($h['containers'] ?? [] as $c) {
+            $n = count(array_filter($c['logs'] ?? [], fn ($l) => in_array(LogReader::guessLevel((string) $l), ['error', 'critical'], true)));
+            if ($n > 0) {
+                $withErrors[] = "{$c['name']} ({$n})";
+            }
+        }
+        if (! empty($h['containers']) && collect($h['containers'])->contains(fn ($c) => ! empty($c['logs']))) {
+            $checks[] = $this->c('container_logs', 'containers', 'Erros nos logs dos containers', $withErrors ? Status::WARNING : Status::OK, $withErrors ? count($withErrors).' container(s)' : 'nenhum', $withErrors ? 'Nas últimas linhas: '.implode(', ', array_slice($withErrors, 0, 8)).'. Veja na aba Logs.' : 'Nada de erro nas últimas linhas de cada container.');
+        }
+
+        // Quanto o Docker ocupa no disco
+        if ($dd = $h['docker_disk'] ?? null) {
+            $total = ($dd['images']['size'] ?? 0) + ($dd['containers']['size'] ?? 0) + ($dd['volumes']['size'] ?? 0) + ($dd['build_cache']['size'] ?? 0);
+            $free = ($dd['images']['reclaimable'] ?? 0) + ($dd['build_cache']['reclaimable'] ?? 0);
+            $checks[] = $this->c('docker_disk', 'containers', 'Disco usado pelo Docker', Status::INFO, $this->bytes($total),
+                'Imagens '.$this->bytes($dd['images']['size'] ?? null).' · volumes '.$this->bytes($dd['volumes']['size'] ?? null).' · cache de build '.$this->bytes($dd['build_cache']['size'] ?? null).($free > 0 ? ' · '.$this->bytes($free).' liberáveis (imagens sem uso e cache)' : ''));
+        }
+
+        // Journal do sistema (só na VPS)
+        if (! empty($h['system_logs'])) {
+            $errs = count(array_filter($h['system_logs'], fn ($e) => (LogReader::LEVELS[$e['level']] ?? 0) >= LogReader::LEVELS['error']));
+            $checks[] = $this->c('system_logs', 'server', 'Erros do sistema (1 h)', $errs === 0 ? Status::OK : ($errs > 20 ? Status::CRITICAL : Status::WARNING), (string) $errs, 'Do journal do systemd: '.count($h['system_logs']).' avisos/erros na última hora. Veja na aba Logs.');
+        }
+
         return $checks;
     }
 

@@ -1,17 +1,21 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Activity, AlertOctagon, CheckCircle2, ChevronDown, CircleHelp, Container, Cpu, Database, Play, FileText, HardDrive, Info, ListChecks, RefreshCw, RotateCcw, Search, Server, Trash2, TriangleAlert } from 'lucide-react'
+import { Activity, AlertOctagon, CheckCircle2, ChevronDown, CircleHelp, Container, Cpu, Database, Play, FileText, HardDrive, Info, ListChecks, MemoryStick, RefreshCw, RotateCcw, Search, Server, Trash2, TriangleAlert } from 'lucide-react'
 import { api } from '@/services/api'
 import { ErrorState, Loading, PageHeader } from '@/components/States'
 
 type St = 'ok' | 'warning' | 'critical' | 'unknown' | 'info'
 interface Check { key: string; group: 'server' | 'services' | 'containers' | 'app' | 'radio' | 'integrations'; label: string; status: St; value: string; detail: string }
-interface ContainerInfo { name: string; image: string | null; state: string | null; status: string | null; health: string | null; restart_count: number; cpu_percent: number | null; mem_percent: number | null; mem_usage: string | null; started_at: string | null; logs: string[] }
+interface ContainerInfo { name: string; image: string | null; state: string | null; status: string | null; health: string | null; restart_count: number; cpu_percent: number | null; mem_percent: number | null; mem_usage: string | null; started_at: string | null; exit_code?: number | null; compose_service?: string | null; logs: string[] }
+interface DockerDisk {
+  images: { count?: number; size?: number; reclaimable?: number }; containers: { count?: number; size?: number }
+  volumes: { count?: number; size?: number; items: { name: string; size: number | null }[] }; build_cache: { count?: number; size?: number; reclaimable?: number }
+}
 interface Host {
   received_at: string; agent_version: string | null; hostname: string | null; os: string | null; kernel: string | null; uptime_seconds: number | null
   cpu: { percent: number | null; cores: number | null; model: string | null }; load: (number | null)[]
   memory: { total?: number; used?: number; percent?: number }; disks: { mount: string; total: number; used: number; percent: number }[]
-  network: { rx_bps: number | null; tx_bps: number | null }; containers: ContainerInfo[]
+  network: { rx_bps: number | null; tx_bps: number | null }; containers: ContainerInfo[]; docker_disk?: DockerDisk | null
 }
 interface Overview {
   status: St; generated_at: string; checks: Check[]; host: Host | null
@@ -20,7 +24,7 @@ interface Overview {
 }
 interface Point { t: string; status: St; cpu: number | null; memory: number | null; disk: number | null; load1: number | null; db_ms: number | null; queue: number | null; rx_bps: number | null; tx_bps: number | null; containers_down: number | null }
 interface LogEntry { id: string; time: string | null; channel: string; level: string; message: string; context: string; trace: string }
-interface LogFile { id: string; name: string; size: number; modified_at: string | null; readable: boolean }
+interface LogFile { id: string; name: string; size: number; modified_at: string | null; readable: boolean; source?: 'laravel' | 'file' | 'container' | 'system' }
 interface FailedJob { uuid: string; queue: string; job: string; error: string; trace: string; failed_at: string }
 interface DbCheck { key: string; label: string; status: St; value: string; detail: string; items: string[]; items_total: number }
 interface DbAudit { status: St; ran_at: string; duration_ms: number; driver: string; version: string; summary: { critical: number; warning: number; ok: number }; checks: DbCheck[] }
@@ -68,9 +72,10 @@ export function StatusBadge({ s, big = false }: { s: St; big?: boolean }) {
   )
 }
 
-/** Saúde do Sistema: VPS, serviços, containers, aplicação, logs, fila e eventos (superadmin). */
+/** Saúde do Sistema: VPS, serviços, containers, disco, memória, CPU, aplicação, logs (Laravel, containers e sistema), fila e eventos (superadmin). */
 export function SystemHealthPage() {
   const [tab, setTab] = useState<Tab>('Visão geral')
+  const [logFile, setLogFile] = useState('')
   const q = useQuery({ queryKey: ['system-health'], queryFn: () => api<{ data: Overview }>('/admin/system-health'), refetchInterval: 20_000 })
   const o = q.data?.data
   const counts = useMemo(() => {
@@ -107,9 +112,9 @@ export function SystemHealthPage() {
         <>
           {tab === 'Visão geral' && <OverviewTab o={o} />}
           {tab === 'Servidor' && <ServerTab o={o} />}
-          {tab === 'Containers' && <ContainersTab o={o} />}
+          {tab === 'Containers' && <ContainersTab o={o} onLogs={(id) => { setLogFile(id); setTab('Logs') }} />}
           {tab === 'Banco de dados' && <DatabaseTab />}
-          {tab === 'Logs' && <LogsTab />}
+          {tab === 'Logs' && <LogsTab file={logFile} setFile={setLogFile} />}
           {tab === 'Fila' && <QueueTab o={o} />}
           {tab === 'Eventos' && <EventsTab />}
         </>
@@ -144,7 +149,7 @@ function OverviewTab({ o }: { o: Overview }) {
       {h && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Gauge icon={Cpu} label="CPU" value={h.cpu.percent} sub={`${h.cpu.cores ?? '—'} núcleos · carga ${h.load[0]?.toFixed(2) ?? '—'}`} limits={[80, 95]} />
-          <Gauge icon={Activity} label="Memória" value={h.memory.percent ?? null} sub={`${fmtBytes(h.memory.used)} de ${fmtBytes(h.memory.total)}`} limits={[85, 95]} />
+          <Gauge icon={MemoryStick} label="Memória" value={h.memory.percent ?? null} sub={`${fmtBytes(h.memory.used)} de ${fmtBytes(h.memory.total)}`} limits={[85, 95]} />
           <Gauge icon={HardDrive} label="Disco mais cheio" value={Math.max(0, ...h.disks.map((d) => d.percent ?? 0))} sub={h.disks.slice().sort((a, b) => b.percent - a.percent)[0]?.mount ?? '—'} limits={[80, 90]} />
           <Gauge icon={Container} label="Containers rodando" value={null} text={`${h.containers.filter((c) => c.state === 'running').length} de ${h.containers.length}`} sub={`Ligado há ${fmtUptime(h.uptime_seconds)}`} />
         </div>
@@ -288,30 +293,90 @@ function LineChart({ title, points, field, max, unit = '', warn }: { title: stri
 
 // ------------------------------------------------------------------ Containers
 
-function ContainersTab({ o }: { o: Overview }) {
+const containerStatus = (c: ContainerInfo): St => c.state !== 'running' || c.health === 'unhealthy' ? 'critical' : c.health === 'starting' || c.restart_count > 3 ? 'warning' : 'ok'
+
+function Bar({ value, limits }: { value: number | null; limits: [number, number] }) {
+  if (value == null) return null
+  const st: St = value >= limits[1] ? 'critical' : value >= limits[0] ? 'warning' : 'ok'
+  return <div className="mt-1 h-1.5 w-24 rounded-full bg-black/5 dark:bg-white/10"><div className="h-1.5 rounded-full" style={{ width: `${Math.min(100, value)}%`, background: STATUS[st].color }} /></div>
+}
+
+function ContainersTab({ o, onLogs }: { o: Overview; onLogs: (fileId: string) => void }) {
+  const [filter, setFilter] = useState<'all' | 'problems'>('all')
+  const files = useQuery({ queryKey: ['health-log-files'], queryFn: () => api<{ data: LogFile[] }>('/admin/system-health/logs/files') })
   const list = o.host?.containers ?? []
-  if (!o.host) return <p className="surface p-4 text-sm text-neutral-500">Sem dados: o agente do servidor ainda não enviou relatórios.</p>
-  if (list.length === 0) return <p className="surface p-4 text-sm text-neutral-500">Nenhum container encontrado (o Docker está instalado e o agente roda como root?).</p>
-  const status = (c: ContainerInfo): St => c.state !== 'running' || c.health === 'unhealthy' ? 'critical' : c.health === 'starting' || c.restart_count > 3 ? 'warning' : 'ok'
+  if (!o.host) return <p className="surface p-4 text-sm text-neutral-500">Sem dados: o agente do servidor ainda não enviou relatórios. No Docker local, defina <code>HEALTH_AGENT_TOKEN</code> e suba o serviço <code>health-agent</code> do docker-compose.</p>
+  if (list.length === 0) return <p className="surface p-4 text-sm text-neutral-500">Nenhum container encontrado (o Docker está instalado e o agente consegue ler o socket?).</p>
+  const order: St[] = ['critical', 'warning', 'unknown', 'ok', 'info']
+  const sorted = [...list].sort((a, b) => order.indexOf(containerStatus(a)) - order.indexOf(containerStatus(b)) || a.name.localeCompare(b.name))
+  const shown = filter === 'problems' ? sorted.filter((c) => containerStatus(c) !== 'ok') : sorted
+  const running = list.filter((c) => c.state === 'running').length
+  const problems = list.filter((c) => containerStatus(c) !== 'ok').length
+  const cpu = list.reduce((t, c) => t + (c.cpu_percent ?? 0), 0)
+  const logId = (name: string) => files.data?.data.find((f) => f.name === `container/${name}`)?.id
+  const dd = o.host.docker_disk
   return (
-    <div className="surface overflow-x-auto">
-      <table className="w-full min-w-[720px] text-sm">
-        <thead className="bg-mist text-left dark:bg-neutral-800"><tr>{['Estado', 'Container', 'Situação', 'CPU', 'Memória', 'Reinícios'].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
-        <tbody>
-          {list.map((c) => (
-            <tr key={c.name} className="border-t border-black/5 align-top dark:border-white/10">
-              <td className="px-3 py-2"><StatusBadge s={status(c)} /></td>
-              <td className="px-3 py-2"><b>{c.name}</b><span className="block max-w-xs truncate text-xs text-neutral-500">{c.image}</span>
-                {c.logs?.length > 0 && <details className="mt-1"><summary className="cursor-pointer text-xs font-semibold">Últimas linhas do log</summary><pre className="mt-1 max-h-60 overflow-auto rounded-lg bg-ink p-2 text-[11px] text-paper">{c.logs.join('\n')}</pre></details>}
-              </td>
-              <td className="px-3 py-2">{c.status}{c.health && <span className="block text-xs text-neutral-500">health: {c.health}</span>}</td>
-              <td className="px-3 py-2 tabular-nums">{c.cpu_percent != null ? `${c.cpu_percent}%` : '—'}</td>
-              <td className="px-3 py-2 tabular-nums">{c.mem_percent != null ? `${c.mem_percent}%` : '—'}<span className="block text-xs text-neutral-500">{c.mem_usage}</span></td>
-              <td className="px-3 py-2 tabular-nums">{c.restart_count}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="surface p-4"><p className="text-sm text-neutral-500">Rodando</p><p className="text-3xl font-extrabold tabular-nums">{running} <span className="text-base font-semibold text-neutral-500">de {list.length}</span></p></div>
+        <div className="surface p-4"><p className="text-sm text-neutral-500">Com problema</p><p className="text-3xl font-extrabold tabular-nums">{problems}</p>{problems > 0 && <StatusBadge s="critical" />}</div>
+        <div className="surface p-4"><p className="text-sm text-neutral-500">CPU somada</p><p className="text-3xl font-extrabold tabular-nums">{cpu.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</p><p className="text-xs text-neutral-500">100% = 1 núcleo inteiro</p></div>
+        <div className="surface p-4"><p className="text-sm text-neutral-500">Disco do Docker</p><p className="text-3xl font-extrabold tabular-nums">{dd ? fmtBytes((dd.images.size ?? 0) + (dd.containers.size ?? 0) + (dd.volumes.size ?? 0) + (dd.build_cache.size ?? 0)) : '—'}</p><p className="text-xs text-neutral-500">imagens, containers, volumes e cache</p></div>
+      </div>
+
+      <div className="flex gap-1" role="group" aria-label="Filtro">
+        <button className={`chip ${filter === 'all' ? 'chip-active' : ''}`} onClick={() => setFilter('all')}>Todos ({list.length})</button>
+        <button className={`chip ${filter === 'problems' ? 'chip-active' : ''}`} onClick={() => setFilter('problems')}>Só com problema ({problems})</button>
+      </div>
+
+      <div className="surface overflow-x-auto">
+        <table className="w-full min-w-[760px] text-sm">
+          <thead className="bg-mist text-left dark:bg-neutral-800"><tr>{['Estado', 'Container', 'Situação', 'CPU', 'Memória', 'Reinícios', 'Log'].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
+          <tbody>
+            {shown.length === 0 && <tr><td colSpan={7} className="px-3 py-4 text-neutral-500">Nenhum container com problema.</td></tr>}
+            {shown.map((c) => {
+              const id = logId(c.name)
+              const errs = (c.logs ?? []).filter((l) => /\b(fatal|panic|error|exception|failed|critical)\b/i.test(l)).length
+              return (
+                <tr key={c.name} className="border-t border-black/5 align-top dark:border-white/10">
+                  <td className="px-3 py-2"><StatusBadge s={containerStatus(c)} /></td>
+                  <td className="px-3 py-2"><b>{c.name}</b>{c.compose_service && <span className="ml-1 text-xs text-neutral-500">({c.compose_service})</span>}<span className="block max-w-xs truncate text-xs text-neutral-500">{c.image}</span></td>
+                  <td className="px-3 py-2">{c.status}{c.health && <span className="block text-xs text-neutral-500">health: {c.health}</span>}{c.state !== 'running' && c.exit_code != null && <span className="block text-xs text-neutral-500">código de saída {c.exit_code}</span>}</td>
+                  <td className="px-3 py-2 tabular-nums">{c.cpu_percent != null ? `${c.cpu_percent.toLocaleString('pt-BR')}%` : '—'}<Bar value={c.cpu_percent} limits={[80, 95]} /></td>
+                  <td className="px-3 py-2 tabular-nums">{c.mem_percent != null ? `${c.mem_percent.toLocaleString('pt-BR')}%` : '—'}<Bar value={c.mem_percent} limits={[85, 95]} /><span className="block text-xs text-neutral-500">{c.mem_usage}</span></td>
+                  <td className="px-3 py-2 tabular-nums">{c.restart_count}</td>
+                  <td className="px-3 py-2">
+                    {id ? <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => onLogs(id)}><FileText size={14} /> Ver log{errs > 0 && <span className="ml-1 rounded-full px-1.5 text-[11px] font-bold" style={{ background: `${STATUS.critical.color}22` }}>{errs} erro(s)</span>}</button> : <span className="text-xs text-neutral-500">—</span>}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {dd && (
+        <section className="surface p-4" aria-labelledby="dd-h">
+          <h2 id="dd-h" className="mb-2 flex items-center gap-2 font-bold"><HardDrive size={18} /> Uso de disco do Docker</h2>
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ['Imagens', `${fmtBytes(dd.images.size)} (${dd.images.count ?? 0})`, dd.images.reclaimable ? `${fmtBytes(dd.images.reclaimable)} sem uso` : ''],
+              ['Containers', `${fmtBytes(dd.containers.size)} (${dd.containers.count ?? 0})`, 'camada gravável'],
+              ['Volumes', `${fmtBytes(dd.volumes.size)} (${dd.volumes.count ?? 0})`, 'dados (banco, uploads…)'],
+              ['Cache de build', `${fmtBytes(dd.build_cache.size)}`, dd.build_cache.reclaimable ? `${fmtBytes(dd.build_cache.reclaimable)} liberável` : ''],
+            ].map(([k, v, sub]) => <div key={k} className="border-b border-black/5 py-1 dark:border-white/10"><dt className="text-neutral-500">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd>{sub && <dd className="text-xs text-neutral-500">{sub}</dd>}</div>)}
+          </dl>
+          {dd.volumes.items.length > 0 && (
+            <>
+              <h3 className="mb-1 mt-4 text-sm font-semibold">Maiores volumes</h3>
+              <ul className="space-y-1 text-sm">
+                {dd.volumes.items.map((v) => <li key={v.name} className="flex justify-between gap-2"><span className="truncate font-mono text-xs">{v.name}</span><span className="tabular-nums">{fmtBytes(v.size)}</span></li>)}
+              </ul>
+            </>
+          )}
+          <p className="mt-3 text-xs text-neutral-500">Para liberar espaço de imagens sem uso e cache: <code>docker system prune</code> (o painel só lê, não apaga nada).</p>
+        </section>
+      )}
     </div>
   )
 }
@@ -320,25 +385,45 @@ function ContainersTab({ o }: { o: Overview }) {
 
 const LEVEL_COLOR: Record<string, St> = { debug: 'info', info: 'info', notice: 'info', warning: 'warning', error: 'critical', critical: 'critical', alert: 'critical', emergency: 'critical' }
 
-function LogsTab() {
+const SOURCES: { key: NonNullable<LogFile['source']>; label: string }[] = [
+  { key: 'laravel', label: 'Aplicação (Laravel)' },
+  { key: 'file', label: 'Arquivos do servidor' },
+  { key: 'container', label: 'Containers' },
+  { key: 'system', label: 'Sistema operacional' },
+]
+
+function LogsTab({ file, setFile }: { file: string; setFile: (id: string) => void }) {
   const files = useQuery({ queryKey: ['health-log-files'], queryFn: () => api<{ data: LogFile[] }>('/admin/system-health/logs/files') })
-  const [file, setFile] = useState<string>('')
-  const [level, setLevel] = useState('warning')
+  const [level, setLevel] = useState(file ? 'info' : 'warning')
   const [q, setQ] = useState('')
   const [term, setTerm] = useState('')
+  const [live, setLive] = useState(false)
   const current = file || files.data?.data[0]?.id || ''
   const logs = useQuery({
     queryKey: ['health-logs', current, level, term],
     queryFn: () => api<{ data: { entries: LogEntry[]; counts: Record<string, number>; truncated: boolean } }>(`/admin/system-health/logs?${new URLSearchParams({ file: current, level, ...(term ? { q: term } : {}) })}`),
     enabled: !!current,
+    refetchInterval: live ? 15_000 : false,
   })
+  const pick = (id: string) => {
+    const src = files.data?.data.find((f) => f.id === id)?.source
+    if (src === 'container' || src === 'system') setLevel('info')
+    setFile(id)
+  }
   const d = logs.data?.data
   return (
     <div className="space-y-3">
       <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setTerm(q.trim()) }}>
         <label className="text-sm"><span className="label">Arquivo</span>
-          <select className="field" value={current} onChange={(e) => setFile(e.target.value)}>
-            {files.data?.data.map((f) => <option key={f.id} value={f.id} disabled={!f.readable}>{f.name} ({fmtBytes(f.size)}){f.readable ? '' : ' — sem permissão'}</option>)}
+          <select className="field" value={current} onChange={(e) => pick(e.target.value)}>
+            {SOURCES.map((g) => {
+              const items = files.data?.data.filter((f) => (f.source ?? 'laravel') === g.key) ?? []
+              return items.length === 0 ? null : (
+                <optgroup key={g.key} label={g.label}>
+                  {items.map((f) => <option key={f.id} value={f.id} disabled={!f.readable}>{f.name} ({fmtBytes(f.size)}){f.readable ? '' : ' — sem permissão'}</option>)}
+                </optgroup>
+              )
+            })}
           </select>
         </label>
         <label className="text-sm"><span className="label">Nível mínimo</span>
@@ -350,8 +435,12 @@ function LogsTab() {
           <span className="relative block"><Search size={16} className="absolute left-3 top-3 text-neutral-400" /><input className="field pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder="texto, classe, rota…" /></span>
         </label>
         <button className="btn-primary">Filtrar</button>
-        <button type="button" className="btn-ghost" onClick={() => void logs.refetch()}><RefreshCw size={16} /></button>
+        <button type="button" className="btn-ghost" onClick={() => void logs.refetch()} aria-label="Recarregar"><RefreshCw size={16} className={logs.isFetching ? 'animate-spin' : ''} /></button>
+        <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} /> Ao vivo (15 s)</label>
       </form>
+      {files.data && !files.data.data.some((f) => f.source === 'container') && (
+        <p className="text-xs text-neutral-500">Os logs dos containers e do sistema aparecem aqui quando o agente do servidor está ligado (serviço <code>health-agent</code> no Docker ou <code>infrastructure/health-agent</code> na VPS).</p>
+      )}
       {d && (
         <p className="flex flex-wrap gap-2 text-xs text-neutral-500">
           {Object.entries(d.counts).map(([k, v]) => <span key={k} className="rounded-full bg-black/5 px-2 py-0.5 dark:bg-white/10">{k}: {v}</span>)}

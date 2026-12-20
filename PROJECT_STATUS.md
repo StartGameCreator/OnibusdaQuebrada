@@ -6,6 +6,8 @@ Atualizado em 20/12/2026.
 
 > **19/12/2026 — backend executado de verdade no CI:** `vendor/bin/pint --test` passa (158 arquivos formatados) e `php artisan test` roda inteiro: **358 testes verdes** (1 aviso: o teste do clamd por socket é pulado quando o ambiente não tem socket unix). Foram corrigidas 33 falhas, entre elas: datas comparadas como texto no SQLite (`whereDate` em campanhas e horas trabalhadas), padrões do banco que o model não carregava (`status` de usuário, alerta e horas), `$source` faltando no importador GTFS, materiais do plano de corte perdidos na validação, limites de requisição compartilhados entre relatórios e assistente, demo do ERP deixando vínculos de contas reais, e testes desatualizados. As tabelas abaixo ainda são do levantamento de 09/12.
 
+> **20/12/2026 — conferência do fluxo principal do Ônibus:** cadastro de linhas, empresa operadora, login/operação do motorista e do cobrador e rastreamento rodados de novo: 362 testes verdes no backend (4 novos em `LineRegistrationTest`, que cobrem as rotas de cadastro manual de linhas e variantes, que estavam sem teste), `npm run typecheck` e `npm test` do `frontend/` verdes. Continua pendente o teste de ponta a ponta com credenciais reais do Google OAuth e com o Reverb.
+
 ## Situação: fases 1 a 6 + Rádio e Notícias da Quebrada com código escrito — **dependências não instaladas, nada executado**
 
 | Módulo | Backend | Frontend | Testes escritos | Testes executados |

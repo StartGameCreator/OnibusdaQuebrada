@@ -175,7 +175,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     // Publicidade (veiculação pública) e Marketplace
     Route::middleware('throttle:ads')->group(function () {
         Route::get('ads', [AdsController::class, 'show'])->name('ads.show');
-        Route::get('ads/list', [AdsController::class, 'list'])->name('ads.list');
+        Route::get('ads/list', [AdsController::class, 'list'])->name('ads.index');
         Route::post('ads/{creative}/impression', [AdsController::class, 'impression'])->name('ads.impression');
         Route::get('ads/{creative}/click', [AdsController::class, 'click'])->name('ads.click');
         Route::get('marketplace', [MarketplaceController::class, 'show'])->name('marketplace.show');
@@ -471,17 +471,17 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('meus-horarios/{id}/avaliar', 'review')->whereNumber('id')->name('review');
             Route::get('avisos', 'notices')->name('notices');
             Route::post('avisos/lidos', 'readNotices')->name('notices.read');
-            Route::post('feed', 'createPost')->middleware('throttle:15,1')->name('feed.create');
-            Route::delete('feed/{id}', 'deletePost')->whereNumber('id')->name('feed.delete');
+            Route::post('feed', 'createPost')->middleware('throttle:15,1')->name('feed.store');
+            Route::delete('feed/{id}', 'deletePost')->whereNumber('id')->name('feed.destroy');
             Route::post('feed/{id}/curtir', 'like')->whereNumber('id')->middleware('throttle:120,1')->name('feed.like');
             Route::post('feed/{id}/comentarios', 'comment')->whereNumber('id')->middleware('throttle:30,1')->name('feed.comment');
-            Route::delete('comentarios/{id}', 'deleteComment')->whereNumber('id')->name('feed.comment.delete');
+            Route::delete('comentarios/{id}', 'deleteComment')->whereNumber('id')->name('feed.comment.destroy');
             Route::post('denunciar', 'report')->middleware('throttle:20,1')->name('report');
         });
         // ─── Barbeiros da Quebrada (ADR-088): painel da barbearia ───
         Route::prefix('barbeiros/painel')->name('barbeiros.panel.')->controller(BarbeirosPanelController::class)->group(function () {
             Route::get('/', 'mine')->name('mine');
-            Route::post('/', 'create')->middleware('throttle:5,1')->name('create');
+            Route::post('/', 'create')->middleware('throttle:5,1')->name('store');
             Route::post('convites/{member}/aceitar', 'accept')->whereNumber('member')->name('accept');
             Route::prefix('{shop}')->whereNumber('shop')->group(function () {
                 Route::get('/', 'overview')->name('overview');
@@ -489,23 +489,23 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 Route::post('publicar', 'publish')->name('publish');
                 Route::post('imagem/{role}', 'image')->where('role', 'logo|capa')->middleware('throttle:20,1')->name('image');
                 Route::post('fotos', 'addPhoto')->middleware('throttle:30,1')->name('photos.add');
-                Route::delete('fotos/{photo}', 'deletePhoto')->whereNumber('photo')->name('photos.delete');
+                Route::delete('fotos/{photo}', 'deletePhoto')->whereNumber('photo')->name('photos.destroy');
                 Route::get('equipe', 'team')->name('team');
                 Route::post('equipe', 'invite')->middleware('throttle:20,1')->name('team.invite');
                 Route::patch('equipe/{member}', 'updateMember')->whereNumber('member')->name('team.update');
                 Route::post('equipe/{member}/foto', 'memberPhoto')->whereNumber('member')->middleware('throttle:20,1')->name('team.photo');
                 Route::get('servicos', 'services')->name('services');
-                Route::post('servicos', 'saveService')->name('services.create');
+                Route::post('servicos', 'saveService')->name('services.store');
                 Route::patch('servicos/{id}', 'saveService')->whereNumber('id')->name('services.update');
                 Route::get('produtos', 'products')->name('products');
-                Route::post('produtos', 'saveProduct')->name('products.create');
+                Route::post('produtos', 'saveProduct')->name('products.store');
                 Route::patch('produtos/{id}', 'saveProduct')->whereNumber('id')->name('products.update');
                 Route::get('agenda', 'agenda')->name('agenda');
                 Route::get('agenda/horarios', 'staffAvailability')->name('agenda.availability');
                 Route::post('agenda', 'staffBook')->name('agenda.book');
                 Route::post('agenda/{id}/situacao', 'setStatus')->whereNumber('id')->name('agenda.status');
-                Route::post('bloqueios', 'block')->name('blocks.create');
-                Route::delete('bloqueios/{id}', 'unblock')->whereNumber('id')->name('blocks.delete');
+                Route::post('bloqueios', 'block')->name('blocks.store');
+                Route::delete('bloqueios/{id}', 'unblock')->whereNumber('id')->name('blocks.destroy');
                 Route::get('fila', 'queueBoard')->name('queue');
                 Route::post('fila/abrir', 'queueOpen')->name('queue.open');
                 Route::post('fila', 'queueAdd')->name('queue.add');
@@ -518,7 +518,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 Route::get('clientes', 'clients')->name('clients');
                 Route::get('campanhas', 'campaigns')->name('campaigns');
                 Route::get('campanhas/publico', 'audiencePreview')->name('campaigns.audience');
-                Route::post('campanhas', 'saveCampaign')->name('campaigns.create');
+                Route::post('campanhas', 'saveCampaign')->name('campaigns.store');
                 Route::patch('campanhas/{id}', 'saveCampaign')->whereNumber('id')->name('campaigns.update');
                 Route::post('campanhas/{id}/enviar', 'sendCampaign')->whereNumber('id')->middleware('throttle:10,1')->name('campaigns.send');
                 Route::get('avaliacoes', 'reviews')->name('reviews');
@@ -557,13 +557,13 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         // ERP Fase 6B (ADR-081): pessoas (colaboradores, horas, produtividade, bonificações, despesas, documentos, treinamentos, folha) e portal do cliente
         Route::prefix('marceneiro/painel/{workshop}/pessoas')->whereNumber('workshop')->name('marceneiro.people.')->controller(MarceneiroPeopleController::class)->group(function () {
             Route::get('meta', 'meta')->name('meta');
-            Route::get('/', 'list')->name('list');
+            Route::get('/', 'list')->name('index');
             Route::post('/', 'save')->name('store');
             Route::post('importar-equipe', 'import')->name('import');
             Route::get('horas', 'entries')->name('entries');
             Route::post('horas', 'logTime')->middleware('throttle:60,1')->name('entries.store');
             Route::post('horas/decisao', 'decide')->name('entries.decide');
-            Route::delete('horas/{id}', 'deleteEntry')->whereNumber('id')->name('entries.delete');
+            Route::delete('horas/{id}', 'deleteEntry')->whereNumber('id')->name('entries.destroy');
             Route::get('produtividade', 'productivity')->name('productivity');
             Route::get('despesas', 'claims')->name('claims');
             Route::post('despesas', 'submitClaim')->middleware('throttle:30,1')->name('claims.store');
@@ -573,8 +573,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('bonificacoes/{bonus}/lancar', 'postBonus')->whereNumber('bonus')->name('bonuses.post');
             Route::post('bonificacoes/{bonus}/cancelar', 'cancelBonus')->whereNumber('bonus')->name('bonuses.cancel');
             Route::get('documentos/{doc}', 'document')->whereNumber('doc')->name('documents.show');
-            Route::delete('documentos/{doc}', 'deleteDocument')->whereNumber('doc')->name('documents.delete');
-            Route::delete('treinamentos/{training}', 'deleteTraining')->whereNumber('training')->name('trainings.delete');
+            Route::delete('documentos/{doc}', 'deleteDocument')->whereNumber('doc')->name('documents.destroy');
+            Route::delete('treinamentos/{training}', 'deleteTraining')->whereNumber('training')->name('trainings.destroy');
             Route::get('folha', 'payroll')->name('payroll');
             Route::get('{id}', 'show')->whereNumber('id')->name('show');
             Route::put('{id}', 'save')->whereNumber('id')->name('update');
@@ -595,7 +595,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::put('entregas/veiculos/{id}', 'saveVehicle')->whereNumber('id')->name('vehicles.update');
             Route::post('entregas/equipes', 'saveCrew')->name('crews.store');
             Route::put('entregas/equipes/{id}', 'saveCrew')->whereNumber('id')->name('crews.update');
-            Route::get('entregas', 'list')->name('list');
+            Route::get('entregas', 'list')->name('index');
             Route::post('entregas', 'schedule')->name('store');
             Route::get('entregas/roteiro', 'route')->name('route');
             Route::post('entregas/roteiro', 'route')->name('route.apply');
@@ -629,7 +629,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         });
         // ERP Fase 5B (ADR-079): propostas, contratos e fiscal (preparado e desligado)
         Route::prefix('marceneiro/painel/{workshop}')->whereNumber('workshop')->name('marceneiro.proposals.')->controller(MarceneiroProposalController::class)->group(function () {
-            Route::get('propostas', 'list')->name('list');
+            Route::get('propostas', 'list')->name('index');
             Route::get('propostas/{id}', 'show')->whereNumber('id')->name('show');
             Route::put('propostas/{id}/condicoes', 'terms')->whereNumber('id')->name('terms');
             Route::post('propostas/{id}/link', 'link')->whereNumber('id')->name('link');
@@ -667,7 +667,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('conciliacao/importar', 'import')->middleware('throttle:20,1')->name('import');
             Route::post('conciliacao/linhas/{id}', 'reconcile')->whereNumber('id')->name('reconcile');
             Route::post('transferencias', 'transfer')->name('transfer');
-            Route::get('titulos', 'list')->name('list');
+            Route::get('titulos', 'list')->name('index');
             Route::post('titulos', 'create')->name('store');
             Route::put('titulos/{id}', 'update')->whereNumber('id')->name('update');
             Route::post('titulos/{id}/baixar', 'settle')->whereNumber('id')->name('settle');
@@ -723,7 +723,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('relatorio', 'report')->name('report');
         });
         Route::prefix('marceneiro/painel/{workshop}')->whereNumber('workshop')->name('marceneiro.machines.')->controller(MarceneiroMachineController::class)->group(function () {
-            Route::get('maquinas', 'list')->name('list');
+            Route::get('maquinas', 'list')->name('index');
             Route::post('maquinas', 'save')->name('store');
             Route::put('maquinas/{id}', 'save')->whereNumber('id')->name('update');
             Route::get('maquinas/{id}/historico', 'usage')->whereNumber('id')->name('usage');
@@ -840,7 +840,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('perfis', 'profiles')->name('profiles');
             Route::post('perfis', 'saveProfile')->name('profiles.store');
             Route::put('perfis/{id}', 'saveProfile')->whereNumber('id')->name('profiles.update');
-            Route::delete('perfis/{id}', 'deleteProfile')->whereNumber('id')->name('profiles.delete');
+            Route::delete('perfis/{id}', 'deleteProfile')->whereNumber('id')->name('profiles.destroy');
             Route::put('equipe/{memberId}/acesso', 'memberAccess')->whereNumber('memberId')->name('members.access');
         });
         Route::prefix('marceneiro/fornecedor')->name('marceneiro.supplier.')->controller(MarceneiroSupplyController::class)->group(function () {
@@ -866,7 +866,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 Route::post('projetos-digitais', 'panelStore')->name('digital.store');
                 Route::put('projetos-digitais/{id}', 'panelUpdate')->whereNumber('id')->name('digital.update');
                 Route::post('projetos-digitais/{id}/arquivos', 'panelFile')->whereNumber('id')->middleware('throttle:30,1')->name('digital.files');
-                Route::delete('projetos-digitais/{id}/arquivos/{fileId}', 'panelFileDelete')->whereNumber('id')->whereUuid('fileId')->name('digital.files.delete');
+                Route::delete('projetos-digitais/{id}/arquivos/{fileId}', 'panelFileDelete')->whereNumber('id')->whereUuid('fileId')->name('digital.files.destroy');
                 Route::post('projetos-digitais/{id}/capa', 'panelCover')->whereNumber('id')->name('digital.cover');
                 Route::post('projetos-digitais/{id}/publicar', 'panelPublish')->whereNumber('id')->name('digital.publish');
                 Route::get('plano', 'plan')->name('plan');
@@ -968,7 +968,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('equipe', 'members')->name('members');
             Route::post('equipe', 'invite')->middleware('throttle:20,60')->name('members.invite');
             Route::put('equipe/{id}', 'memberRole')->whereNumber('id')->name('members.role');
-            Route::delete('equipe/{id}', 'memberRemove')->whereNumber('id')->name('members.remove');
+            Route::delete('equipe/{id}', 'memberRemove')->whereNumber('id')->name('members.destroy');
             Route::get('avaliacoes', 'reviews')->name('reviews');
             Route::post('avaliacoes/{id}/resposta', 'reviewReply')->whereNumber('id')->name('reviews.reply');
         });

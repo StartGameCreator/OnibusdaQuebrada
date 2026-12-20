@@ -284,6 +284,9 @@ class MessengerService
         if ($otherId === $u->id) {
             $this->fail('invalid', 'Operação inválida.');
         }
+        if (! User::whereKey($otherId)->exists()) {
+            $this->fail('not_found', 'Pessoa não encontrada.', 404);
+        }
         UserBlock::firstOrCreate(['blocker_id' => $u->id, 'blocked_id' => $otherId]);
         $this->disconnect($u, $otherId);
     }

@@ -1,6 +1,8 @@
 # PROJECT_STATUS — Ônibus da Quebrada
 
-Atualizado em 19/12/2026.
+Atualizado em 20/12/2026.
+
+> **20/12/2026 — auditoria de rotas da API** (`docs/AUDITORIA.md`): 1.274 rotas conferidas contra controllers, nomes, parâmetros, autenticação e as chamadas dos 14 frontends. Corrigidos 2 erros 500 (`/eventos/og-img` sempre quebrava; bloquear pessoa inexistente no Messenger) e 22 nomes de rota fora do padrão. Novo `RouteSmokeTest` chama todas as rotas e falha se alguma responder 500. **360 testes verdes.** Pendente: 691 rotas sem teste de comportamento (`docs/ROTAS_SEM_TESTE.md`).
 
 > **19/12/2026 — backend executado de verdade no CI:** `vendor/bin/pint --test` passa (158 arquivos formatados) e `php artisan test` roda inteiro: **358 testes verdes** (1 aviso: o teste do clamd por socket é pulado quando o ambiente não tem socket unix). Foram corrigidas 33 falhas, entre elas: datas comparadas como texto no SQLite (`whereDate` em campanhas e horas trabalhadas), padrões do banco que o model não carregava (`status` de usuário, alerta e horas), `$source` faltando no importador GTFS, materiais do plano de corte perdidos na validação, limites de requisição compartilhados entre relatórios e assistente, demo do ERP deixando vínculos de contas reais, e testes desatualizados. As tabelas abaixo ainda são do levantamento de 09/12.
 

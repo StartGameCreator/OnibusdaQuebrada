@@ -82,7 +82,7 @@ export function GoogleSettingsPage() {
           <p className={`rounded-xl p-2 text-xs ${d.test_login_active ? 'bg-amber-50 text-amber-900' : 'bg-live/15'}`}>
             {d.test_login_active
               ? 'Sem ID do cliente: o login Google está desligado e o acesso de teste por senha (só e-mails liberados) continua ativo.'
-              : 'Login Google ligado. O acesso de teste por senha foi desligado automaticamente.'}
+              : 'Login Google ligado. Com senha, só o superadmin continua entrando.'}
           </p>
         </section>
         <section className="surface space-y-4 p-4">

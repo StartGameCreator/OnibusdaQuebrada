@@ -102,7 +102,7 @@ class GoogleSettingsTest extends TestCase
         $this->putJson('/api/v1/admin/google', ['clear' => ['app_key']])->assertUnprocessable();
     }
 
-    public function test_client_id_from_panel_turns_off_test_password_login(): void
+    public function test_client_id_from_panel_leaves_password_login_only_for_superadmin(): void
     {
         config(['services.test_login.emails' => 'teste@example.com']);
         $this->get('/api/v1/auth/google/redirect')->assertRedirect(); // acesso de teste ligado
@@ -114,6 +114,6 @@ class GoogleSettingsTest extends TestCase
         config(['services.google.client_id' => null]);
         IntegrationSettings::apply();
         $this->assertSame(self::CLIENT_ID, config('services.google.client_id'));
-        $this->get('/api/v1/auth/dev-email')->assertNotFound();
+        $this->get('/api/v1/auth/dev-email')->assertOk()->assertSee('só para a conta superadmin');
     }
 }

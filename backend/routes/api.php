@@ -46,6 +46,7 @@ use App\Http\Controllers\Api\V1\Auth\ConnectController;
 use App\Http\Controllers\Api\V1\Auth\DevEmailLoginController;
 use App\Http\Controllers\Api\V1\Auth\GeminiOAuthController;
 use App\Http\Controllers\Api\V1\Auth\GoogleAuthController;
+use App\Http\Controllers\Api\V1\Auth\PasswordLinkController;
 use App\Http\Controllers\Api\V1\Barbeiros\BarbeirosController;
 use App\Http\Controllers\Api\V1\Barbeiros\BarbeirosHooksController;
 use App\Http\Controllers\Api\V1\Barbeiros\BarbeirosPanelController;
@@ -230,9 +231,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('google/redirect', [GoogleAuthController::class, 'redirect'])->name('google.redirect');
         Route::get('google/callback', [GoogleAuthController::class, 'callback'])->name('google.callback');
         Route::post('exchange', [GoogleAuthController::class, 'exchange'])->name('exchange');
-        // Entrada por e-mail sem Google configurado: ambiente local, ou acesso de teste (TEST_LOGIN_EMAILS + senha). 404 nos outros casos
+        // Entrada por e-mail: ambiente local, ou senha para TEST_LOGIN_EMAILS (com o Google configurado, só o superadmin). 404 nos outros casos
         Route::get('dev-email', [DevEmailLoginController::class, 'show'])->name('dev-email.show');
         Route::post('dev-email', [DevEmailLoginController::class, 'store'])->middleware('throttle:5,1')->name('dev-email.store');
+        // Cadastrar senha pelo link de uso único (php artisan auth:password-link)
+        Route::get('password/{user}/{token}', [PasswordLinkController::class, 'show'])->whereNumber('user')->where('token', '[A-Za-z0-9]{64}')->name('password-link.show');
+        Route::post('password/{user}/{token}', [PasswordLinkController::class, 'store'])->whereNumber('user')->where('token', '[A-Za-z0-9]{64}')->name('password-link.store');
     });
     // Conta central (ADR-090): troca do código, só de servidor para servidor (um IP por sistema, por isso o limite maior)
     Route::post('auth/connect/{client}/token', [ConnectController::class, 'token'])->where('client', '[a-z]+')->middleware('throttle:300,1')->name('auth.connect.token');

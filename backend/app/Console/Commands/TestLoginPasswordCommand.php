@@ -58,7 +58,7 @@ class TestLoginPasswordCommand extends Command
 
         $user->forceFill(['password' => $password])->save(); // cast "hashed" no modelo
         $audit->log('identity.test_login_password_set', $user);
-        $this->info('Senha definida. Entre pelo botão "Entrar com Google" de qualquer site.');
+        $this->info('Senha definida. Entre em '.route('api.v1.auth.dev-email.show'));
 
         return self::SUCCESS;
     }

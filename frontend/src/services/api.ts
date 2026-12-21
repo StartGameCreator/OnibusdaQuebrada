@@ -48,6 +48,8 @@ export async function api<T>(path: string, { method = 'GET', body, signal, devic
 }
 
 export const googleLoginUrl = () => `${API_URL}/auth/google/redirect`
+/** Entrada com senha, só para o superadmin (reserva caso o Google falhe). */
+export const adminPasswordLoginUrl = () => `${API_URL}/auth/dev-email`
 
 /** Envio multipart (imagens, anexos). Não define Content-Type: o navegador gera o boundary. */
 export async function apiUpload<T>(path: string, form: FormData, method = 'POST'): Promise<T> {

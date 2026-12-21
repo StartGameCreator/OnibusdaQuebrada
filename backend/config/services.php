@@ -8,7 +8,7 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
-    // Acesso de teste por e-mail e senha enquanto o Google não está configurado (DevEmailLoginController).
+    // Acesso de teste por e-mail e senha enquanto o Google não está configurado; depois, só superadmin (DevEmailLoginController).
     // Só os e-mails listados (separados por vírgula); a senha é definida no servidor com
     // php artisan auth:test-login-password. Desliga sozinho quando GOOGLE_CLIENT_ID é preenchido.
     'test_login' => ['emails' => env('TEST_LOGIN_EMAILS', '')],

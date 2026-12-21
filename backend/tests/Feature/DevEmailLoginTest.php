@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Domains\Identity\Models\Role;
 use App\Domains\Identity\Models\User;
+use App\Http\Controllers\Api\V1\Auth\DevEmailLoginController;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 class DevEmailLoginTest extends TestCase
@@ -134,13 +138,82 @@ class DevEmailLoginTest extends TestCase
         $this->post('/api/v1/auth/dev-email', ['email' => 'teste@example.com', 'password' => 'senha-forte-123'])->assertStatus(429);
     }
 
-    public function test_test_mode_turns_off_when_google_is_configured(): void
+    public function test_with_google_configured_only_superadmin_keeps_password_login(): void
+    {
+        $user = $this->makeTestAccount();
+        config(['services.google.client_id' => 'abc.apps.googleusercontent.com']);
+        $login = ['email' => 'teste@example.com', 'password' => 'senha-forte-123', 'app' => 'onibus'];
+
+        $this->get('/api/v1/auth/dev-email')->assertOk()->assertSee('ACESSO DA ADMINISTRAÇÃO');
+        $this->post('/api/v1/auth/dev-email', $login)
+            ->assertRedirect(route('api.v1.auth.dev-email.show', ['app' => 'onibus', 'erro' => 'senha']));
+
+        $user->roles()->attach(Role::where('slug', 'super_admin')->value('id'));
+        $res = $this->post('/api/v1/auth/dev-email', $login);
+        $this->assertStringContainsString('/auth/retorno?code=', (string) $res->headers->get('Location'));
+    }
+
+    public function test_too_many_wrong_passwords_for_one_email_block_it_from_any_ip(): void
     {
         $this->makeTestAccount();
-        config(['services.google.client_id' => 'abc.apps.googleusercontent.com']);
+        for ($i = 0; $i < 30; $i++) {
+            RateLimiter::hit(DevEmailLoginController::failuresKey('teste@example.com'), 3600);
+        }
+        $this->post('/api/v1/auth/dev-email', ['email' => 'teste@example.com', 'password' => 'senha-forte-123', 'app' => 'hub'])
+            ->assertRedirect(route('api.v1.auth.dev-email.show', ['app' => 'hub', 'erro' => 'senha']));
+    }
 
-        $this->get('/api/v1/auth/dev-email')->assertNotFound();
-        $this->post('/api/v1/auth/dev-email', ['email' => 'teste@example.com', 'password' => 'senha-forte-123'])->assertNotFound();
+    private function passwordLink(string $email): string
+    {
+        $this->assertSame(0, Artisan::call('auth:password-link', ['email' => $email]));
+        preg_match('#https?://\S+/auth/password/\S+#', Artisan::output(), $m);
+
+        return $m[0];
+    }
+
+    public function test_password_link_sets_password_once_and_ends_old_sessions(): void
+    {
+        $user = $this->makeTestAccount();
+        $user->createToken('antigo');
+        $link = $this->passwordLink('teste@example.com');
+
+        // Abrir (ou a prévia de um chat abrir) não gasta o link; senha inválida também não
+        $this->get($link)->assertOk()->assertSee('teste@example.com');
+        $this->post($link, ['password' => 'curta', 'password_confirmation' => 'curta'])->assertStatus(422);
+        $this->post($link, ['password' => 'nova-senha-789', 'password_confirmation' => 'diferente-789'])->assertStatus(422);
+        $this->assertTrue(Hash::check('senha-forte-123', $user->fresh()->password));
+
+        $this->post($link, ['password' => 'nova-senha-789', 'password_confirmation' => 'nova-senha-789'])->assertOk()->assertSee('Senha cadastrada');
+        $this->assertTrue(Hash::check('nova-senha-789', $user->fresh()->password));
+        $this->assertSame(0, $user->tokens()->count());
+
+        $this->post($link, ['password' => 'outra-senha-000', 'password_confirmation' => 'outra-senha-000'])->assertNotFound();
+        $this->get($link)->assertNotFound();
+        $this->assertTrue(Hash::check('nova-senha-789', $user->fresh()->password));
+    }
+
+    public function test_password_link_expires_and_a_new_one_cancels_the_old(): void
+    {
+        $this->makeTestAccount();
+        $old = $this->passwordLink('teste@example.com');
+        $new = $this->passwordLink('teste@example.com');
+        $this->get($old)->assertNotFound();
+        $this->get($new)->assertOk();
+
+        $this->travel(31)->minutes();
+        $this->get($new)->assertNotFound();
+    }
+
+    public function test_password_link_only_for_accounts_that_can_use_a_password(): void
+    {
+        $user = $this->makeTestAccount();
+        User::factory()->create(['email' => 'fora@example.com']);
+        $this->artisan('auth:password-link', ['email' => 'fora@example.com'])->assertFailed();
+        $this->artisan('auth:password-link', ['email' => 'ninguem@example.com'])->assertFailed();
+
+        $link = $this->passwordLink('teste@example.com');
+        $user->forceFill(['status' => 'suspended'])->save();
+        $this->get($link)->assertNotFound();
     }
 
     public function test_password_command_only_for_listed_existing_accounts(): void

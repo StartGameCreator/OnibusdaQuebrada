@@ -118,7 +118,7 @@ HTML);
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>{$title}</title>
 <style>body{font-family:system-ui,sans-serif;background:#111;color:#eee;display:grid;place-items:center;min-height:100vh;margin:0}
-form,main{background:#1d1d1d;padding:24px;border-radius:16px;width:min(22rem,90vw)}h1{font-size:1.2rem;margin:0 0 4px}
+form,main{box-sizing:border-box;background:#1d1d1d;padding:24px;border-radius:16px;width:min(22rem,90vw)}h1{font-size:1.2rem;margin:0 0 4px}
 .tag{display:inline-block;background:#f5b400;color:#111;font-weight:700;font-size:.7rem;padding:2px 8px;border-radius:99px}
 p{font-size:.85rem;color:#bbb}a.btn{display:block;text-align:center;text-decoration:none}input,button,a.btn{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;font-size:1rem;margin-top:8px}
 input{border:1px solid #444;background:#111;color:#eee}button,a.btn{border:0;background:#f5b400;color:#111;font-weight:700;cursor:pointer}.err{color:#ff8a80}</style></head>

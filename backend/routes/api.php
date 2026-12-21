@@ -1503,6 +1503,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('imports', [DataManagementController::class, 'imports'])->name('imports.index');
             Route::post('imports/gtfs', [DataManagementController::class, 'importGtfs'])->name('imports.gtfs');
             Route::put('radio', [RadioController::class, 'saveStation'])->name('radio.save');
+            Route::get('radio/video', [RadioController::class, 'video'])->name('radio.video.show');
+            Route::put('radio/video', [RadioController::class, 'saveVideo'])->name('radio.video.update');
             Route::get('radio/audience', [RadioAudienceController::class, 'show'])->name('radio.audience.show');
             // Cultura da Quebrada — moderação, assessoria e planos
             Route::get('cultura/reports', [CulturaAdminController::class, 'reports'])->name('cultura.reports.index');

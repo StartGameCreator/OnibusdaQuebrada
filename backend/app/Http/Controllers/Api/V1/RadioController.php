@@ -6,12 +6,14 @@ use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Identity\Enums\RoleSlug;
 use App\Domains\Radio\Models\RadioProgram;
 use App\Domains\Radio\Models\RadioStation;
+use App\Domains\Radio\Support\StudioVideo;
 use App\Domains\Schedule\Services\ScheduleQuery;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\ValidationException;
 
 /** Rádio web: dados públicos do player e administração da estação/programação. */
 class RadioController extends Controller
@@ -67,6 +69,53 @@ class RadioController extends Controller
         $this->audit->log('radio.station.saved', $station);
 
         return response()->json(['data' => $station]);
+    }
+
+    /** GET /api/v1/admin/radio/video — câmera do estúdio (janela de vídeo do locutor no site da rádio) */
+    public function video(Request $request): JsonResponse
+    {
+        $this->guard($request);
+
+        return response()->json(['data' => $this->videoData(RadioStation::firstOrFail())]);
+    }
+
+    /** PUT /api/v1/admin/radio/video — liga/desliga e troca a fonte do vídeo (lista fechada, ver StudioVideo) */
+    public function saveVideo(Request $request): JsonResponse
+    {
+        $this->guard($request);
+        $station = RadioStation::firstOrFail();
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'url' => ['nullable', 'string', 'max:2000'],
+            'title' => ['nullable', 'string', 'max:80'],
+        ]);
+        $url = trim((string) ($data['url'] ?? ''));
+        $parsed = $url === '' ? null : StudioVideo::parse($url);
+        if ($url !== '' && ! $parsed) {
+            throw ValidationException::withMessages(['url' => 'Link não reconhecido. Use a live do YouTube (link do vídeo ou do canal), Vimeo, Facebook ou uma transmissão própria em HTTPS (.m3u8, .mp4 ou .webm).']);
+        }
+        if ($data['enabled'] && ! $parsed) {
+            throw ValidationException::withMessages(['url' => 'Informe o link do vídeo para ligar a câmera.']);
+        }
+        $station->fill([
+            'video_enabled' => $data['enabled'],
+            'video_provider' => $parsed['provider'] ?? null,
+            'video_ref' => $parsed['ref'] ?? null,
+            'video_title' => ($data['title'] ?? null) ?: null,
+        ])->save();
+        $this->audit->log('radio.video.saved', $station);
+
+        return response()->json(['data' => $this->videoData($station)]);
+    }
+
+    private function videoData(RadioStation $station): array
+    {
+        return [
+            'enabled' => $station->video_enabled,
+            'url' => $station->video_provider && $station->video_ref ? StudioVideo::inputFor($station->video_provider, $station->video_ref) : null,
+            'title' => $station->video_title,
+            'preview' => $station->video_provider && $station->video_ref ? StudioVideo::toArray($station->video_provider, $station->video_ref) : null,
+        ];
     }
 
     /** POST /api/v1/admin/radio/programs */

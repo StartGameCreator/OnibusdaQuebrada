@@ -66,6 +66,7 @@ Atualizado em 20/12/2026.
 | **Rádio da Quebrada — integração AzuraCast (programação, locutores, músicas, controle)** | ✓ | ✓ painel | ✓ (HTTP simulado) | ✗ |
 | **Rádio — containers AzuraCast, vigia, reinício automático e backup** | ✓ scripts | — | ✓ (reinício) | ✗ (não instalado) |
 | **Rádio — site radio.daquebrada.app.br (player, programação, pedidos)** | ✓ | ✓ (`radio-web/`) | ✓ | ✗ |
+| **Rádio — câmera do estúdio (janela de vídeo do locutor no topo do site; YouTube/Vimeo/Facebook pela lista fechada ou HLS/MP4 próprio, sem som)** | ✓ | ✓ (`radio-web/`, painel Rádio web) | ✓ | ✗ (falta testar com a live real) |
 | **Rádio — salas de bate-papo públicas com moderação** | ✓ | ✓ | ✓ | ✗ |
 | **Notícias — redação (repórter/editor, revisão, agendamento, errata, editorias, pautas)** | ✓ | ✓ painel | ✓ | ✗ |
 | **Notícias — portal noticias.daquebrada.app.br (capa, matéria, editorias, busca, pauta, RSS, prévia social)** | ✓ | ✓ (`news-web/`) | ✓ | ✗ |

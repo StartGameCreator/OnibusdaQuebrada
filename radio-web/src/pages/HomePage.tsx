@@ -5,6 +5,7 @@ import { api } from '@/services/api'
 import { usePlayer } from '@/stores/playerStore'
 import { useNowPlaying } from '@/hooks/useNowPlaying'
 import { Equalizer, Loading } from '@/components/States'
+import { StudioCam } from '@/components/StudioCam'
 import { NewsSection, PromosSection, SponsorBanner, StoresSection } from '@/components/HomeSections'
 import { ECOSYSTEM } from '@/ecosystem'
 import type { Room } from '@/types'
@@ -21,7 +22,9 @@ export function HomePage() {
   const song = now.now_playing
 
   return (
-    <div className="space-y-10 pb-6 pt-4 lg:space-y-14">
+    <div className="space-y-10 pb-6 lg:space-y-14 lg:pt-4">
+      <div className="space-y-4 lg:space-y-6">
+      <StudioCam now={now} />
       <div className="grid gap-4 px-4 lg:grid-cols-[1.6fr_1fr]">
       <section aria-label="No ar" className="hero-gradient glow relative overflow-hidden rounded-3xl p-5 sm:p-8">
         <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider">
@@ -69,6 +72,7 @@ export function HomePage() {
           <span><span className="block font-bold">Programação</span><span className="block text-xs text-neutral-400">{now.current_program ? `Agora: ${now.current_program.name}` : 'Veja o que vem por aí'}</span></span>
         </Link>
       </aside>
+      </div>
       </div>
 
       <SponsorBanner />

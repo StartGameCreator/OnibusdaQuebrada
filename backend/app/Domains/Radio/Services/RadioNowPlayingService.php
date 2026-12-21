@@ -38,6 +38,7 @@ class RadioNowPlayingService
             'listeners' => null,
             'requests_enabled' => false,
             'current_program' => $this->currentProgram($station),
+            'video' => $station->studioVideo(),
         ];
 
         if (! $station->hasAzuraCast()) {

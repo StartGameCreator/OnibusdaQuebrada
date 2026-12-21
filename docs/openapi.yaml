@@ -54,6 +54,15 @@ paths:
     get: { tags: [Público], summary: Saúde dos serviços, responses: { '200': { description: OK }, '503': { description: Degradado } } }
   /config:
     get: { tags: [Público], summary: Configurações públicas do PWA, responses: { '200': { description: OK } } }
+  /marketing/tags/{site}:
+    get: { tags: [Público], summary: 'IDs públicos das tags de marketing do site, por categoria de consentimento (ADR-089)', parameters: [{ name: site, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK }, '404': { description: Site desconhecido } } }
+  /marketing/verification/{file}:
+    get: { tags: [Público], summary: 'Arquivo de verificação do Search Console (google….html) ou BingSiteAuth.xml', parameters: [{ name: file, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK }, '404': { description: Não configurado } } }
+  /admin/marketing:
+    get: { tags: [Administração], security: [{ bearer: [] }], summary: 'Integrações de marketing: provedores, campos (tokens mascarados), sites e verificação (superadmin)', responses: { '200': { description: OK }, '403': { description: Só superadmin } } }
+    put: { tags: [Administração], security: [{ bearer: [] }], summary: 'Salva valores, apaga (clear), escolhe sites e pausa (superadmin)', responses: { '200': { description: OK }, '422': { description: Formato inválido } } }
+  /admin/marketing/test/{provider}:
+    post: { tags: [Administração], security: [{ bearer: [] }], summary: 'Evento de teste pela API do servidor (google, meta, tiktok)', parameters: [{ name: provider, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
   /municipalities:
     get: { tags: [Público], summary: Municípios e regiões administrativas, responses: { '200': { description: OK } } }
   /geo/nearest:

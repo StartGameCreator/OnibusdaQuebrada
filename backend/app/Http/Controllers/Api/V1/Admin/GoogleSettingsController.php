@@ -26,7 +26,7 @@ class GoogleSettingsController extends Controller
         $this->guard($r);
 
         return response()->json(['data' => [
-            'keys' => $this->settings->describe(),
+            'keys' => $this->settings->describe('google'),
             'redirect_uri' => route('api.v1.auth.google.callback'),
             'configured_redirect' => config('services.google.redirect') ?: null,
             'test_login_active' => ! config('services.google.client_id'),
@@ -37,9 +37,10 @@ class GoogleSettingsController extends Controller
     public function update(Request $r): JsonResponse
     {
         $this->guard($r);
-        $keys = array_keys(IntegrationSettings::KEYS);
+        $keys = IntegrationSettings::keysOf('google');
         $rules = ['values' => ['sometimes', 'array:'.implode(',', $keys)], 'clear' => ['sometimes', 'array'], 'clear.*' => ['string', Rule::in($keys)]];
-        foreach (IntegrationSettings::KEYS as $key => $meta) {
+        foreach ($keys as $key) {
+            $meta = IntegrationSettings::KEYS[$key];
             $rules["values.$key"] = ['nullable', 'string', 'max:200', 'regex:'.$meta[4]];
         }
         $data = $r->validate($rules, [

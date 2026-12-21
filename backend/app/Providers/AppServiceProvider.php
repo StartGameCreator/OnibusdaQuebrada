@@ -11,6 +11,8 @@ use App\Domains\Tracking\Services\PositionValidator;
 use App\Domains\Tracking\Stores\MemoryLivePositionStore;
 use App\Domains\Tracking\Stores\RedisLivePositionStore;
 use App\Domains\Transit\Models\TransitLine;
+use App\Integrations\Marketing\HttpServerEventsClient;
+use App\Integrations\Marketing\ServerEventsClient;
 use App\Integrations\Payments\AsaasPaymentGateway;
 use App\Integrations\Payments\PaymentGateway;
 use App\Integrations\Payments\SandboxPaymentGateway;
@@ -39,6 +41,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(ServerEventsClient::class, HttpServerEventsClient::class);
+
         $this->app->singleton(LivePositionStore::class, function () {
             return config('onibus.tracking.live_store') === 'memory'
                 ? new MemoryLivePositionStore

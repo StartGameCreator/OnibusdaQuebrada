@@ -1,15 +1,16 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { onConsentChange, readConsent, type Consent } from '@/marketing/marketing'
 
-/** Consentimento de cookies de publicidade (LGPD). AdSense só carrega com "aceito". */
-interface ConsentState {
-  ads: 'accepted' | 'denied' | null
-  set: (v: 'accepted' | 'denied') => void
-}
+/**
+ * Consentimento de cookies de publicidade (LGPD). AdSense só carrega com "aceito".
+ * A escolha vem do aviso único de cookies do ecossistema (src/marketing, ADR-089): categoria "Publicidade".
+ */
+interface ConsentState { ads: 'accepted' | 'denied' | null }
 
-export const useConsent = create<ConsentState>()(
-  persist((set) => ({ ads: null, set: (ads) => set({ ads }) }), { name: 'odq-consent' }),
-)
+const toAds = (c: Consent | null): ConsentState['ads'] => (c ? (c.marketing ? 'accepted' : 'denied') : null)
+
+export const useConsent = create<ConsentState>()(() => ({ ads: toAds(readConsent()) }))
+onConsentChange((c) => useConsent.setState({ ads: toAds(c) }))
 
 let adsenseLoaded = false
 export function loadAdsense(client: string) {

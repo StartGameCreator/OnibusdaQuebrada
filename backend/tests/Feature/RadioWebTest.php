@@ -172,6 +172,44 @@ class RadioWebTest extends TestCase
         $this->getJson('/api/v1/admin/radio/azuracast')->assertOk()->assertJsonPath('data.has_api_key', true)->assertJsonMissingPath('data.api_key');
     }
 
+    public function test_studio_video_is_admin_only_closed_list_and_public_when_enabled(): void
+    {
+        $this->station(['azuracast_base_url' => null, 'azuracast_station' => null]);
+        $this->getJson('/api/v1/radio-web/now')->assertOk()->assertJsonPath('data.video', null);
+
+        Sanctum::actingAs(User::factory()->withRole('passenger')->create());
+        $this->putJson('/api/v1/admin/radio/video', ['enabled' => true, 'url' => 'https://www.youtube.com/live/dQw4w9WgXcQ'])->assertForbidden();
+
+        Sanctum::actingAs(User::factory()->withRole('radio_admin')->create());
+        // Fora da lista fechada, HTTP sem S e HTML com script são recusados
+        $this->putJson('/api/v1/admin/radio/video', ['enabled' => true, 'url' => 'https://example.com/pagina'])->assertUnprocessable();
+        $this->putJson('/api/v1/admin/radio/video', ['enabled' => true, 'url' => 'http://camera.radio.test/live.m3u8'])->assertUnprocessable();
+        $this->putJson('/api/v1/admin/radio/video', ['enabled' => true, 'url' => ''])->assertUnprocessable();
+
+        // Live do canal do YouTube: sempre pelo domínio sem cookies e sem som (o áudio é o da rádio)
+        $this->putJson('/api/v1/admin/radio/video', ['enabled' => true, 'url' => 'https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv/live', 'title' => 'Estúdio ao vivo'])
+            ->assertOk()->assertJsonPath('data.url', 'https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv/live');
+        $this->getJson('/api/v1/radio-web/now')->assertOk()
+            ->assertJsonPath('data.video.kind', 'embed')
+            ->assertJsonPath('data.video.title', 'Estúdio ao vivo')
+            ->assertJsonPath('data.video.embed_url', 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCabcdefghijklmnopqrstuv&autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1');
+
+        // Código <iframe> colado vira provedor + referência
+        $this->putJson('/api/v1/admin/radio/video', ['enabled' => true, 'url' => '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" onload="alert(1)"></iframe>'])->assertOk();
+        $video = $this->getJson('/api/v1/radio-web/now')->json('data.video');
+        $this->assertStringStartsWith('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', $video['embed_url']);
+        $this->assertStringContainsString('mute=1', $video['embed_url']);
+
+        // Transmissão própria em HLS
+        $this->putJson('/api/v1/admin/radio/video', ['enabled' => true, 'url' => 'https://camera.radio.test/hls/estudio.m3u8'])->assertOk();
+        $this->getJson('/api/v1/radio-web/now')->assertJsonPath('data.video.kind', 'hls')->assertJsonPath('data.video.src', 'https://camera.radio.test/hls/estudio.m3u8');
+
+        // Desligada: some do site, mas o link fica guardado no painel
+        $this->putJson('/api/v1/admin/radio/video', ['enabled' => false, 'url' => 'https://camera.radio.test/hls/estudio.m3u8'])->assertOk();
+        $this->getJson('/api/v1/radio-web/now')->assertJsonPath('data.video', null);
+        $this->getJson('/api/v1/admin/radio/video')->assertOk()->assertJsonPath('data.enabled', false)->assertJsonPath('data.url', 'https://camera.radio.test/hls/estudio.m3u8');
+    }
+
     public function test_health_monitor_restarts_station_after_threshold(): void
     {
         $st = $this->station();

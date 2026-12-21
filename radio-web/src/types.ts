@@ -1,5 +1,17 @@
 export interface Song { title: string; artist: string; album?: string | null; art: string | null; text: string }
 
+/** Câmera do estúdio (janela de vídeo do locutor). embed = player de fora (carrega ao tocar); hls/file = transmissão própria. */
+export interface StudioVideo {
+  provider: string
+  label: string
+  kind: 'embed' | 'hls' | 'file'
+  embed_url: string | null
+  watch_url: string | null
+  thumbnail_url: string | null
+  src?: string
+  title: string | null
+}
+
 export interface NowData {
   name: string
   description: string | null
@@ -16,6 +28,7 @@ export interface NowData {
   listeners: number | null
   requests_enabled: boolean
   current_program: { id: number; name: string; host: string | null; starts_at: string; ends_at: string } | null
+  video?: StudioVideo | null
 }
 
 export interface Program { id: number; name: string; host: string | null; weekday: number; starts_at: string; ends_at: string; description: string | null }

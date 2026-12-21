@@ -7,6 +7,7 @@ import { useHandoff, useMe } from '@/services/session'
 import { useAuthStore } from '@/stores/authStore'
 import { Avatar } from '@/components/Header'
 
+interface Connection { client: string; name: string; consented_at: string; last_used_at: string | null }
 interface Device { id: number; name: string; last_used_at: string | null; created_at: string; current: boolean }
 
 const ADMIN = ['super_admin', 'regional_admin', 'transport_company', 'fleet_manager', 'inspector', 'commercial_manager', 'moderator', 'radio_admin', 'news_editor', 'news_reporter', 'culture_advisor', 'woodwork_admin']
@@ -19,6 +20,8 @@ export function AccountPage() {
   const handoff = useHandoff()
   const devices = useQuery({ queryKey: ['devices'], queryFn: () => api<{ data: Device[] }>('/me/devices'), enabled: logged })
   const revoke = useMutation({ mutationFn: (id: number) => api(`/me/devices/${id}`, { method: 'DELETE' }), onSuccess: () => qc.invalidateQueries({ queryKey: ['devices'] }) })
+  const connections = useQuery({ queryKey: ['connections'], queryFn: () => api<{ data: Connection[] }>('/me/connections'), enabled: logged })
+  const disconnect = useMutation({ mutationFn: (c: string) => api(`/me/connections/${c}`, { method: 'DELETE' }), onSuccess: () => qc.invalidateQueries({ queryKey: ['connections'] }) })
   const out = useMutation({
     mutationFn: (all: boolean) => api(all ? '/auth/logout-all' : '/auth/logout', { method: 'POST' }),
     onSettled: () => { clear(); qc.clear(); navigate('/', { replace: true }) },
@@ -82,6 +85,18 @@ export function AccountPage() {
             ))}
             {devices.isLoading && <li className="py-3 text-sm text-neutral-500">Carregando…</li>}
           </ul>
+          {!!connections.data?.data.length && <>
+            <h3 className="mt-6 font-semibold">Lojas que usam esta conta</h3>
+            <p className="text-sm text-neutral-600">Desconectar impede novas entradas por aqui. A conta e os pedidos que já existem lá continuam lá.</p>
+            <ul className="mt-2 divide-y divide-black/5">
+              {connections.data.data.map((c) => (
+                <li key={c.client} className="flex items-center gap-3 py-2.5 text-sm">
+                  <span className="min-w-0 flex-1"><span className="block font-semibold">{c.name}</span><span className="text-xs text-neutral-500">Autorizado em {new Date(c.consented_at).toLocaleDateString('pt-BR')}</span></span>
+                  <button type="button" className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold hover:border-ink/30" onClick={() => disconnect.mutate(c.client)} disabled={disconnect.isPending}>Desconectar</button>
+                </li>
+              ))}
+            </ul>
+          </>}
         </div>
         <div className="soft-card p-7">
           <h2 className="flex items-center gap-2 text-xl font-semibold"><ShieldAlert className="h-5 w-5 text-alert" aria-hidden />Sair de tudo</h2>

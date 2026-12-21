@@ -8,6 +8,7 @@ use App\Domains\Company\Enums\MemberStatus;
 use App\Domains\Company\Models\Company;
 use App\Domains\Company\Models\CompanyMember;
 use App\Domains\Identity\Enums\RoleSlug;
+use App\Domains\Identity\Models\ConnectLink;
 use App\Domains\Tracking\Models\OperationalSession;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
@@ -136,6 +137,7 @@ class AccountController extends Controller
             'profile' => array_merge($user->only(['name', 'email', 'avatar_url', 'requested_profile', 'municipality_id', 'created_at', 'last_login_at']), ['phone' => $user->phone]),
             'roles' => $user->roles->pluck('slug'),
             'memberships' => $user->memberships->map(fn ($m) => ['company' => $m->company?->trade_name, 'position' => $m->position->value, 'status' => $m->status->value]),
+            'connections' => ConnectLink::where('user_id', $user->id)->get(['client', 'consented_at', 'last_used_at', 'revoked_at']),
             'operational_sessions' => OperationalSession::where('user_id', $user->id)
                 ->get(['started_at', 'ended_at', 'vehicle_id', 'line_variant_id', 'shift']),
         ]);

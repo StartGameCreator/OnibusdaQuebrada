@@ -39,6 +39,8 @@ final class GoogleLoginService
             $user->forceFill([
                 'google_id' => $user->google_id ?: $google['id'],
                 'avatar_url' => $google['avatar'] ?: $user->avatar_url,
+                // O Google confirmou este e-mail (só vale se for o mesmo guardado na conta)
+                'email_verified_at' => $user->email_verified_at ?? (mb_strtolower($user->email) === $google['email'] ? now() : null),
             ])->save();
         }
 

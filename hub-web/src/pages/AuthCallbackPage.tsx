@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, googleLoginUrl } from '@/services/api'
+import { takePendingPath } from '@/services/connect'
 import { useAuthStore } from '@/stores/authStore'
 
 /** Retorno do Google: troca o código de uso único por um token deste site. */
@@ -17,7 +18,7 @@ export function AuthCallbackPage() {
     window.history.replaceState(null, '', '/auth/retorno')
     const device = `Daquebrada (site central) · ${/Android|iPhone|iPad/i.test(navigator.userAgent) ? 'celular' : 'computador'} · ${new Date().toLocaleDateString('pt-BR')}`
     api<{ token: string }>('/auth/exchange', { method: 'POST', body: { code, device_name: device }, auth: false })
-      .then(({ token }) => { setToken(token); navigate('/conta', { replace: true }) })
+      .then(({ token }) => { setToken(token); navigate(takePendingPath() ?? '/conta', { replace: true }) })
       .catch((e: Error) => setError(e.message))
   }, [params, navigate, setToken])
   return (

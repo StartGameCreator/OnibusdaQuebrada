@@ -58,9 +58,12 @@ return [
 
     // Reuniões da redação: Google Agenda cria o evento com Google Meet e envia os convites
     // Google Maps Platform (Motorista da Quebrada): chave de servidor para Rotas, Places e Geocoding.
-    // A chave do navegador (mapa) fica no .env do motorista-web, restrita ao domínio.
+    // A chave do navegador (mapa, restrita ao domínio) vai ao motorista-web pela API (/motorista/catalog).
+    // Todas podem ser editadas pelo superadmin no painel (Admin → Chaves do Google), que vale por cima do .env.
     'google_maps' => [
         'server_key' => env('GOOGLE_MAPS_SERVER_KEY'),
+        'browser_key' => env('GOOGLE_MAPS_BROWSER_KEY'),
+        'map_id' => env('GOOGLE_MAPS_MAP_ID'),
         'region' => 'br',
         'language' => 'pt-BR',
     ],

@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router'
-import { Building2, BusFront, CalendarClock, CreditCard, ExternalLink, FileText, FileUp, Headphones, HeartPulse, LayoutDashboard, MapPin, MapPinned, Megaphone, MessagesSquare, Newspaper, Radar, Radio, Route, Rss, ShieldAlert, ShoppingBag, TriangleAlert, Video, Wrench, GraduationCap, PartyPopper, CarTaxiFront, Hammer, Scissors } from 'lucide-react'
+import { Building2, BusFront, CalendarClock, CreditCard, ExternalLink, FileText, FileUp, Headphones, HeartPulse, KeyRound, LayoutDashboard, MapPin, MapPinned, Megaphone, MessagesSquare, Newspaper, Radar, Radio, Route, Rss, ShieldAlert, ShoppingBag, TriangleAlert, Video, Wrench, GraduationCap, PartyPopper, CarTaxiFront, Hammer, Scissors } from 'lucide-react'
 import { ECOSYSTEM } from '@/ecosystem'
 import { MessengerDock } from '@/modules/messenger/MessengerDock'
 import { useRadioStore } from '@/modules/radio/radioStore'
@@ -10,6 +10,7 @@ import { MeetingBanner } from '@/modules/admin/MeetingsPage'
 const items = [
   { to: '/admin', label: 'Painel', icon: LayoutDashboard, end: true },
   { to: '/admin/saude', label: 'Saúde do Sistema', icon: HeartPulse, superOnly: true },
+  { to: '/admin/google', label: 'Chaves do Google', icon: KeyRound, superOnly: true },
   { to: '/admin/operacao', label: 'Central de operação', icon: Radar },
   { to: '/admin/empresas', label: 'Empresas', icon: Building2 },
   { to: '/admin/veiculos', label: 'Veículos', icon: BusFront },

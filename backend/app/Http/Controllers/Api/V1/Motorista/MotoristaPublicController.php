@@ -26,7 +26,10 @@ class MotoristaPublicController extends Controller
             'vehicle_kinds' => RideCatalog::VEHICLE_KINDS, 'docs' => RideCatalog::DOCS, 'payments' => RideCatalog::PAYMENTS,
             'cancel_reasons' => ['passenger' => RideCatalog::CANCEL_REASONS_PASSENGER, 'driver' => RideCatalog::CANCEL_REASONS_DRIVER],
             'rating_tags' => ['driver' => RideCatalog::RATING_TAGS_DRIVER, 'passenger' => RideCatalog::RATING_TAGS_PASSENGER],
-            'google' => $this->geo->enabled(), 'checkout_enabled' => (bool) config('onibus.rides.checkout_enabled'),
+            'google' => $this->geo->enabled(),
+            // Chave de NAVEGADOR (pública por natureza, restrita ao domínio no Google Cloud); a de servidor nunca sai daqui
+            'maps_browser_key' => config('services.google_maps.browser_key') ?: null, 'maps_map_id' => config('services.google_maps.map_id') ?: null,
+            'checkout_enabled' => (bool) config('onibus.rides.checkout_enabled'),
             'request_timeout_seconds' => (int) config('onibus.rides.request_timeout_seconds'), 'ping_seconds' => (int) config('onibus.rides.driver_ping_seconds'),
         ]]);
     }

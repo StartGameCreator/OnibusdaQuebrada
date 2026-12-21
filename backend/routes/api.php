@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\Admin\DataManagementController;
 use App\Http\Controllers\Api\V1\Admin\EventosAdminController;
 use App\Http\Controllers\Api\V1\Admin\FleetMonitorController;
 use App\Http\Controllers\Api\V1\Admin\GambirasModerationController;
+use App\Http\Controllers\Api\V1\Admin\GoogleSettingsController;
 use App\Http\Controllers\Api\V1\Admin\MarcenariaAdminController;
 use App\Http\Controllers\Api\V1\Admin\MeetingController;
 use App\Http\Controllers\Api\V1\Admin\MessengerModerationController;
@@ -1593,6 +1594,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('messenger/reports', [MessengerModerationController::class, 'index'])->name('messenger.reports.index');
             Route::post('messenger/reports/{report}/resolve', [MessengerModerationController::class, 'resolve'])->name('messenger.reports.resolve');
             Route::post('messenger/users/{userId}/unban', [MessengerModerationController::class, 'unban'])->whereNumber('userId')->name('messenger.users.unban');
+            // Chaves do Google: login e mapas (superadmin)
+            Route::get('google', [GoogleSettingsController::class, 'show'])->name('google.show');
+            Route::put('google', [GoogleSettingsController::class, 'update'])->middleware('throttle:20,1')->name('google.update');
             // Saúde do Sistema (superadmin)
             Route::prefix('system-health')->name('system-health.')->controller(SystemHealthController::class)->group(function () {
                 Route::get('/', 'overview')->name('overview');

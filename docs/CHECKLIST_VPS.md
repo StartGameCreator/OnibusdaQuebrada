@@ -34,7 +34,7 @@ Não dependem de terceiros — gere e cole no `backend/.env` (copiado de `.env.e
 ## 3. Contas externas essenciais 🔴
 
 ### Google Cloud — login de todos os sites
-- [ ] Criar cliente OAuth (Web) → `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+- [ ] Criar cliente OAuth (Web) → `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (podem ser coladas pelo superadmin em Admin → Chaves do Google, que vale por cima do .env)
 - [ ] URIs de retorno autorizados:
   - `https://api.daquebrada.app.br/api/v1/auth/google/callback` (login)
   - `https://api.daquebrada.app.br/api/v1/ai/google/callback` (Gemini e Google Meet)
@@ -44,7 +44,7 @@ Não dependem de terceiros — gere e cole no `backend/.env` (copiado de `.env.e
 
 ### Google Maps Platform
 - [ ] `GOOGLE_MAPS_SERVER_KEY` (Routes, Places, Geocoding) restrita pelo IP da VPS 🟡 Motorista e endereços
-- [ ] `motorista-web`: `VITE_GOOGLE_MAPS_BROWSER_KEY` (restrita por domínio) e `VITE_GOOGLE_MAPS_MAP_ID` 🟡
+- [ ] Chave de navegador (restrita a motorista.daquebrada.app.br) e Map ID: em Admin → Chaves do Google (vai ao `motorista-web` pela API, sem novo build); `VITE_GOOGLE_MAPS_BROWSER_KEY` só como alternativa 🟡
 - [ ] `motorista-app`: `GOOGLE_MAPS_ANDROID_KEY` / `GOOGLE_MAPS_IOS_KEY` e `EAS_PROJECT_ID` 🟡 só para gerar o APK/IPA
 
 ### Mapas (tiles)

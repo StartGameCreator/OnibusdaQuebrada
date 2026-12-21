@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domains\Administration\Services\IntegrationSettings;
 use App\Domains\Company\Models\Company;
 use App\Domains\Fleet\Models\Vehicle;
 use App\Domains\Identity\Models\User;
@@ -28,6 +29,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\ServiceProvider;
@@ -80,6 +82,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Chaves do Google salvas no painel (superadmin) valem por cima do .env; nos workers, reaplica antes de cada job
+        IntegrationSettings::apply();
+        Queue::before(fn () => IntegrationSettings::apply());
+
         // Busca de texto sem diferenciar maiúsculas nem acentos ("sao paulo" acha "São Paulo").
         // PostgreSQL: unaccent(coluna) ILIKE unaccent(?) (extensão criada na migração 000046).
         // Outros bancos (SQLite dos testes): LIKE comum.

@@ -60,7 +60,7 @@ class GoogleAuthController extends Controller
     public function redirect(Request $request): RedirectResponse|JsonResponse
     {
         if (! config('services.google.client_id')) {
-            // Só na máquina de desenvolvimento: entra por e-mail até o Google ser configurado
+            // Máquina de desenvolvimento, ou acesso de teste com senha (TEST_LOGIN_EMAILS), até o Google ser configurado
             if (DevEmailLoginController::enabled($request)) {
                 return redirect()->route('api.v1.auth.dev-email.show', ['app' => (string) $request->query('app')]);
             }

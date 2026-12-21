@@ -2,29 +2,39 @@ import { useEffect, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { DF_CENTER, mapStyle } from '@/mapStyle'
+import { api } from '@/services/api'
 
 /**
- * Mapa das corridas. Com VITE_GOOGLE_MAPS_BROWSER_KEY usa o Google Maps (JavaScript API); sem a chave, usa o MapLibre
+ * Mapa das corridas. Com a chave de navegador do Google (salva pelo superadmin no painel e entregue pela API em
+ * /motorista/catalog; VITE_GOOGLE_MAPS_BROWSER_KEY fica só como alternativa de build) usa o Google Maps (JavaScript API); sem a chave, usa o MapLibre
  * com o estilo de VITE_MAP_STYLE_URL. A interface é a mesma: marcadores, rota, enquadrar e "pino no centro" para escolher
  * o ponto arrastando o mapa (como nos apps de corrida).
  */
 export type MarkerKind = 'origin' | 'dest' | 'me' | 'car' | 'moto' | 'van' | 'utility' | 'truck' | 'store'
 export interface MapMarker { id: string; lat: number; lng: number; kind: MarkerKind; heading?: number | null; title?: string }
 
-const GKEY = import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY
-const GMAP_ID = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID
+interface MapsKeys { key: string | null; mapId: string | null }
+let keysPromise: Promise<MapsKeys> | null = null
+/** Chave do mapa em tempo de execução: a da API vale por cima da do build; sem resposta, fica a do build. */
+function mapsKeys(): Promise<MapsKeys> {
+  const built: MapsKeys = { key: import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY || null, mapId: import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || null }
+  keysPromise ??= api<{ data: { maps_browser_key?: string | null; maps_map_id?: string | null } }>('/motorista/catalog')
+    .then((r) => ({ key: r.data.maps_browser_key || built.key, mapId: r.data.maps_map_id || built.mapId }))
+    .catch(() => { keysPromise = null; return built })
+  return keysPromise
+}
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Gmaps = any
 let gPromise: Promise<Gmaps> | null = null
-function loadGoogle(): Promise<Gmaps> {
+function loadGoogle(key: string): Promise<Gmaps> {
   if (gPromise) return gPromise
   gPromise = new Promise((resolve, reject) => {
     const w = window as any
     if (w.google?.maps?.Map) { resolve(w.google.maps); return }
     w.__mdqGmaps = () => resolve(w.google.maps)
     const s = document.createElement('script')
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GKEY ?? '')}&v=weekly&language=pt-BR&region=BR&loading=async&callback=__mdqGmaps`
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&language=pt-BR&region=BR&loading=async&callback=__mdqGmaps`
     s.async = true
     s.onerror = () => { gPromise = null; reject(new Error('Google Maps indisponível')) }
     document.head.appendChild(s)
@@ -83,15 +93,17 @@ export function RideMap({ center, zoom = 14, markers = [], route, fitTo, pick = 
       ml.current = map
       setEngine('maplibre')
     }
-    if (GKEY) {
-      loadGoogle().then((maps) => {
+    void mapsKeys().then(({ key, mapId }) => {
+      if (cancelled) return
+      if (!key) { makeMapLibre(); return }
+      loadGoogle(key).then((maps) => {
         if (cancelled || !box.current) return
-        const map = new maps.Map(box.current, { center: start, zoom, disableDefaultUI: true, zoomControl: true, clickableIcons: false, gestureHandling: 'greedy', ...(GMAP_ID ? { mapId: GMAP_ID } : {}) })
+        const map = new maps.Map(box.current, { center: start, zoom, disableDefaultUI: true, zoomControl: true, clickableIcons: false, gestureHandling: 'greedy', ...(mapId ? { mapId } : {}) })
         map.addListener('idle', () => { if (pickRef.current) { const c = map.getCenter(); onCenterRef.current?.(c.lat(), c.lng()) } })
         g.current = { maps, map, line: null }
         setEngine('google')
       }).catch(makeMapLibre)
-    } else makeMapLibre()
+    })
     return () => {
       cancelled = true
       markersNow.forEach((v) => { try { v.obj.remove?.(); v.obj.setMap?.(null) } catch { /* */ } })

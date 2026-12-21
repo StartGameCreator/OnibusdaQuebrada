@@ -10,6 +10,8 @@ export interface Catalog {
   cancel_reasons: { passenger: string[]; driver: string[] }
   rating_tags: { driver: string[]; passenger: string[] }
   google: boolean
+  maps_browser_key?: string | null
+  maps_map_id?: string | null
   checkout_enabled: boolean
   request_timeout_seconds: number
   ping_seconds: number

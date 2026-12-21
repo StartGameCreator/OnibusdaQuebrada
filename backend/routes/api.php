@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\Admin\FleetMonitorController;
 use App\Http\Controllers\Api\V1\Admin\GambirasModerationController;
 use App\Http\Controllers\Api\V1\Admin\GoogleSettingsController;
 use App\Http\Controllers\Api\V1\Admin\MarcenariaAdminController;
+use App\Http\Controllers\Api\V1\Admin\MarketingSettingsController;
 use App\Http\Controllers\Api\V1\Admin\MeetingController;
 use App\Http\Controllers\Api\V1\Admin\MessengerModerationController;
 use App\Http\Controllers\Api\V1\Admin\MotoristaAdminController;
@@ -108,6 +109,7 @@ use App\Http\Controllers\Api\V1\Public\HealthAgentController;
 use App\Http\Controllers\Api\V1\Public\HealthController;
 use App\Http\Controllers\Api\V1\Public\LineController;
 use App\Http\Controllers\Api\V1\Public\LivePositionController;
+use App\Http\Controllers\Api\V1\Public\MarketingPublicController;
 use App\Http\Controllers\Api\V1\Public\OccurrenceController;
 use App\Http\Controllers\Api\V1\Public\OnboardController;
 use App\Http\Controllers\Api\V1\Public\PassengerAlertController;
@@ -133,6 +135,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     // WhatsApp CRM (ADR-086): token próprio, sem Sanctum
     Route::post('internal/whatsapp/order-status', [WhatsappCrmController::class, 'orderStatus'])->middleware('throttle:whatsapp-crm')->name('internal.whatsapp.order-status');
     Route::get('config', PublicConfigController::class)->name('config');
+    // Integrações de marketing (ADR-089): IDs públicos por site e arquivos de verificação (Search Console, Bing)
+    Route::get('marketing/tags/{site}', [MarketingPublicController::class, 'tags'])->where('site', '[a-z]+')->middleware('throttle:120,1')->name('marketing.tags.show');
+    Route::get('marketing/verification/{file}', [MarketingPublicController::class, 'verification'])->where('file', '[A-Za-z0-9.]+')->middleware('throttle:60,1')->name('marketing.verification.show');
     Route::get('municipalities', [GeographyController::class, 'municipalities'])->name('municipalities.index');
     Route::get('geo/states', [GeographyController::class, 'states'])->name('geo.states');
     Route::get('geo/nearest', [GeographyController::class, 'nearest'])->middleware('throttle:30,1')->name('geo.nearest');
@@ -1597,6 +1602,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             // Chaves do Google: login e mapas (superadmin)
             Route::get('google', [GoogleSettingsController::class, 'show'])->name('google.show');
             Route::put('google', [GoogleSettingsController::class, 'update'])->middleware('throttle:20,1')->name('google.update');
+            // Integrações de marketing: Google, Microsoft, Meta, TikTok e outras redes (superadmin, ADR-089)
+            Route::get('marketing', [MarketingSettingsController::class, 'show'])->name('marketing.show');
+            Route::put('marketing', [MarketingSettingsController::class, 'update'])->middleware('throttle:20,1')->name('marketing.update');
+            Route::post('marketing/test/{provider}', [MarketingSettingsController::class, 'test'])->where('provider', '[a-z]+')->middleware('throttle:10,1')->name('marketing.test');
             // Saúde do Sistema (superadmin)
             Route::prefix('system-health')->name('system-health.')->controller(SystemHealthController::class)->group(function () {
                 Route::get('/', 'overview')->name('overview');

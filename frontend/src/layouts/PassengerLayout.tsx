@@ -1,4 +1,3 @@
-import { ConsentBanner } from '@/modules/advertising/ConsentBanner'
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { Bus, Home, Map, Menu, Radio, User } from 'lucide-react'
@@ -27,7 +26,6 @@ export function PassengerLayout() {
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col">
       <NotificationWatcher />
       <MiniPlayer />
-      <ConsentBanner />
       <EcosystemDrawer open={menu} onClose={close} />
       {/* Messenger da Daquebrada (nunca na tela de condução do motorista) */}
       <MessengerDock app="onibus_app" listening={playing} mobileOffset={playing ? 'bottom-44' : 'bottom-24'} desktopOffset={playing ? 'lg:bottom-36' : 'lg:bottom-16'} />

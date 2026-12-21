@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers\Api\V1\News;
 
+use App\Domains\Geolocation\Models\Municipality;
+use App\Domains\Geolocation\Models\State;
 use App\Domains\News\Models\NewsArticle;
 use App\Domains\News\Models\NewsCategory;
 use App\Domains\News\Services\VideoEmbed;
 use App\Http\Controllers\Controller;
+use App\Support\Og\OgCoverImage;
+use App\Support\Og\OgHtml;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -25,28 +29,31 @@ class NewsPublicController extends Controller
         'politica' => ['name' => 'Política da Quebrada', 'tagline' => 'Política da Quebrada — da câmara da sua cidade ao Congresso', 'url' => 'politica_frontend_url', 'desc' => 'Política explicada a partir das quebradas: câmaras, prefeituras, estados, Congresso e eleições, com filtro por estado e cidade.'],
     ];
 
-    private string $portal = 'noticias';
-
-    public function __construct(Request $request)
+    /**
+     * Portal da requisição atual (?portal=). Lido a cada chamada, e não no construtor: o Laravel reaproveita a
+     * instância do controller entre requisições da mesma rota (testes e servidores de longa duração).
+     */
+    private function portal(): string
     {
-        $p = (string) $request->query('portal', 'noticias');
-        $this->portal = in_array($p, NewsArticle::PORTALS, true) ? $p : 'noticias';
+        $p = (string) request()->query('portal', 'noticias');
+
+        return in_array($p, NewsArticle::PORTALS, true) ? $p : 'noticias';
     }
 
     private function site(): string
     {
-        return rtrim((string) config('onibus.'.self::SITES[$this->portal]['url']), '/');
+        return rtrim((string) config('onibus.'.self::SITES[$this->portal()]['url']), '/');
     }
 
     private function base()
     {
-        return NewsArticle::public()->portal($this->portal)->with(['category', 'municipality:id,name,uf']);
+        return NewsArticle::public()->portal($this->portal())->with(['category', 'municipality:id,name,uf']);
     }
 
     /** GET /api/v1/news/categories?portal= */
     public function categories(): JsonResponse
     {
-        return response()->json(['data' => NewsCategory::where('is_active', true)->where('portal', $this->portal)->orderBy('sort')->get(['slug', 'name', 'description', 'color'])]);
+        return response()->json(['data' => NewsCategory::where('is_active', true)->where('portal', $this->portal())->orderBy('sort')->get(['slug', 'name', 'description', 'color'])]);
     }
 
     /**
@@ -57,9 +64,9 @@ class NewsPublicController extends Controller
     {
         $uf = strtoupper((string) $request->query('uf', ''));
         $since = now()->subDays(365);
-        $key = "news:places:{$this->portal}:".($uf ?: 'br');
+        $key = "news:places:{$this->portal()}:".($uf ?: 'br');
         $data = Cache::remember($key, 300, function () use ($uf, $since) {
-            $q = NewsArticle::public()->portal($this->portal)->where('published_at', '>=', $since);
+            $q = NewsArticle::public()->portal($this->portal())->where('published_at', '>=', $since);
             if (! preg_match('/^[A-Z]{2}$/', $uf)) {
                 return ['states' => $q->whereNotNull('state_uf')->selectRaw('state_uf AS uf, COUNT(*) AS total')->groupBy('state_uf')->orderByDesc('total')->get(),
                     'national' => (clone $q)->where('geo_scope', 'nacional')->count()];
@@ -76,7 +83,7 @@ class NewsPublicController extends Controller
     /** GET /api/v1/news/home?portal= — plantão, destaques, últimas e um bloco por editoria */
     public function home(): JsonResponse
     {
-        $data = Cache::remember('news:home:'.$this->portal, 60, function () {
+        $data = Cache::remember('news:home:'.$this->portal(), 60, function () {
             $breaking = $this->base()->where('is_breaking', true)->latest('published_at')->limit(3)->get();
             // Carrossel: destaques na ordem definida pelo editor; completa com as mais recentes que têm imagem
             $carousel = $this->base()->where('is_featured', true)
@@ -90,14 +97,14 @@ class NewsPublicController extends Controller
             $featured = $this->base()->where('is_featured', true)->latest('published_at')->limit(5)->get();
             $skip = $featured->pluck('id');
             $latest = $this->base()->whereNotIn('id', $skip)->latest('published_at')->limit(12)->get();
-            $sections = NewsCategory::where('is_active', true)->where('portal', $this->portal)->orderBy('sort')->get()->map(fn (NewsCategory $c) => [
+            $sections = NewsCategory::where('is_active', true)->where('portal', $this->portal())->orderBy('sort')->get()->map(fn (NewsCategory $c) => [
                 'category' => $c->only(['slug', 'name', 'color']),
                 'articles' => $this->base()->where('news_category_id', $c->id)->latest('published_at')->limit(4)->get()->map->toCardArray(),
             ])->filter(fn ($s) => count($s['articles']) > 0)->values();
 
             $since = now()->subDays(2)->toDateString();
             $ids = DB::table('news_article_views')->where('day', '>=', $since)
-                ->whereIn('news_article_id', NewsArticle::public()->portal($this->portal)->where('published_at', '>=', now()->subDays(30))->select('id'))
+                ->whereIn('news_article_id', NewsArticle::public()->portal($this->portal())->where('published_at', '>=', now()->subDays(30))->select('id'))
                 ->groupBy('news_article_id')->orderByRaw('SUM(total) DESC')->limit(5)->pluck('news_article_id')->all();
             $mostRead = $this->base()->whereIn('id', $ids)->get()
                 ->sortBy(fn (NewsArticle $a) => array_search($a->id, $ids, true))->values();
@@ -186,8 +193,8 @@ class NewsPublicController extends Controller
         $e = fn (?string $s) => htmlspecialchars((string) $s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<rss version="2.0"><channel>'
-            .'<title>'.$e(self::SITES[$this->portal]['name']).'</title><link>'.$e($site).'</link><language>pt-BR</language>'
-            .'<description>'.$e(self::SITES[$this->portal]['desc']).'</description>';
+            .'<title>'.$e(self::SITES[$this->portal()]['name']).'</title><link>'.$e($site).'</link><language>pt-BR</language>'
+            .'<description>'.$e(self::SITES[$this->portal()]['desc']).'</description>';
         foreach ($items as $a) {
             $url = $site.'/materia/'.$a->slug;
             $xml .= '<item><title>'.$e($a->title).'</title><link>'.$e($url).'</link><guid isPermaLink="true">'.$e($url).'</guid>'
@@ -210,7 +217,7 @@ class NewsPublicController extends Controller
         $site = $this->site();
         $a = $this->base()->with('author:id,name')->where('slug', $slug)->first();
         if (! $a) {
-            return $this->ogPage(['title' => self::SITES[$this->portal]['tagline'], 'url' => $site.'/', 'type' => 'website'], 404);
+            return $this->ogPage(['title' => self::SITES[$this->portal()]['tagline'], 'url' => $site.'/', 'type' => 'website'], 404);
         }
         $cover = $this->coverMeta($a);
         if (! $cover && $a->video_provider === 'youtube') {
@@ -221,7 +228,7 @@ class NewsPublicController extends Controller
         return $this->ogPage([
             'type' => 'article',
             'title' => $a->title,
-            'page_title' => $a->title.' | '.self::SITES[$this->portal]['name'],
+            'page_title' => $a->title.' | '.self::SITES[$this->portal()]['name'],
             'description' => $a->subtitle ?: mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags($a->body))), 0, 200),
             'url' => $site.'/materia/'.$a->slug,
             'image' => $cover['url'] ?? null,
@@ -244,21 +251,73 @@ class NewsPublicController extends Controller
     public function ogCategory(string $slug): Response
     {
         $site = $this->site();
-        $c = NewsCategory::where('slug', $slug)->where('portal', $this->portal)->where('is_active', true)->first();
+        $c = NewsCategory::where('slug', $slug)->where('portal', $this->portal())->where('is_active', true)->first();
 
         return $this->ogPage([
             'type' => 'website',
-            'title' => $c ? $c->name.' | '.self::SITES[$this->portal]['name'] : self::SITES[$this->portal]['tagline'],
+            'title' => $c ? $c->name.' | '.self::SITES[$this->portal()]['name'] : self::SITES[$this->portal()]['tagline'],
             'description' => $c?->description,
             'url' => $site.($c ? '/editoria/'.$c->slug : '/'),
         ], $c ? 200 : 404);
     }
 
-    /** Dimensões e tipo da capa (disco local); em armazenamento externo, só a URL. */
+    /**
+     * GET /api/v1/news/og/pagina/{page}/{uf?}/{id?} — prévia das demais páginas do portal (vídeos, últimas,
+     * estados, estado/cidade do IBGE, nacional, busca, expediente, envie sua pauta e privacidade).
+     */
+    public function ogStatic(string $page, ?string $uf = null, ?string $id = null): Response
+    {
+        $site = $this->site();
+        $name = self::SITES[$this->portal()]['name'];
+        $pages = [
+            'videos' => ['Vídeos', 'Reportagens em vídeo e transmissões ao vivo do '.$name.'.'],
+            'ultimas' => ['Últimas notícias', 'As matérias mais recentes do '.$name.', da mais nova para a mais antiga.'],
+            'estados' => ['Notícias por estado', 'Escolha o estado e a cidade para ver as matérias do '.$name.' sobre cada lugar.'],
+            'nacional' => ['Nacional', 'Matérias de alcance nacional do '.$name.'.'],
+            'busca' => ['Busca', 'Busque matérias do '.$name.' por assunto, tag, estado ou cidade.'],
+            'expediente' => ['Expediente', 'Quem faz o '.$name.' e como falar com a redação.'],
+            'envie-sua-pauta' => ['Envie sua pauta', 'Viu algo na sua quebrada? Mande a sua sugestão de pauta para a redação do '.$name.'.'],
+            'privacidade' => ['Privacidade', 'Como o '.$name.' trata os seus dados.'],
+        ];
+        $title = null;
+        $desc = null;
+        $path = '/'.$page;
+        if ($page === 'estado') {
+            // Estado e município só da lista do IBGE; fora dela, a prévia padrão do portal
+            $state = $uf ? State::where('uf', strtoupper($uf))->first(['name', 'uf']) : null;
+            $town = $state && $id ? Municipality::where('uf', $state->uf)->whereKey((int) $id)->first(['id', 'name', 'uf']) : null;
+            if ($state && (! $id || $town)) {
+                $where = $town ? "{$town->name} - {$town->uf}" : $state->name;
+                $title = $where;
+                $desc = "Notícias de {$where} no {$name}.";
+                $path = '/estado/'.$state->uf.($town ? '/'.$town->id : '');
+            }
+        } elseif (isset($pages[$page])) {
+            [$title, $desc] = $pages[$page];
+        }
+        if ($title === null) {
+            return $this->ogPage(['title' => self::SITES[$this->portal()]['tagline'], 'url' => $site.'/', 'type' => 'website'], 404);
+        }
+
+        return $this->ogPage([
+            'type' => 'website',
+            'title' => $title.' | '.$name,
+            'description' => $desc,
+            'url' => $site.$path,
+        ]);
+    }
+
+    /**
+     * Capa da matéria como JPEG 1200×630 (o WhatsApp e alguns robôs não leem WebP nem imagens muito pesadas).
+     * Se não der para gerar, a capa original com tamanho e tipo reais (disco local) ou só a URL.
+     */
     private function coverMeta(NewsArticle $a): array
     {
         if (! $a->cover_path) {
             return [];
+        }
+        if ($jpg = OgCoverImage::from('public', $a->cover_path, NewsArticle::OG_COVER_FOLDER)) {
+            return $jpg;
         }
         $meta = ['url' => $a->coverUrl()];
         try {
@@ -273,77 +332,11 @@ class NewsPublicController extends Controller
         return $meta;
     }
 
-    /**
-     * Monta a página. Sem imagem própria, usa a imagem padrão do portal (1200×630), igual à do index.html.
-     *
-     * @param  array{type: string, title: string, page_title?: string, description?: ?string, url: string, image?: ?string, image_type?: ?string, image_width?: ?int, image_height?: ?int, image_alt?: ?string, article?: array}  $m
-     */
+    /** Monta a página com o bloco padrão (App\Support\Og\OgHtml). Sem imagem própria, usa a imagem padrão do portal. */
     private function ogPage(array $m, int $status = 200): Response
     {
-        $site = $this->site();
-        $e = fn (?string $v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
-        $desc = ($m['description'] ?? '') ?: self::SITES[$this->portal]['desc'];
-        if (empty($m['image'])) {
-            $m['image'] = $site.'/og-image.png';
-            $m['image_type'] = 'image/png';
-            $m['image_width'] = 1200;
-            $m['image_height'] = 630;
-            $m['image_alt'] = self::SITES[$this->portal]['tagline'];
-        }
-        $alt = $m['image_alt'] ?? $m['title'];
+        $s = self::SITES[$this->portal()];
 
-        $tags = [
-            ['name', 'description', $desc],
-            ['property', 'og:locale', 'pt_BR'],
-            ['property', 'og:type', $m['type']],
-            ['property', 'og:site_name', self::SITES[$this->portal]['name']],
-            ['property', 'og:title', $m['title']],
-            ['property', 'og:description', $desc],
-            ['property', 'og:url', $m['url']],
-            ['property', 'og:image', $m['image']],
-            ['property', 'og:image:type', $m['image_type'] ?? null],
-            ['property', 'og:image:width', isset($m['image_width']) ? (string) $m['image_width'] : null],
-            ['property', 'og:image:height', isset($m['image_height']) ? (string) $m['image_height'] : null],
-            ['property', 'og:image:alt', $alt],
-            ['name', 'twitter:card', 'summary_large_image'],
-            ['name', 'twitter:title', $m['title']],
-            ['name', 'twitter:description', $desc],
-            ['name', 'twitter:image', $m['image']],
-            ['name', 'twitter:image:alt', $alt],
-        ];
-        if (! empty($m['video'])) {
-            // Player incorporável (YouTube) para redes que tocam o vídeo na própria prévia
-            array_push($tags,
-                ['property', 'og:video', $m['video']],
-                ['property', 'og:video:secure_url', $m['video']],
-                ['property', 'og:video:type', 'text/html'],
-                ['property', 'og:video:width', '1280'],
-                ['property', 'og:video:height', '720'],
-            );
-        }
-        if (! empty($m['article'])) {
-            $ar = $m['article'];
-            $tags[] = ['property', 'article:published_time', $ar['published_time'] ?? null];
-            $tags[] = ['property', 'article:modified_time', $ar['modified_time'] ?? null];
-            $tags[] = ['property', 'article:section', $ar['section'] ?? null];
-            foreach ($ar['tags'] ?? [] as $t) {
-                $tags[] = ['property', 'article:tag', $t];
-            }
-            $tags[] = ['name', 'author', $ar['author'] ?? null];
-        }
-
-        $head = '';
-        foreach ($tags as [$attr, $key, $value]) {
-            if ($value !== null && $value !== '') {
-                $head .= '<meta '.$attr.'="'.$e($key).'" content="'.$e($value).'">';
-            }
-        }
-        $title = $m['page_title'] ?? $m['title'];
-        $html = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'.$e($title).'</title>'
-            .'<link rel="canonical" href="'.$e($m['url']).'">'.$head
-            .'<meta http-equiv="refresh" content="0;url='.$e($m['url']).'"></head>'
-            .'<body><a href="'.$e($m['url']).'">'.$e($title).'</a></body></html>';
-
-        return response($html, $status, ['Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'public, max-age=300']);
+        return OgHtml::render(['name' => $s['name'], 'tagline' => $s['tagline'], 'desc' => $s['desc'], 'url' => $this->site()], $m, $status);
     }
 }

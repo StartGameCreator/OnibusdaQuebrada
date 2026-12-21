@@ -9,6 +9,7 @@ use App\Domains\News\Models\NewsTip;
 use App\Domains\News\Services\NewsWorkflow;
 use App\Domains\News\Services\VideoEmbed;
 use App\Http\Controllers\Controller;
+use App\Support\Og\OgCoverImage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -202,6 +203,7 @@ class NewsAdminController extends Controller
         $article->update(['cover_path' => $file->store('news/covers', 'public')]);
         if ($old) {
             Storage::disk('public')->delete($old);
+            OgCoverImage::forget('public', $old, NewsArticle::OG_COVER_FOLDER);
         }
 
         return response()->json(['data' => ['cover_url' => $article->coverUrl()]]);

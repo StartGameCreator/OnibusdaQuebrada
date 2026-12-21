@@ -508,6 +508,10 @@ paths:
     get: { tags: [Rádio], summary: 'No ar agora: música, capa, ao vivo, ouvintes, próxima, histórico (AzuraCast ou dados do painel)', responses: { '200': { description: OK } } }
   /radio-web/schedule:
     get: { tags: [Rádio], summary: 'Agenda do AzuraCast + grade editorial', responses: { '200': { description: OK } } }
+  /radio-web/og/{page}:
+    get: { tags: [Rádio], summary: 'Página Open Graph para robôs (início, programacao, pedidos, salas, regras, privacidade); sem tocando agora', parameters: [{ name: page, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+  /radio-web/og/sala/{slug}:
+    get: { tags: [Rádio], summary: 'Página Open Graph de uma sala ativa (nome e descrição, nunca mensagens)', parameters: [{ name: slug, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
   /radio-web/requests:
     get: { tags: [Rádio], summary: 'Músicas que podem ser pedidas (search, page)', responses: { '200': { description: OK } } }
   /radio-web/requests/{requestId}:
@@ -570,6 +574,10 @@ paths:
     get: { tags: [Notícias], summary: 'RSS 2.0 das últimas 30 matérias', responses: { '200': { description: OK } } }
   /news/og/{slug}:
     get: { tags: [Notícias], summary: 'Página Open Graph para prévias em redes sociais', parameters: [{ name: slug, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+  /news/og/pagina/{page}:
+    get: { tags: [Notícias], summary: 'Página Open Graph das listas do portal (videos, ultimas, estados, nacional, busca, expediente, envie-sua-pauta, privacidade); portal=politica', parameters: [{ name: page, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK }, '404': { description: 'Página desconhecida (prévia padrão)' } } }
+  /news/og/pagina/estado/{uf}/{id}:
+    get: { tags: [Notícias], summary: 'Página Open Graph de estado ou município (lista do IBGE; id opcional)', parameters: [{ name: uf, in: path, required: true, schema: { type: string } }, { name: id, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: OK } } }
   /news/tips:
     post: { tags: [Notícias], security: [{ bearer: [] }], summary: 'Envia pauta à redação (login; 5 por hora)', responses: { '201': { description: OK } } }
   /admin/news/articles:

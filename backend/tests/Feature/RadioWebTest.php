@@ -190,4 +190,37 @@ class RadioWebTest extends TestCase
         $this->assertNotNull($st->fresh()->last_recovery_at);
         $this->assertDatabaseHas('radio_health_events', ['event' => 'recovery_requested']);
     }
+
+    public function test_share_preview_pages_for_bots(): void
+    {
+        Http::fake();
+        $site = rtrim(config('onibus.radio_frontend_url'), '/');
+        $station = $this->station(['description' => 'Música da quebrada o dia todo.']);
+        $station->programs()->create(['name' => 'Manhã na Laje', 'weekday' => 1, 'starts_at' => '08:00', 'ends_at' => '10:00']);
+
+        $this->get('/api/v1/radio-web/og/')->assertOk(); // como o Nginx encaminha a página inicial
+        $home = $this->get('/api/v1/radio-web/og')->assertOk();
+        foreach (['og:locale" content="pt_BR"', 'og:type" content="website"', 'og:site_name" content="Rádio da Quebrada"', 'og:description" content="Música da quebrada o dia todo."', 'og:url" content="'.$site.'/"', 'og:image" content="'.$site.'/og-image.png"', 'og:image:width" content="1200"', 'twitter:card" content="summary_large_image"'] as $tag) {
+            $home->assertSee($tag, false);
+        }
+        // Nunca leva o "tocando agora" (a prévia fica em cache nas redes)
+        Http::assertNothingSent();
+
+        $this->get('/api/v1/radio-web/og/programacao')->assertOk()
+            ->assertSee('Programação | Rádio da Quebrada', false)->assertSee('Manhã na Laje', false)
+            ->assertSee('og:url" content="'.$site.'/programacao"', false);
+        $this->get('/api/v1/radio-web/og/pedidos')->assertOk()->assertSee('Peça sua música | Rádio da Quebrada', false);
+        $this->get('/api/v1/radio-web/og/nada')->assertNotFound()->assertSee('og:url" content="'.$site.'/"', false);
+
+        // Sala: só nome e descrição públicos, nunca mensagens ou apelidos
+        $room = RadioChatRoom::where('is_active', true)->firstOrFail();
+        $user = User::factory()->create();
+        RadioChatMessage::create(['radio_chat_room_id' => $room->id, 'user_id' => $user->id, 'body' => 'mensagem que não pode vazar']);
+        $this->get('/api/v1/radio-web/og/sala/'.$room->slug)->assertOk()
+            ->assertSee('Sala '.e($room->name).' | Rádio da Quebrada', false)
+            ->assertSee('og:url" content="'.$site.'/salas/'.$room->slug.'"', false)
+            ->assertDontSee('mensagem que não pode vazar')->assertDontSee($user->name);
+        $room->update(['is_active' => false]);
+        $this->get('/api/v1/radio-web/og/sala/'.$room->slug)->assertNotFound();
+    }
 }

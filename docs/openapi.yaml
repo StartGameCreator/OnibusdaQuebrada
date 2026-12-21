@@ -1757,6 +1757,13 @@ paths:
     get: { tags: [Auth], summary: 'Sistemas externos autorizados', security: [{ bearer: [] }], responses: { '200': { description: OK } } }
   /me/connections/{client}:
     delete: { tags: [Auth], summary: 'Desconecta o sistema externo', security: [{ bearer: [] }], responses: { '204': { description: Desconectado } } }
+  /brand:
+    get: { tags: [Public], summary: 'Logo atual do site central (logo_url nulo = padrão) e se mostra o nome', responses: { '200': { description: OK } } }
+  /admin/brand:
+    get: { tags: [Admin], summary: 'Superadmin: logo do site central', security: [{ bearer: [] }], responses: { '200': { description: OK } } }
+    post: { tags: [Admin], summary: 'Superadmin: troca a logo (multipart logo PNG/JPG/WebP até 5 MB) e/ou show_name', security: [{ bearer: [] }], responses: { '200': { description: OK }, '422': { description: Imagem inválida } } }
+  /admin/brand/logo:
+    delete: { tags: [Admin], summary: 'Superadmin: volta à logo padrão', security: [{ bearer: [] }], responses: { '200': { description: OK } } }
   /auth/logout-all:
     post: { tags: [Auth], summary: 'Login central (ADR-087): encerra todos os tokens da conta (todos os sites e aparelhos)', security: [{ bearer: [] }], responses: { '204': { description: Encerrado } } }
   /internal/whatsapp/order-status:

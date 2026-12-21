@@ -7,6 +7,9 @@ return [
     'brand' => [
         'name' => 'Ônibus da Quebrada',
         'slogan' => 'Conectando pessoas e destinos.',
+        // Logo do site central, editada em Admin → Logo do site (vazio = padrão do hub-web)
+        'logo_path' => env('BRAND_LOGO_PATH'),
+        'show_name' => env('BRAND_SHOW_NAME'),
     ],
 
     'frontend_url' => env('FRONTEND_URL', 'http://127.0.0.1:5173'),

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\BarbeariaAdminController;
+use App\Http\Controllers\Api\V1\Admin\BrandSettingsController;
 use App\Http\Controllers\Api\V1\Admin\BusStopController;
 use App\Http\Controllers\Api\V1\Admin\CarangosModerationController;
 use App\Http\Controllers\Api\V1\Admin\ChatModerationController;
@@ -104,6 +105,7 @@ use App\Http\Controllers\Api\V1\Profissionais\ProsClientController;
 use App\Http\Controllers\Api\V1\Profissionais\ProsMeController;
 use App\Http\Controllers\Api\V1\Profissionais\ProsPublicController;
 use App\Http\Controllers\Api\V1\Public\ArrivalController;
+use App\Http\Controllers\Api\V1\Public\BrandController;
 use App\Http\Controllers\Api\V1\Public\FavoriteController;
 use App\Http\Controllers\Api\V1\Public\GeographyController;
 use App\Http\Controllers\Api\V1\Public\HealthAgentController;
@@ -136,6 +138,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     // WhatsApp CRM (ADR-086): token próprio, sem Sanctum
     Route::post('internal/whatsapp/order-status', [WhatsappCrmController::class, 'orderStatus'])->middleware('throttle:whatsapp-crm')->name('internal.whatsapp.order-status');
     Route::get('config', PublicConfigController::class)->name('config');
+    // Logo do site central, editada no painel
+    Route::get('brand', BrandController::class)->middleware('throttle:120,1')->name('brand.show');
     // Integrações de marketing (ADR-089): IDs públicos por site e arquivos de verificação (Search Console, Bing)
     Route::get('marketing/tags/{site}', [MarketingPublicController::class, 'tags'])->where('site', '[a-z]+')->middleware('throttle:120,1')->name('marketing.tags.show');
     Route::get('marketing/verification/{file}', [MarketingPublicController::class, 'verification'])->where('file', '[A-Za-z0-9.]+')->middleware('throttle:60,1')->name('marketing.verification.show');
@@ -1610,6 +1614,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             // Chaves do Google: login e mapas (superadmin)
             Route::get('google', [GoogleSettingsController::class, 'show'])->name('google.show');
             Route::put('google', [GoogleSettingsController::class, 'update'])->middleware('throttle:20,1')->name('google.update');
+            // Logo do site central (superadmin)
+            Route::get('brand', [BrandSettingsController::class, 'show'])->name('brand.show');
+            Route::post('brand', [BrandSettingsController::class, 'update'])->middleware('throttle:20,1')->name('brand.update');
+            Route::delete('brand/logo', [BrandSettingsController::class, 'destroyLogo'])->middleware('throttle:20,1')->name('brand.logo.destroy');
             // Integrações de marketing: Google, Microsoft, Meta, TikTok e outras redes (superadmin, ADR-089)
             Route::get('marketing', [MarketingSettingsController::class, 'show'])->name('marketing.show');
             Route::put('marketing', [MarketingSettingsController::class, 'update'])->middleware('throttle:20,1')->name('marketing.update');

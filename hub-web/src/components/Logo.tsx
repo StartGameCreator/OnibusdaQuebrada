@@ -1,23 +1,20 @@
-/** Marca da Daquebrada: o mesmo quadrado amarelo dos sites, com "DQ". */
-export function LogoMark({ size = 36 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" rx="16" fill="#FFD500" />
-      <path d="M14 46V18h10c8 0 13 5 13 14s-5 14-13 14z" fill="#171717" />
-      <path d="M21 39V25h3c4 0 6 2.5 6 7s-2 7-6 7z" fill="#FFD500" />
-      <circle cx="45" cy="32" r="9" fill="none" stroke="#171717" strokeWidth="5" />
-      <path d="M48 38l6 8" stroke="#171717" strokeWidth="5" strokeLinecap="round" />
-    </svg>
-  )
+import { useState } from 'react'
+import { DEFAULT_LOGO, useBrand } from '@/services/brand'
+
+/** Logo do site: a enviada no painel ou, sem ela (ou se falhar), a padrão. */
+export function LogoMark({ size = 48, className = '' }: { size?: number; className?: string }) {
+  const { logo_url } = useBrand()
+  const [failed, setFailed] = useState<string | null>(null)
+  const src = logo_url && logo_url !== failed ? logo_url : DEFAULT_LOGO
+  return <img src={src} alt="" className={`w-auto max-w-full object-contain ${className}`} style={{ height: size }} onError={() => { if (logo_url) setFailed(logo_url) }} />
 }
 
-export function Logo({ light = false }: { light?: boolean }) {
+export function Logo() {
+  const { show_name } = useBrand()
   return (
-    <span className="inline-flex items-center gap-2" aria-label="Daquebrada">
-      <LogoMark size={36} />
-      <span className="leading-tight">
-        <span className={`block text-xl font-bold tracking-tight ${light ? 'text-paper' : ''}`}>Da<span className="font-normal">quebrada</span></span>
-      </span>
+    <span className="inline-flex items-center gap-2.5" aria-label="Daquebrada">
+      <LogoMark size={52} />
+      {show_name && <span className="block text-xl font-bold leading-tight tracking-tight">Da<span className="font-normal">quebrada</span></span>}
     </span>
   )
 }

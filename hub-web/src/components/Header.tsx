@@ -61,7 +61,7 @@ export function Header() {
           <div className={`absolute inset-0 bg-ink/40 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`} onClick={() => setOpen(false)} />
           <div role="dialog" aria-modal="true" aria-label="Menu" inert={!open ? true : undefined}
             className={`absolute inset-y-0 right-0 flex w-[86vw] max-w-sm flex-col bg-cream shadow-2xl transition-transform duration-300 ease-out ${open ? 'translate-x-0' : 'translate-x-full'}`}>
-            <div className="flex items-center justify-between px-5 py-5"><span className="flex items-center gap-2 font-bold"><LogoMark size={30} /> Daquebrada</span>
+            <div className="flex items-center justify-between px-5 py-5"><span className="flex items-center gap-2 font-bold"><LogoMark size={40} /> Daquebrada</span>
               <button type="button" onClick={() => setOpen(false)} aria-label="Fechar menu" className="rounded-full p-2 hover:bg-black/5"><X className="h-6 w-6" /></button></div>
             <nav className="flex flex-col px-3" aria-label="Menu">
               {LINKS.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => `rounded-2xl px-4 py-3.5 text-lg ${isActive ? 'bg-white font-semibold shadow-sm' : 'text-neutral-700'}`}>{l.label}</NavLink>)}

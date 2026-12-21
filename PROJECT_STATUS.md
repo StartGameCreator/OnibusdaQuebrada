@@ -2,6 +2,8 @@
 
 Atualizado em 21/12/2026.
 
+> **21/12/2026 — logo editável:** o site central e a tela "Entrar com Daquebrada" usam a logo da Lojas da Quebrada, e o superadmin troca em `/admin/logo` (PNG, JPG ou WebP, com opção de esconder o nome ao lado).
+
 > **21/12/2026 — conta central para as lojas (ADR-090), desligada:** a Lojas da Quebrada e a Loja na Rua poderão usar "Entrar com Daquebrada" (só Google), sem unir bancos. Tela `/auth/conectar` no site central com aviso dos dados enviados, código de uso único com PKCE e segredo, e desconexão em Minha conta. 401 testes verdes. Falta o lado das lojas e o teste com credenciais reais.
 
 > **21/12/2026 — Integrações de marketing no painel (só superadmin, `/admin/marketing`, ADR-089):** Google (Analytics 4, Measurement Protocol, Tag Manager, Google Ads, AdSense, Search Console), Microsoft (Clarity, UET, Bing Webmaster), Meta (Pixel e API de Conversões), TikTok (Pixel e Events API), Pinterest, LinkedIn e X, com escolha dos sites e pausa geral. Valores criptografados como as chaves do Google; tokens nunca voltam inteiros. Os 15 sites ganharam um aviso único de cookies (medição e publicidade separadas, escolha válida em todo o domínio) e só carregam as tags com consentimento e fora das telas operacionais. Search Console e Bing verificam por arquivo servido pelo nginx; "Testar conexão" manda um evento de teste ao Meta, TikTok e GA4. Testes: `MarketingSettingsTest` e `frontend/tests/marketing.test.ts`; **393 testes do backend verdes**, `pint --test` ok, `typecheck` dos 15 sites ok.

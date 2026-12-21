@@ -53,6 +53,7 @@ const CarangosModerationPage = lazy(() => import('@/modules/admin/CarangosModera
 const GambirasModerationPage = lazy(() => import('@/modules/admin/GambirasModerationPage').then((m) => ({ default: m.GambirasModerationPage })))
 const RealEstateModerationPage = lazy(() => import('@/modules/admin/RealEstateModerationPage').then((m) => ({ default: m.RealEstateModerationPage })))
 const MessengerReportsPage = lazy(() => import('@/modules/admin/MessengerReportsPage').then((m) => ({ default: m.MessengerReportsPage })))
+const BrandSettingsPage = lazy(() => import('@/modules/admin/BrandSettingsPage').then((m) => ({ default: m.BrandSettingsPage })))
 const GoogleSettingsPage = lazy(() => import('@/modules/admin/GoogleSettingsPage').then((m) => ({ default: m.GoogleSettingsPage })))
 const MarketingSettingsPage = lazy(() => import('@/modules/admin/MarketingSettingsPage').then((m) => ({ default: m.MarketingSettingsPage })))
 const SystemHealthPage = lazy(() => import('@/modules/admin/SystemHealthPage').then((m) => ({ default: m.SystemHealthPage })))
@@ -133,6 +134,7 @@ export const router = createBrowserRouter([
       { path: 'radio/motor', element: s(<RadioEnginePage />) },
       { path: 'radio/audiencia', element: s(<RadioAudiencePage />) },
       { path: 'saude', element: s(<SystemHealthPage />) },
+      { path: 'logo', element: s(<BrandSettingsPage />) },
       { path: 'google', element: s(<GoogleSettingsPage />) },
       { path: 'marketing', element: s(<MarketingSettingsPage />) },
       { path: 'messenger', element: s(<MessengerReportsPage />) },

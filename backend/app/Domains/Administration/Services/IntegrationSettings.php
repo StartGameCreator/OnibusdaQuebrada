@@ -58,6 +58,10 @@ class IntegrationSettings
         // Opções gerais (não são chaves)
         'mkt_sites' => ['marketing.sites', 'MKT_SITES', false, 'Sites que recebem as tags', '/^[a-z]+(,[a-z]+)*$/', 'marketing'],
         'mkt_paused' => ['marketing.paused', 'MKT_PAUSED', false, 'Pausar todas as tags', '/^[01]$/', 'marketing'],
+
+        // Marca do site central (tela Logo do site)
+        'brand_logo_path' => ['onibus.brand.logo_path', 'BRAND_LOGO_PATH', false, 'Logo do site central', '/^brand\/[0-9a-f-]{36}\.webp$/', 'brand'],
+        'brand_show_name' => ['onibus.brand.show_name', 'BRAND_SHOW_NAME', false, 'Mostrar o nome ao lado da logo', '/^[01]$/', 'brand'],
     ];
 
     /** Chaves de um grupo (google | marketing). */

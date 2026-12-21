@@ -28,8 +28,8 @@ export function Orbit() {
         <circle cx="50" cy="50" r={R} fill="none" stroke="#171717" strokeOpacity=".12" strokeDasharray="1 2.2" strokeWidth=".5" />
         <circle cx="50" cy="50" r="26" fill="none" stroke="#171717" strokeOpacity=".08" strokeWidth=".4" />
       </svg>
-      <div className="absolute left-1/2 top-1/2 grid h-[30%] w-[30%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-[28%] bg-white shadow-[0_20px_50px_-20px_rgb(0_0_0/0.35)]">
-        <LogoMark size={88} />
+      <div className="absolute left-1/2 top-1/2 grid h-[30%] w-[30%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white p-2 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.35)]">
+        <LogoMark className="!h-full" />
       </div>
       {CATEGORIES.map((c, i) => {
         const a = (i / CATEGORIES.length) * Math.PI * 2 - Math.PI / 2

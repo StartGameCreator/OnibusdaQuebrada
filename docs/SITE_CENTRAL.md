@@ -3,7 +3,7 @@
 O endereço principal do ecossistema mostra todos os serviços da Daquebrada num lugar só e cuida do **login central**.
 
 - **Código:** pasta `hub-web/` (React, Vite e Tailwind, como os outros sites). Porta de desenvolvimento: 5190.
-- **Identidade:** a mesma dos outros sites. Amarelo `#FFD500`, preto `#171717`, superfícies no estilo Fluent e a fonte do sistema. A marca é o quadrado amarelo com "DQ".
+- **Identidade:** a mesma dos outros sites. Amarelo `#FFD500`, preto `#171717`, superfícies no estilo Fluent e a fonte do sistema. A logo, por enquanto, é a da Lojas da Quebrada (`hub-web/public/logo-lojas-da-quebrada.webp`), e o superadmin troca em **Admin → Logo do site** sem publicar de novo.
 
 ## Páginas
 

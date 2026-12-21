@@ -29,7 +29,7 @@ class GoogleSettingsController extends Controller
             'keys' => $this->settings->describe('google'),
             'redirect_uri' => route('api.v1.auth.google.callback'),
             'configured_redirect' => config('services.google.redirect') ?: null,
-            'test_login_active' => ! config('services.google.client_id'),
+            'test_login_active' => ! config('services.google.client_id'), // com o Google ligado, só o superadmin entra com senha
         ]]);
     }
 

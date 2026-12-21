@@ -2,6 +2,8 @@
 
 Atualizado em 21/12/2026.
 
+> **21/12/2026 — senha do superadmin:** o superadmin entra com e-mail e senha mesmo com o Google ligado (`/entrar` › Acesso da administração); as outras contas, só pelo Google. A senha é cadastrada por ele num link de uso único de 30 minutos (`php artisan auth:password-link email`), que também encerra as sessões abertas.
+
 > **21/12/2026 — logo editável:** o site central e a tela "Entrar com Daquebrada" usam a logo da Lojas da Quebrada, e o superadmin troca em `/admin/logo` (PNG, JPG ou WebP, com opção de esconder o nome ao lado).
 
 > **21/12/2026 — conta central para as lojas (ADR-090), desligada:** a Lojas da Quebrada e a Loja na Rua poderão usar "Entrar com Daquebrada" (só Google), sem unir bancos. Tela `/auth/conectar` no site central com aviso dos dados enviados, código de uso único com PKCE e segredo, e desconexão em Minha conta. 401 testes verdes. Falta o lado das lojas e o teste com credenciais reais.

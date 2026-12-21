@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router'
 import { Logo } from '@/components/Logo'
-import { googleLoginUrl } from '@/services/api'
+import { adminPasswordLoginUrl, googleLoginUrl } from '@/services/api'
 
 export function LoginPage() {
   const [params] = useSearchParams()
@@ -29,6 +29,7 @@ export function LoginPage() {
         Ao entrar, você concorda com os <Link to="/termos" className="underline">Termos de Uso</Link> e a <Link to="/privacidade" className="underline">Política de Privacidade</Link>. O login Google não comprova vínculo profissional: motoristas e cobradores passam por aprovação da empresa.
       </p>
       <Link to="/" className="text-center text-sm font-medium underline">Continuar sem entrar</Link>
+      <a href={adminPasswordLoginUrl()} className="text-center text-xs text-neutral-500 underline">Acesso da administração</a>
     </div>
   )
 }

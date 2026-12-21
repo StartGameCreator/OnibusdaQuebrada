@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Company\Enums\MemberStatus;
+use App\Domains\Identity\Models\ConnectLink;
 use App\Domains\Identity\Models\User;
 use App\Domains\Tracking\Models\OperationalSession;
 use App\Domains\Tracking\Services\OperationalSessionService;
@@ -41,6 +42,7 @@ class ProcessDeletionRequestsCommand extends Command
                 $user->tokens()->delete();
                 $user->memberships()->update(['status' => MemberStatus::Revoked->value, 'employee_code' => null]);
                 $user->roles()->detach();
+                ConnectLink::where('user_id', $user->id)->delete();
 
                 $user->forceFill([
                     'name' => 'Usuário removido',

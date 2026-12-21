@@ -35,6 +35,19 @@ Cada site continua com o próprio token, e o login direto em cada site continua 
 
 **O que não foi feito:** os sites não leem o login do site central sozinhos, sem clique. O login é guardado separadamente em cada endereço, e fazer isso sem clique exigiria mudar todos os sites. O caminho é o site central: entrar uma vez e abrir os serviços por ele.
 
+## Entrar com Daquebrada em outros sistemas (ADR-090)
+
+Vale para a Lojas da Quebrada (`lojas`) e a Loja na Rua (`lojanarua`). Está desligado até ser testado com cada sistema.
+
+1. O sistema cria `state` e `code_verifier` aleatórios, guarda os dois na sessão da pessoa e abre:
+   `https://daquebrada.app.br/auth/conectar?client=lojas&state=…&code_challenge=…&code_challenge_method=S256`
+2. A pessoa entra com o Google, se preciso, e na primeira vez confirma o envio do nome e do e-mail.
+3. Ela volta ao endereço configurado com `?code=…&state=…`. O sistema precisa conferir se o `state` é o mesmo que guardou.
+4. O servidor do sistema chama `POST /api/v1/auth/connect/lojas/token` com `client_secret`, `code` e `code_verifier`. O código vale 60 segundos e uma única vez.
+5. A resposta é `{ sub, name, email, email_verified }`. O sistema procura a conta por `sub`. Se não achar e já existir conta com o mesmo e-mail, pede a senha antiga antes de ligar.
+
+Para ligar, no `backend/.env`: `CONNECT_ENABLED=true`, o segredo (`openssl rand -hex 32`, igual no outro sistema) e o endereço de retorno. Depois, `php artisan migrate` e `php artisan config:cache`. Para desligar, `CONNECT_ENABLED=false`. A pessoa desconecta um sistema em **Minha conta**.
+
 ## Implantação
 
 1. **DNS:** registro A de `daquebrada.app.br` e de `www.daquebrada.app.br` para a VPS. O certificado TLS precisa incluir os dois (veja `docs/CHECKLIST_VPS.md`).

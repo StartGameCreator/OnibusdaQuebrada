@@ -60,6 +60,7 @@
 | Emissão de nota fiscal | Não implementado | Definir com a contabilidade (o Asaas oferece emissão de NFS-e) |
 | Planos e preços de publicidade | **Nenhum plano é criado automaticamente** | Equipe comercial cadastrar em Admin → Comercial |
 | Google AdSense | Estrutura pronta, só com consentimento | Conta aprovada, `ADSENSE_CLIENT_ID`, slots por espaço; publicar `ads.txt` na raiz do domínio; atualizar a Política de Privacidade (cookies de terceiros) |
+| Conta central nas lojas (ADR-090) | Lado do Daquebrada pronto com teste simulado, desligado | Credenciais do Google; código da Lojas e do ERP que está no ar (mais novo que o GitHub); botão e vínculo em cada um; aviso de exclusão de conta para as lojas; política de privacidade |
 | Marketplace Lojas da Quebrada (API) | Contrato **proposto** em `docs/MARKETPLACE_API.md`; hoje usa destaques manuais | API do Marketplace + chave; login unificado depende de OAuth/OpenID do Marketplace |
 | Rastreadores físicos | Endpoint `POST /api/v1/trackers/positions` com token por aparelho | Configurar o firmware/servidor do fabricante para enviar JSON por HTTPS; protocolos binários (GT06, Teltonika) exigem um conversor intermediário |
 | App nativo (Capacitor) | Projeto base em `mobile/`, não compilado | `npm install`, `cap add android/ios`, permissões (ver `mobile/README.md`), contas Google Play e Apple Developer, declaração de localização em segundo plano |

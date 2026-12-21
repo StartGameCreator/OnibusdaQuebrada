@@ -41,6 +41,7 @@ use App\Http\Controllers\Api\V1\Advertising\CommercialAdminController;
 use App\Http\Controllers\Api\V1\Advertising\MarketplaceController;
 use App\Http\Controllers\Api\V1\Advertising\PaymentWebhookController;
 use App\Http\Controllers\Api\V1\Auth\AccountController;
+use App\Http\Controllers\Api\V1\Auth\ConnectController;
 use App\Http\Controllers\Api\V1\Auth\DevEmailLoginController;
 use App\Http\Controllers\Api\V1\Auth\GeminiOAuthController;
 use App\Http\Controllers\Api\V1\Auth\GoogleAuthController;
@@ -229,6 +230,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('dev-email', [DevEmailLoginController::class, 'show'])->name('dev-email.show');
         Route::post('dev-email', [DevEmailLoginController::class, 'store'])->middleware('throttle:5,1')->name('dev-email.store');
     });
+    // Conta central (ADR-090): troca do código, só de servidor para servidor (um IP por sistema, por isso o limite maior)
+    Route::post('auth/connect/{client}/token', [ConnectController::class, 'token'])->where('client', '[a-z]+')->middleware('throttle:300,1')->name('auth.connect.token');
     // Retorno do Google ao conectar o Gemini da redação (state de uso único)
     Route::get('ai/google/callback', GeminiOAuthController::class)->middleware('throttle:auth')->name('ai.google.callback');
 
@@ -1395,6 +1398,11 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         // Login central do daquebrada.app.br (ADR-087)
         Route::post('auth/logout-all', [AccountController::class, 'logoutAll'])->middleware('throttle:10,1')->name('auth.logout-all');
         Route::post('auth/handoff', [GoogleAuthController::class, 'handoff'])->middleware('throttle:30,1')->name('auth.handoff');
+        // Conta central para sistemas externos (ADR-090), desligada por CONNECT_ENABLED
+        Route::get('auth/connect/{client}', [ConnectController::class, 'show'])->where('client', '[a-z]+')->name('auth.connect.show');
+        Route::post('auth/connect/{client}/authorize', [ConnectController::class, 'authorizeClient'])->where('client', '[a-z]+')->middleware('throttle:30,1')->name('auth.connect.authorize');
+        Route::get('me/connections', [ConnectController::class, 'index'])->name('me.connections.index');
+        Route::delete('me/connections/{client}', [ConnectController::class, 'destroy'])->where('client', '[a-z]+')->name('me.connections.destroy');
         Route::get('me', [AccountController::class, 'me'])->name('me.show');
         Route::delete('me', [AccountController::class, 'requestDeletion'])->name('me.destroy');
         Route::put('me/profile', [AccountController::class, 'updateProfile'])->name('me.profile');

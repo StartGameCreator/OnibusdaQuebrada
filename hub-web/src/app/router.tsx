@@ -4,6 +4,7 @@ import { Footer } from '@/components/Footer'
 import { HomePage } from '@/pages/HomePage'
 import { AccountPage } from '@/pages/AccountPage'
 import { AuthCallbackPage } from '@/pages/AuthCallbackPage'
+import { ConnectPage } from '@/pages/ConnectPage'
 import { AboutPage } from '@/pages/AboutPage'
 import { CategoryPage, ServicesPage } from '@/pages/ServicesPages'
 import { OneAccountPage } from '@/pages/OneAccountPage'
@@ -42,6 +43,7 @@ export const router = createBrowserRouter([
       { path: 'conta', element: <AccountPage /> },
       { path: 'entrar', element: <AccountPage /> },
       { path: 'auth/retorno', element: <AuthCallbackPage /> },
+      { path: 'auth/conectar', element: <ConnectPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },

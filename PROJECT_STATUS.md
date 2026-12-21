@@ -1,6 +1,8 @@
 # PROJECT_STATUS — Ônibus da Quebrada
 
-Atualizado em 20/12/2026.
+Atualizado em 21/12/2026.
+
+> **21/12/2026 — Open Graph no portal de notícias e na rádio** (`docs/COMPARTILHAMENTO.md`): a capa da matéria vai para as redes como JPEG 1200×630 (antes ia o arquivo enviado, que podia ser WebP e não aparecer no WhatsApp); vídeos, últimas, estados/cidades do IBGE, nacional, busca, expediente, pauta e privacidade ganharam prévia própria (também no Política); a rádio ganhou prévia por página e por sala (sem "tocando agora" e sem mensagens). Corrigido o portal (`?portal=`) lido no construtor do controller de notícias, que podia vazar entre requisições. **375 testes verdes**, `pint --test` ok; regras do Nginx conferidas com `nginx -t` e simulação de robô e pessoa. Não testado nas redes reais (depende do DNS).
 
 > **20/12/2026 — auditoria de rotas da API** (`docs/AUDITORIA.md`): 1.274 rotas conferidas contra controllers, nomes, parâmetros, autenticação e as chamadas dos 14 frontends. Corrigidos 2 erros 500 (`/eventos/og-img` sempre quebrava; bloquear pessoa inexistente no Messenger) e 22 nomes de rota fora do padrão. Novo `RouteSmokeTest` chama todas as rotas e falha se alguma responder 500. **360 testes verdes.** Pendente: 691 rotas sem teste de comportamento (`docs/ROTAS_SEM_TESTE.md`).
 

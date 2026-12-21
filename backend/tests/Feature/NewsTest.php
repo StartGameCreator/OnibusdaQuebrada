@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Models\User;
 use App\Domains\News\Models\NewsArticle;
 use App\Domains\News\Models\NewsCategory;
 use App\Domains\News\Services\NewsWorkflow;
 use Database\Seeders\NewsCategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -182,5 +185,66 @@ class NewsTest extends TestCase
         $this->getJson('/api/v1/news/articles?format=video')->assertJsonPath('meta.total', 1);
         $this->get('/api/v1/news/og/'.$a->slug)->assertSee('og:video" content="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', false)
             ->assertSee('i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg', false);
+    }
+
+    public function test_webp_cover_becomes_jpeg_preview_and_is_replaced_with_the_cover(): void
+    {
+        Storage::fake('public');
+        $id = $this->draft();
+        Sanctum::actingAs($this->editor);
+        $webp = function (int $w, int $h, array $rgb): UploadedFile {
+            $im = imagecreatetruecolor($w, $h);
+            imagefill($im, 0, 0, imagecolorallocate($im, ...$rgb));
+            ob_start();
+            imagewebp($im);
+
+            return UploadedFile::fake()->createWithContent('capa.webp', (string) ob_get_clean());
+        };
+        $this->post("/api/v1/admin/news/articles/{$id}/cover", ['image' => $webp(1600, 1200, [200, 30, 30])])->assertOk();
+        $this->postJson("/api/v1/admin/news/articles/{$id}/publish")->assertOk();
+        $a = NewsArticle::find($id);
+        $this->app['auth']->forgetGuards();
+
+        $og = $this->get('/api/v1/news/og/'.$a->slug)->assertOk()
+            ->assertSee('og:image:type" content="image/jpeg"', false)
+            ->assertSee('og:image:width" content="1200"', false)
+            ->assertSee('og:image:height" content="630"', false)
+            ->assertDontSee('.webp', false);
+        $first = NewsArticle::OG_COVER_FOLDER.'/'.substr(sha1($a->cover_path), 0, 20).'.jpg';
+        Storage::disk('public')->assertExists($first);
+        $info = getimagesizefromstring(Storage::disk('public')->get($first));
+        $this->assertSame([1200, 630, 'image/jpeg'], [$info[0], $info[1], $info['mime']]);
+        $this->assertLessThan(300_000, strlen(Storage::disk('public')->get($first)));
+        $og->assertSee(basename($first), false);
+
+        // Trocar a capa apaga a prévia antiga e gera outra com outro nome (as redes buscam de novo)
+        Sanctum::actingAs($this->editor);
+        $this->post("/api/v1/admin/news/articles/{$id}/cover", ['image' => $webp(800, 800, [30, 30, 200])])->assertOk();
+        Storage::disk('public')->assertMissing($first);
+        $this->app['auth']->forgetGuards();
+        $this->get('/api/v1/news/og/'.$a->slug)->assertOk()->assertDontSee(basename($first), false);
+    }
+
+    public function test_preview_of_list_pages_and_ibge_places(): void
+    {
+        $this->get('/api/v1/news/og/pagina/videos')->assertOk()
+            ->assertSee('og:title" content="Vídeos | Notícias da Quebrada"', false)
+            ->assertSee('og:url" content="'.rtrim(config('onibus.news_frontend_url'), '/').'/videos"', false)
+            ->assertSee('/og-image.png', false);
+        $this->get('/api/v1/news/og/pagina/ultimas')->assertOk()->assertSee('Últimas notícias | Notícias da Quebrada', false);
+        $this->get('/api/v1/news/og/pagina/estado/df')->assertOk()
+            ->assertSee('og:title" content="Distrito Federal | Notícias da Quebrada"', false)
+            ->assertSee('/estado/DF"', false);
+        $town = Municipality::where('uf', 'GO')->firstOrFail();
+        $this->get("/api/v1/news/og/pagina/estado/GO/{$town->id}")->assertOk()
+            ->assertSee("{$town->name} - GO | Notícias da Quebrada", false);
+        // Município de outro estado, estado fora do IBGE ou página desconhecida: prévia padrão com 404
+        $this->get("/api/v1/news/og/pagina/estado/DF/{$town->id}")->assertNotFound()->assertSee('Notícias da Quebrada — DF e Entorno', false);
+        $this->get('/api/v1/news/og/pagina/estado/ZZ')->assertNotFound();
+        $this->get('/api/v1/news/og/pagina/qualquer')->assertNotFound();
+        // Mesmo bloco no portal de política
+        $this->get('/api/v1/news/og/pagina/nacional?portal=politica')->assertOk()
+            ->assertSee('og:site_name" content="Política da Quebrada"', false)
+            ->assertSee('Nacional | Política da Quebrada', false);
     }
 }

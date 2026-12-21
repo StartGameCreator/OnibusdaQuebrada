@@ -117,6 +117,7 @@ use App\Http\Controllers\Api\V1\Public\VehicleCatalogController;
 use App\Http\Controllers\Api\V1\RadioController;
 use App\Http\Controllers\Api\V1\RadioWeb\RadioChatController;
 use App\Http\Controllers\Api\V1\RadioWeb\RadioListenController;
+use App\Http\Controllers\Api\V1\RadioWeb\RadioOgController;
 use App\Http\Controllers\Api\V1\RadioWeb\RadioPublicController;
 use App\Http\Controllers\Api\V1\RealEstate\PropertyOwnerController;
 use App\Http\Controllers\Api\V1\RealEstate\PropertyPublicController;
@@ -158,6 +159,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('requests', [RadioPublicController::class, 'requestable'])->name('requests.index');
         Route::get('chat/rooms', [RadioChatController::class, 'rooms'])->name('chat.rooms.index');
         Route::get('chat/rooms/{room}/messages', [RadioChatController::class, 'messages'])->name('chat.messages.index');
+        // Prévia de compartilhamento (Open Graph) — o Nginx do site da rádio encaminha só os robôs
+        Route::get('og/sala/{slug}', [RadioOgController::class, 'room'])->where('slug', '[a-z0-9-]+')->name('og.room');
+        Route::get('og/{page?}', [RadioOgController::class, 'page'])->where('page', '[a-z-]+')->name('og.page');
     });
     // Portal de notícias (noticias.daquebrada.app.br): leitura pública
     Route::prefix('news')->name('news.')->middleware('throttle:news-public')->group(function () {
@@ -168,6 +172,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('articles/{slug}', [NewsPublicController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('articles.show');
         Route::post('articles/{slug}/view', [NewsPublicController::class, 'view'])->where('slug', '[a-z0-9-]+')->name('articles.view');
         Route::get('feed.xml', [NewsPublicController::class, 'feed'])->name('feed');
+        Route::get('og/pagina/{page}/{uf?}/{id?}', [NewsPublicController::class, 'ogStatic'])->where(['page' => '[a-z-]+', 'uf' => '[A-Za-z]{2}', 'id' => '[0-9]+'])->name('og.page');
         Route::get('og/editoria/{slug}', [NewsPublicController::class, 'ogCategory'])->where('slug', '[A-Za-z0-9_-]+')->name('og.category');
         Route::get('og/{slug}', [NewsPublicController::class, 'og'])->where('slug', '[a-z0-9-]+')->name('og');
     });

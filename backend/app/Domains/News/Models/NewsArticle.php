@@ -21,6 +21,9 @@ class NewsArticle extends Model
     /** Portais que usam a mesma redação (ADR-057). */
     public const PORTALS = ['noticias', 'politica'];
 
+    /** Pasta (disco public) das capas convertidas para a prévia de compartilhamento (JPEG 1200×630). */
+    public const OG_COVER_FOLDER = 'news/og';
+
     public const SCOPES = ['municipal' => 'Municipal', 'estadual' => 'Estadual', 'nacional' => 'Nacional'];
 
     protected $fillable = [

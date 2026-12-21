@@ -18,6 +18,7 @@ Rádio web com foco no público jovem, usando o **mesmo backend** do Ônibus da 
 - **Salas:** leitura livre; para escrever, login Google + apelido + aceite das regras + declaração de idade mínima.
 - **Moderação** (`/moderacao` e ações direto na sala) para os perfis *Moderador* e *Administrador da rádio*.
 - Login Google pelo mesmo backend (`/auth/google/redirect?app=radio` volta para o site da rádio).
+- **Prévia de links (Open Graph):** robôs do WhatsApp, Facebook, X e outros recebem do Nginx uma página da API com título, descrição e imagem de cada página (início, programação, pedidos, salas, regras, privacidade) e de cada sala. Sem "tocando agora" e sem mensagens. Veja `docs/COMPARTILHAMENTO.md`.
 
 ## Layout do site e ecossistema Daquebrada
 
@@ -64,7 +65,7 @@ Painel: **Administração → Rádio: audiência** (`/admin/radio/audiencia`; r�
 
 ## Endpoints
 
-Públicos: `GET /radio-web/now`, `/radio-web/schedule`, `/radio-web/requests`, `/radio-web/chat/rooms`, `/radio-web/chat/rooms/{sala}/messages`.
+Públicos: `GET /radio-web/now`, `/radio-web/schedule`, `/radio-web/requests`, `/radio-web/chat/rooms`, `/radio-web/chat/rooms/{sala}/messages`, `/radio-web/og/{página?}` e `/radio-web/og/sala/{sala}` (prévia para robôs, HTML).
 Com login: `POST /radio-web/requests/{id}`, `GET|PUT /radio-web/chat/me`, `POST /radio-web/chat/rooms/{sala}/messages`, `POST /radio-web/chat/messages/{id}/report`, moderação em `/radio-web/chat/moderation/*`.
 Administração: `/admin/radio/azuracast/*` e `/admin/radio/chat-rooms`. Detalhes em `docs/openapi.yaml`.
 

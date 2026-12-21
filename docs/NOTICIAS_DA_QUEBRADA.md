@@ -44,7 +44,7 @@ Identidade própria (amarelo #FFD500, preto e branco da Daquebrada); só a organ
 - **Envie sua pauta:** exige login; só a redação vê. O e-mail do leitor só aparece para os jornalistas se ele autorizar contato.
 - **Expediente e política editorial** e **Privacidade** (textos para revisão jurídica).
 - **RSS** em `https://api.daquebrada.app.br/api/v1/news/feed.xml` (também em `/rss` no portal).
-- **Prévia no WhatsApp e redes sociais:** o Nginx encaminha robôs de prévia de `/materia/{slug}` e `/editoria/{slug}` para uma página da API com as tags Open Graph e X/Twitter. Leitores recebem o site normal. Matéria sem capa usa a imagem padrão do portal. Veja `docs/COMPARTILHAMENTO.md`.
+- **Prévia no WhatsApp e redes sociais:** o Nginx encaminha robôs de prévia de `/materia/{slug}`, `/editoria/{slug}` e das demais páginas (vídeos, últimas, estados/cidades, nacional, busca, expediente, pauta, privacidade) para uma página da API com as tags Open Graph e X/Twitter. Leitores recebem o site normal. A capa vai como JPEG 1200×630 (WebP não aparece no WhatsApp); matéria sem capa usa a imagem padrão do portal. Veja `docs/COMPARTILHAMENTO.md`.
 
 ## Redação (fluxo editorial)
 
@@ -61,7 +61,7 @@ Editorias iniciais (editáveis): Quebrada, Mobilidade, Cidade e serviços, Segur
 
 ## Endpoints
 
-Públicos: `GET /news/home`, `/news/categories`, `/news/articles`, `/news/articles/{slug}`, `POST /news/articles/{slug}/view`, `GET /news/feed.xml`, `/news/og/{slug}`.
+Públicos: `GET /news/home`, `/news/categories`, `/news/articles`, `/news/articles/{slug}`, `POST /news/articles/{slug}/view`, `GET /news/feed.xml`, `/news/og/{slug}`, `/news/og/editoria/{slug}`, `/news/og/pagina/{página}/{uf?}/{id?}`.
 Com login: `POST /news/tips`.
 Redação: `/admin/news/articles` (+ `submit`, `publish`, `unpublish`, `cover`), `/admin/news/images`, `/admin/news/categories`, `/admin/news/tips`.
 

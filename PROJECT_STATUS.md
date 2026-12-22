@@ -1,6 +1,8 @@
 # PROJECT_STATUS — Ônibus da Quebrada
 
-Atualizado em 21/12/2026.
+Atualizado em 22/12/2026.
+
+> **22/12/2026 — círculo da página inicial com links:** no site central, as seis áreas em volta da logo agora são botões que abrem a página de cada área (`/servicos/<área>`). No celular o círculo continua oculto; os cartões das áreas já fazem esse papel.
 
 > **21/12/2026 — senha do superadmin:** o superadmin entra com e-mail e senha mesmo com o Google ligado (`/entrar` › Acesso da administração); as outras contas, só pelo Google. A senha é cadastrada por ele num link de uso único de 30 minutos (`php artisan auth:password-link email`), que também encerra as sessões abertas.
 

@@ -18,17 +18,17 @@ export function MoreLink({ to, children }: { to: string; children: ReactNode }) 
   return <Link to={to} className="group inline-flex items-center gap-2 font-semibold underline decoration-brand decoration-2 underline-offset-[6px] hover:decoration-ink">{children}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden /></Link>
 }
 
-/** Ilustração do topo: a marca no centro e as áreas em volta, ligadas por uma órbita (uma conta, vários serviços). */
+/** Topo da página inicial: a marca no centro e as áreas em volta; cada área é um link para a sua página de serviços. */
 export function Orbit() {
   const R = 42
   return (
-    <div className="orbit-in relative mx-auto aspect-square w-full max-w-[30rem]" aria-hidden>
-      <div className="absolute inset-[8%] rounded-full bg-brand/25 blur-3xl" />
-      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100">
+    <nav className="orbit-in relative mx-auto aspect-square w-full max-w-[30rem]" aria-label="Áreas da Daquebrada">
+      <div className="absolute inset-[8%] rounded-full bg-brand/25 blur-3xl" aria-hidden />
+      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" aria-hidden>
         <circle cx="50" cy="50" r={R} fill="none" stroke="#171717" strokeOpacity=".12" strokeDasharray="1 2.2" strokeWidth=".5" />
         <circle cx="50" cy="50" r="26" fill="none" stroke="#171717" strokeOpacity=".08" strokeWidth=".4" />
       </svg>
-      <div className="absolute left-1/2 top-1/2 grid h-[30%] w-[30%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white p-2 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.35)]">
+      <div className="absolute left-1/2 top-1/2 grid h-[30%] w-[30%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white p-2 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.35)]" aria-hidden>
         <LogoMark className="!h-full" />
       </div>
       {CATEGORIES.map((c, i) => {
@@ -36,13 +36,13 @@ export function Orbit() {
         const Icon = c.icon
         return (
           <div key={c.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${50 + R * Math.cos(a)}%`, top: `${50 + R * Math.sin(a)}%` }}>
-            <span className="flex items-center gap-2 whitespace-nowrap rounded-full border border-line bg-white py-1.5 pl-1.5 pr-3.5 text-sm font-medium shadow-sm">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-brand"><Icon className="h-4 w-4" /></span>{c.name}
-            </span>
+            <Link to={`/servicos/${c.id}`} className="group flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-white py-1.5 pl-1.5 pr-3.5 text-sm font-medium shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-ink/40 hover:shadow-md active:translate-y-0 active:scale-[0.98]">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-brand transition-transform duration-200 group-hover:-rotate-6"><Icon className="h-4 w-4" aria-hidden /></span>{c.name}
+            </Link>
           </div>
         )
       })}
-    </div>
+    </nav>
   )
 }
 

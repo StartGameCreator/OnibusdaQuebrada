@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\V1\Admin\OccurrenceModerationController;
 use App\Http\Controllers\Api\V1\Admin\ProsAdminController;
 use App\Http\Controllers\Api\V1\Admin\RadioAudienceController;
 use App\Http\Controllers\Api\V1\Admin\RadioAzuraCastController;
+use App\Http\Controllers\Api\V1\Admin\RadioLibraryController;
 use App\Http\Controllers\Api\V1\Admin\RadioStationsController;
 use App\Http\Controllers\Api\V1\Admin\RealEstateModerationController;
 use App\Http\Controllers\Api\V1\Admin\ScheduleController;
@@ -1673,6 +1674,23 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 Route::delete('streamers/{streamer}', [RadioAzuraCastController::class, 'destroyStreamer'])->whereNumber('streamer')->name('streamers.destroy');
                 Route::get('files', [RadioAzuraCastController::class, 'files'])->name('files.index');
                 Route::post('files', [RadioAzuraCastController::class, 'upload'])->name('files.upload');
+                // Fase 2: playlists, biblioteca, fila e saídas de áudio
+                Route::post('playlists/{playlist}/clone', [RadioLibraryController::class, 'clonePlaylist'])->whereNumber('playlist')->name('playlists.clone');
+                Route::put('playlists/{playlist}/reshuffle', [RadioLibraryController::class, 'reshufflePlaylist'])->whereNumber('playlist')->name('playlists.reshuffle');
+                Route::delete('playlists/{playlist}/empty', [RadioLibraryController::class, 'emptyPlaylist'])->whereNumber('playlist')->name('playlists.empty');
+                Route::get('playlists/{playlist}/queue', [RadioLibraryController::class, 'playlistQueue'])->whereNumber('playlist')->name('playlists.queue');
+                Route::get('queue', [RadioLibraryController::class, 'queue'])->name('queue.index');
+                Route::delete('queue/{item}', [RadioLibraryController::class, 'destroyQueueItem'])->whereNumber('item')->name('queue.destroy');
+                Route::get('files/{file}', [RadioLibraryController::class, 'file'])->whereNumber('file')->name('files.show');
+                Route::put('files/{file}', [RadioLibraryController::class, 'updateFile'])->whereNumber('file')->name('files.update');
+                Route::delete('files/{file}', [RadioLibraryController::class, 'destroyFile'])->whereNumber('file')->name('files.destroy');
+                Route::put('files-batch', [RadioLibraryController::class, 'batch'])->name('files.batch');
+                Route::post('folders', [RadioLibraryController::class, 'mkdir'])->name('folders.store');
+                Route::put('files-rename', [RadioLibraryController::class, 'rename'])->name('files.rename');
+                Route::get('outputs/{kind}', [RadioLibraryController::class, 'outputs'])->whereIn('kind', ['mounts', 'remotes', 'hls'])->name('outputs.index');
+                Route::post('outputs/{kind}', [RadioLibraryController::class, 'saveOutput'])->whereIn('kind', ['mounts', 'remotes', 'hls'])->name('outputs.store');
+                Route::put('outputs/{kind}/{id}', [RadioLibraryController::class, 'saveOutput'])->whereIn('kind', ['mounts', 'remotes', 'hls'])->whereNumber('id')->name('outputs.update');
+                Route::delete('outputs/{kind}/{id}', [RadioLibraryController::class, 'destroyOutput'])->whereIn('kind', ['mounts', 'remotes', 'hls'])->whereNumber('id')->name('outputs.destroy');
             });
             // Reuniões da redação (Google Meet via Google Agenda)
             Route::prefix('meetings')->name('meetings.')->group(function () {

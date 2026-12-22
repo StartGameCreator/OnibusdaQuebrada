@@ -82,7 +82,7 @@ function StartOperation() {
 
       {companies.length > 1 && (
         <Step n={1} title="Empresa">
-          <select className="field text-ink" value={company?.id ?? ''} onChange={(e) => { setCompanyId(Number(e.target.value)); setVehicleId(null); setLineId(null); setVariantId(null) }}>
+          <select className="field" value={company?.id ?? ''} onChange={(e) => { setCompanyId(Number(e.target.value)); setVehicleId(null); setLineId(null); setVariantId(null) }}>
             <option value="">Selecione</option>
             {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -93,7 +93,7 @@ function StartOperation() {
         <>
           <Step n={2} title="Ônibus">
             <select
-              className="field text-ink"
+              className="field"
               value={vehicleId ?? ''}
               onChange={(e) => {
                 const id = Number(e.target.value)
@@ -111,7 +111,7 @@ function StartOperation() {
           </Step>
 
           <Step n={3} title="Linha">
-            <select className="field text-ink" value={lineId ?? ''} onChange={(e) => { setLineId(Number(e.target.value)); setVariantId(null) }}>
+            <select className="field" value={lineId ?? ''} onChange={(e) => { setLineId(Number(e.target.value)); setVariantId(null) }}>
               <option value="">Selecione</option>
               {company.lines.map((l) => <option key={l.id} value={l.id}>{l.code} — {l.name}</option>)}
             </select>

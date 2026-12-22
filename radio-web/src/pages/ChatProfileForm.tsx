@@ -20,7 +20,7 @@ export function ChatProfileForm({ me, onSaved }: { me: ChatMe; onSaved?: () => v
   return (
     <form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate() }} className="space-y-3 rounded-2xl bg-white/5 p-4">
       <h2 className="font-bold">{me.profile ? 'Seu apelido nas salas' : 'Escolha seu apelido para entrar na resenha'}</h2>
-      <input className="field text-ink" required minLength={3} maxLength={24} pattern="[\p{L}\p{N}_.]{3,24}" placeholder="ex.: mc_da_ceilandia" value={nickname} onChange={(e) => setNickname(e.target.value)} aria-label="Apelido" />
+      <input className="field" required minLength={3} maxLength={24} pattern="[\p{L}\p{N}_.]{3,24}" placeholder="ex.: mc_da_ceilandia" value={nickname} onChange={(e) => setNickname(e.target.value)} aria-label="Apelido" />
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Cor do apelido">
         {me.colors.map((c) => (
           <button type="button" key={c} role="radio" aria-checked={color === c} aria-label={`Cor ${c}`} onClick={() => setColor(c)} className={`size-8 rounded-full ${color === c ? 'ring-2 ring-white ring-offset-2 ring-offset-ink' : ''}`} style={{ background: c }} />

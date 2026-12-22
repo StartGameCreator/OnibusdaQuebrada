@@ -1,77 +1,219 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Trash2 } from 'lucide-react'
+import { Link2, Plus, Radio, Star, Trash2 } from 'lucide-react'
 import { api, ApiError } from '@/services/api'
-import type { RadioInfo } from '@/modules/radio/radioStore'
+import { Loading } from '@/components/States'
+import { RadioStationPicker, useAdminStations } from './RadioStationPicker'
+import { useRadioStation, withStation, type AdminStation } from './radioStation'
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+const err = (e: unknown) => (e ? <p role="alert" className="text-sm text-alert">{(e as ApiError).message}</p> : null)
+const HEALTH: Record<string, string> = { online: 'no ar', offline: 'fora do ar', unreachable: 'AzuraCast sem resposta', unknown: 'sem verificação' }
 
-/** Administração da rádio web: URL oficial do streaming (AzuraCast) e grade de programação. */
+/** Rádios por cidade: cadastro das estações (município do IBGE), ligação com o AzuraCast, câmera e grade. */
 export function RadioAdminPage() {
-  const qc = useQueryClient()
-  const radio = useQuery({ queryKey: ['radio'], queryFn: () => api<{ data: RadioInfo | null }>('/radio') })
-  const [st, setSt] = useState({ name: '', stream_url: '', nowplaying_api_url: '', logo_url: '', description: '' })
-  useEffect(() => {
-    const r = radio.data?.data
-    if (r) setSt({ name: r.name, stream_url: r.stream_url, nowplaying_api_url: r.nowplaying_api_url ?? '', logo_url: r.logo_url ?? '', description: r.description ?? '' })
-  }, [radio.data])
-  const [pg, setPg] = useState({ name: '', host: '', weekday: '1', starts_at: '', ends_at: '' })
+  const stations = useAdminStations()
+  const id = useRadioStation((s) => s.id)
+  const list = stations.data?.data ?? []
+  const current = list.find((s) => s.id === id) ?? list.find((s) => s.is_default) ?? list[0]
 
-  const saveStation = useMutation({
-    mutationFn: () => api('/admin/radio', { method: 'PUT', body: { ...st, nowplaying_api_url: st.nowplaying_api_url || null, logo_url: st.logo_url || null } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['radio'] }),
-  })
-  const addProgram = useMutation({
-    mutationFn: () => api('/admin/radio/programs', { method: 'POST', body: { ...pg, weekday: Number(pg.weekday) } }),
-    onSuccess: () => { setPg({ ...pg, name: '', host: '' }); qc.invalidateQueries({ queryKey: ['radio'] }) },
-  })
-  const removeProgram = useMutation({
-    mutationFn: (id: number) => api(`/admin/radio/programs/${id}`, { method: 'DELETE' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['radio'] }),
-  })
-
+  if (stations.isLoading) return <Loading />
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold">Rádio web</h1>
-      <form onSubmit={(e: FormEvent) => { e.preventDefault(); saveStation.mutate() }} className="surface space-y-3 p-4">
-        <h2 className="font-bold">Estação</h2>
-        <input className="field" required placeholder="Nome da rádio" value={st.name} onChange={(e) => setSt({ ...st, name: e.target.value })} />
-        <input className="field" required type="url" placeholder="URL do streaming (https://…/radio.mp3)" value={st.stream_url} onChange={(e) => setSt({ ...st, stream_url: e.target.value })} />
-        <input className="field" type="url" placeholder="API Now Playing do AzuraCast (opcional) — https://…/api/nowplaying/estacao" value={st.nowplaying_api_url} onChange={(e) => setSt({ ...st, nowplaying_api_url: e.target.value })} />
-        <input className="field" type="url" placeholder="URL do logotipo (opcional)" value={st.logo_url} onChange={(e) => setSt({ ...st, logo_url: e.target.value })} />
-        <input className="field" placeholder="Descrição" value={st.description} onChange={(e) => setSt({ ...st, description: e.target.value })} />
-        {saveStation.error && <p role="alert" className="text-sm text-alert">{(saveStation.error as ApiError).message}</p>}
-        {saveStation.isSuccess && <p role="status" className="text-sm text-live">Estação salva.</p>}
-        <button className="btn-primary w-full" disabled={saveStation.isPending}>Salvar estação</button>
-      </form>
-
-      {radio.data?.data && <StudioVideoForm />}
-
-      {radio.data?.data && (
-        <section className="surface space-y-3 p-4">
-          <h2 className="font-bold">Programação</h2>
-          <form onSubmit={(e: FormEvent) => { e.preventDefault(); addProgram.mutate() }} className="grid gap-2 sm:grid-cols-6">
-            <input className="field sm:col-span-2" required placeholder="Programa" value={pg.name} onChange={(e) => setPg({ ...pg, name: e.target.value })} />
-            <input className="field" placeholder="Apresentação" value={pg.host} onChange={(e) => setPg({ ...pg, host: e.target.value })} />
-            <select className="field" value={pg.weekday} onChange={(e) => setPg({ ...pg, weekday: e.target.value })}>
-              {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
-            </select>
-            <input type="time" className="field" required value={pg.starts_at} onChange={(e) => setPg({ ...pg, starts_at: e.target.value })} aria-label="Início" />
-            <input type="time" className="field" required value={pg.ends_at} onChange={(e) => setPg({ ...pg, ends_at: e.target.value })} aria-label="Fim" />
-            <button className="btn-dark sm:col-span-6" disabled={addProgram.isPending}>Adicionar programa</button>
-          </form>
-          {addProgram.error && <p role="alert" className="text-sm text-alert">{(addProgram.error as ApiError).message}</p>}
-          <ul className="divide-y divide-black/5 text-sm dark:divide-white/10">
-            {radio.data.data.programs.map((p) => (
-              <li key={p.id} className="flex items-center justify-between py-2">
-                <span><strong>{WEEKDAYS[p.weekday]}</strong> {p.starts_at.slice(0, 5)}–{p.ends_at.slice(0, 5)} · {p.name}{p.host ? ` com ${p.host}` : ''}</span>
-                <button className="btn-ghost min-h-9 px-2 text-alert" onClick={() => removeProgram.mutate(p.id)} aria-label="Remover programa"><Trash2 size={16} /></button>
-              </li>
-            ))}
-          </ul>
-        </section>
+      <h1 className="text-2xl font-extrabold">Rádios por cidade</h1>
+      <p className="text-sm text-neutral-500">Cada quebrada pode ter a própria rádio. O ouvinte escolhe a da cidade dele no site; quem não escolher ouve a rádio padrão (estrela).</p>
+      <RadioStationPicker />
+      <NewStationForm first={list.length === 0} />
+      {current && (
+        <>
+          <StationForm key={current.id} st={current} total={list.length} />
+          <AzuraCastLink key={`az-${current.id}`} st={current} />
+          <StudioVideoForm key={`v-${current.id}`} />
+          <Programs st={current} />
+        </>
       )}
     </div>
+  )
+}
+
+function CityPicker({ value, onChange }: { value: number | null; onChange: (id: number | null) => void }) {
+  const [uf, setUf] = useState('')
+  const states = useQuery({ queryKey: ['geo-states'], queryFn: () => api<{ data: { uf: string; name: string }[] }>('/geo/states'), staleTime: 24 * 3600_000 })
+  const towns = useQuery({ queryKey: ['geo-towns', uf], queryFn: () => api<{ data: { id: number; name: string }[] }>(`/geo/states/${uf}/municipalities`), enabled: !!uf, staleTime: 24 * 3600_000 })
+  return (
+    <div className="grid gap-2 sm:grid-cols-3">
+      <select className="field" aria-label="Estado" value={uf} onChange={(e) => { setUf(e.target.value); onChange(null) }}>
+        <option value="">Estado (UF)</option>
+        {states.data?.data.map((s) => <option key={s.uf} value={s.uf}>{s.uf} — {s.name}</option>)}
+      </select>
+      <select className="field sm:col-span-2" aria-label="Município" value={value ?? ''} disabled={!uf} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
+        <option value="">Município (lista do IBGE)</option>
+        {towns.data?.data.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+      </select>
+    </div>
+  )
+}
+
+function NewStationForm({ first }: { first: boolean }) {
+  const qc = useQueryClient()
+  const set = useRadioStation((s) => s.set)
+  const [open, setOpen] = useState(first)
+  const [f, setF] = useState({ name: '', municipality_id: null as number | null, stream_url: '' })
+  const save = useMutation({
+    mutationFn: () => api<{ data: AdminStation }>('/admin/radio/stations', { method: 'POST', body: { ...f, stream_url: f.stream_url || null } }),
+    onSuccess: (r) => { set(r.data.id); setF({ name: '', municipality_id: null, stream_url: '' }); setOpen(false); qc.removeQueries({ queryKey: ['radio'] }); qc.invalidateQueries({ queryKey: ['radio-stations'] }) },
+  })
+  if (!open) return <button className="btn-dark" onClick={() => setOpen(true)}><Plus size={16} /> Nova rádio de uma cidade</button>
+  return (
+    <form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate() }} className="surface space-y-3 p-4">
+      <h2 className="font-bold">{first ? 'Cadastrar a primeira rádio' : 'Nova rádio'}</h2>
+      <input className="field" required maxLength={120} placeholder="Nome (ex.: Rádio da Quebrada Ceilândia)" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+      <CityPicker value={f.municipality_id} onChange={(m) => setF({ ...f, municipality_id: m })} />
+      {first && <p className="text-xs text-neutral-500">Na primeira rádio a cidade é opcional (ela vira a rádio geral, padrão).</p>}
+      <input className="field" type="url" placeholder="Endereço do áudio (opcional: ao criar no AzuraCast ele é preenchido sozinho)" value={f.stream_url} onChange={(e) => setF({ ...f, stream_url: e.target.value })} />
+      {err(save.error)}
+      <div className="flex gap-2">
+        <button className="btn-primary flex-1" disabled={save.isPending}>Cadastrar</button>
+        {!first && <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>Cancelar</button>}
+      </div>
+    </form>
+  )
+}
+
+function StationForm({ st, total }: { st: AdminStation; total: number }) {
+  const qc = useQueryClient()
+  const [f, setF] = useState({ name: st.name, slug: st.slug, stream_url: st.stream_url, logo_url: st.logo_url ?? '', description: st.description ?? '', is_active: st.is_active, sort: st.sort, municipality_id: st.municipality_id })
+  const [changeCity, setChangeCity] = useState(false)
+  const done = () => qc.invalidateQueries({ queryKey: ['radio-stations'] })
+  const save = useMutation({
+    mutationFn: () => api(`/admin/radio/stations/${st.id}`, { method: 'PUT', body: { ...f, stream_url: f.stream_url || null, logo_url: f.logo_url || null, description: f.description || null } }),
+    onSuccess: done,
+  })
+  const makeDefault = useMutation({ mutationFn: () => api(`/admin/radio/stations/${st.id}/default`, { method: 'PUT' }), onSuccess: done })
+  const remove = useMutation({ mutationFn: () => api(`/admin/radio/stations/${st.id}`, { method: 'DELETE' }), onSuccess: () => { qc.removeQueries({ queryKey: ['radio'] }); done() } })
+
+  return (
+    <form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate() }} className="surface space-y-3 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 font-bold"><Radio size={18} /> {st.name}{st.is_default && <span className="chip chip-active"><Star size={12} /> padrão</span>}</h2>
+        <span className="text-xs text-neutral-500">{st.city ? `${st.city}/${st.uf}` : 'Rádio geral'} · {st.has_api_key ? HEALTH[st.health_status] ?? st.health_status : 'sem AzuraCast'}</span>
+      </div>
+      <label className="label">Nome<input className="field" required maxLength={120} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+      <label className="label">Endereço curto (radio.daquebrada.app.br/?radio=…)<input className="field" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={80} value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value.toLowerCase() })} /></label>
+      {changeCity
+        ? <CityPicker value={f.municipality_id} onChange={(m) => setF({ ...f, municipality_id: m })} />
+        : <p className="text-sm">Cidade: <b>{st.city ? `${st.city}/${st.uf}` : 'nenhuma (rádio geral)'}</b> <button type="button" className="text-brand underline" onClick={() => setChangeCity(true)}>trocar</button></p>}
+      <label className="label">Endereço do áudio (https)<input className="field" type="url" placeholder="https://azuracast.daquebrada.app.br/listen/…/radio.mp3" value={f.stream_url} onChange={(e) => setF({ ...f, stream_url: e.target.value })} /></label>
+      <label className="label">Logotipo (https, opcional)<input className="field" type="url" value={f.logo_url} onChange={(e) => setF({ ...f, logo_url: e.target.value })} /></label>
+      <label className="label">Descrição<input className="field" maxLength={500} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
+      <label className="label">Ordem na lista<input className="field" type="number" min={0} max={9999} value={f.sort} onChange={(e) => setF({ ...f, sort: Number(e.target.value) })} /></label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.is_active} onChange={(e) => setF({ ...f, is_active: e.target.checked })} /> Rádio ligada (aparece no site)</label>
+      {err(save.error ?? makeDefault.error ?? remove.error)}
+      {save.isSuccess && <p role="status" className="text-sm text-live">Rádio salva.</p>}
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-primary flex-1" disabled={save.isPending}>Salvar rádio</button>
+        {!st.is_default && <button type="button" className="btn-dark" disabled={makeDefault.isPending} onClick={() => makeDefault.mutate()}><Star size={14} /> Tornar padrão</button>}
+        {(!st.is_default || total === 1) && (
+          <button type="button" className="btn-ghost text-alert" disabled={remove.isPending}
+            onClick={() => { if (confirm(`Apagar o cadastro de "${st.name}" aqui? A programação desta rádio vai junto. A estação no AzuraCast NÃO é apagada.`)) remove.mutate() }}>
+            <Trash2 size={14} /> Apagar
+          </button>
+        )}
+      </div>
+    </form>
+  )
+}
+
+interface AzStation { id: number; name: string; short_name: string; timezone: string | null; is_enabled: boolean; enable_requests: boolean; linked: boolean }
+
+/** Liga a rádio a uma estação do AzuraCast: cria lá (fuso de Brasília, pedidos ligados) ou usa uma que já existe. */
+function AzuraCastLink({ st }: { st: AdminStation }) {
+  const qc = useQueryClient()
+  const [f, setF] = useState({ short_name: st.slug.replace(/-/g, '_'), base_url: '', api_key: '' })
+  const [show, setShow] = useState(!st.azuracast_station)
+  const body = (extra: object) => ({ ...extra, base_url: f.base_url || null, api_key: f.api_key || null })
+  const existing = useMutation({ mutationFn: () => api<{ data: AzStation[] }>(`/admin/radio/stations/${st.id}/azuracast/list`, { method: 'POST', body: body({}) }) })
+  const provision = useMutation({
+    mutationFn: (v: { mode: 'create' | 'link'; short_name: string }) => api(`/admin/radio/stations/${st.id}/azuracast`, { method: 'POST', body: body(v) }),
+    onSuccess: () => { setShow(false); qc.removeQueries({ queryKey: ['radio'] }); qc.invalidateQueries({ queryKey: ['radio-stations'] }) },
+  })
+  useEffect(() => { setShow(!st.azuracast_station) }, [st.azuracast_station])
+
+  if (!show) {
+    return (
+      <section className="surface flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+        <span><b>AzuraCast:</b> estação <code>{st.azuracast_station}</code>{st.has_api_key ? ' · chave salva' : ' · sem chave'}. Controle em <b>Rádio: AzuraCast e salas</b>.</span>
+        <button className="btn-ghost" onClick={() => setShow(true)}><Link2 size={14} /> Trocar estação</button>
+      </section>
+    )
+  }
+  return (
+    <section className="surface space-y-3 p-4">
+      <h2 className="font-bold">Estação no AzuraCast</h2>
+      <p className="text-xs text-neutral-500">Criar aqui já deixa a estação no fuso de Brasília, com pedidos de música e locutores ligados. Usa o endereço e a chave de administrador da rádio padrão; preencha abaixo só se for outro servidor ou outra chave.</p>
+      <label className="label">Nome curto da estação (letras minúsculas, números e _)<input className="field" pattern="[a-z0-9_]+" maxLength={60} value={f.short_name} onChange={(e) => setF({ ...f, short_name: e.target.value })} /></label>
+      <details className="text-sm">
+        <summary className="cursor-pointer">Outro servidor ou outra chave</summary>
+        <div className="mt-2 space-y-2">
+          <input className="field" type="url" placeholder="https://azuracast.daquebrada.app.br" value={f.base_url} onChange={(e) => setF({ ...f, base_url: e.target.value })} />
+          <input className="field" type="password" autoComplete="off" placeholder="Chave de API de um administrador do AzuraCast" value={f.api_key} onChange={(e) => setF({ ...f, api_key: e.target.value })} />
+        </div>
+      </details>
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-primary flex-1" disabled={provision.isPending} onClick={() => provision.mutate({ mode: 'create', short_name: f.short_name })}><Plus size={14} /> Criar estação no AzuraCast</button>
+        <button className="btn-dark" disabled={existing.isPending} onClick={() => existing.mutate()}><Link2 size={14} /> Ver estações que já existem</button>
+      </div>
+      {existing.data && (
+        <ul className="divide-y divide-black/5 text-sm dark:divide-white/10">
+          {existing.data.data.length === 0 && <li className="py-2 text-neutral-500">Nenhuma estação no AzuraCast.</li>}
+          {existing.data.data.map((a) => (
+            <li key={a.id} className="flex items-center justify-between gap-2 py-2">
+              <span><b>{a.name}</b> <code>{a.short_name}</code> · {a.timezone ?? '—'}{a.timezone && a.timezone !== 'America/Sao_Paulo' && ' (ajuste o fuso no motor)'}{!a.enable_requests && ' · pedidos desligados'}</span>
+              {a.linked ? <span className="text-xs text-neutral-500">já ligada</span>
+                : <button className="btn-ghost" disabled={provision.isPending} onClick={() => provision.mutate({ mode: 'link', short_name: a.short_name })}>Ligar</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {err(existing.error ?? provision.error)}
+    </section>
+  )
+}
+
+function Programs({ st }: { st: AdminStation }) {
+  const qc = useQueryClient()
+  const [pg, setPg] = useState({ name: '', host: '', weekday: '1', starts_at: '', ends_at: '' })
+  const done = () => qc.invalidateQueries({ queryKey: ['radio-stations'] })
+  const addProgram = useMutation({
+    mutationFn: () => api(withStation('/admin/radio/programs'), { method: 'POST', body: { ...pg, weekday: Number(pg.weekday) } }),
+    onSuccess: () => { setPg({ ...pg, name: '', host: '' }); done() },
+  })
+  const removeProgram = useMutation({ mutationFn: (id: number) => api(`/admin/radio/programs/${id}`, { method: 'DELETE' }), onSuccess: done })
+
+  return (
+    <section className="surface space-y-3 p-4">
+      <h2 className="font-bold">Programação de {st.name}</h2>
+      <form onSubmit={(e: FormEvent) => { e.preventDefault(); addProgram.mutate() }} className="grid gap-2 sm:grid-cols-6">
+        <input className="field sm:col-span-2" required placeholder="Programa" value={pg.name} onChange={(e) => setPg({ ...pg, name: e.target.value })} />
+        <input className="field" placeholder="Apresentação" value={pg.host} onChange={(e) => setPg({ ...pg, host: e.target.value })} />
+        <select className="field" value={pg.weekday} onChange={(e) => setPg({ ...pg, weekday: e.target.value })}>
+          {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+        </select>
+        <input type="time" className="field" required value={pg.starts_at} onChange={(e) => setPg({ ...pg, starts_at: e.target.value })} aria-label="Início" />
+        <input type="time" className="field" required value={pg.ends_at} onChange={(e) => setPg({ ...pg, ends_at: e.target.value })} aria-label="Fim" />
+        <button className="btn-dark sm:col-span-6" disabled={addProgram.isPending}>Adicionar programa</button>
+      </form>
+      {err(addProgram.error)}
+      <ul className="divide-y divide-black/5 text-sm dark:divide-white/10">
+        {st.programs.length === 0 && <li className="py-2 text-neutral-500">Nenhum programa cadastrado.</li>}
+        {st.programs.map((p) => (
+          <li key={p.id} className="flex items-center justify-between py-2">
+            <span><strong>{WEEKDAYS[p.weekday]}</strong> {p.starts_at.slice(0, 5)}–{p.ends_at.slice(0, 5)} · {p.name}{p.host ? ` com ${p.host}` : ''}</span>
+            <button className="btn-ghost min-h-9 px-2 text-alert" onClick={() => removeProgram.mutate(p.id)} aria-label="Remover programa"><Trash2 size={16} /></button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -80,11 +222,11 @@ interface StudioVideoConfig { enabled: boolean; url: string | null; title: strin
 /** Câmera do estúdio: janela de vídeo do locutor no topo do site da rádio. */
 function StudioVideoForm() {
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['radio', 'video'], queryFn: () => api<{ data: StudioVideoConfig }>('/admin/radio/video') })
+  const q = useQuery({ queryKey: ['radio', 'video'], queryFn: () => api<{ data: StudioVideoConfig }>(withStation('/admin/radio/video')) })
   const [f, setF] = useState({ enabled: false, url: '', title: '' })
   useEffect(() => { const d = q.data?.data; if (d) setF({ enabled: d.enabled, url: d.url ?? '', title: d.title ?? '' }) }, [q.data])
   const save = useMutation({
-    mutationFn: () => api<{ data: StudioVideoConfig }>('/admin/radio/video', { method: 'PUT', body: { enabled: f.enabled, url: f.url || null, title: f.title || null } }),
+    mutationFn: () => api<{ data: StudioVideoConfig }>(withStation('/admin/radio/video'), { method: 'PUT', body: { enabled: f.enabled, url: f.url || null, title: f.title || null } }),
     onSuccess: (r) => qc.setQueryData(['radio', 'video'], r),
   })
   const preview = q.data?.data.preview
@@ -97,7 +239,7 @@ function StudioVideoForm() {
       <label className="label">Título da janela (opcional)<input className="field" maxLength={80} placeholder="Estúdio ao vivo" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} /> Mostrar o vídeo no site</label>
       {preview && <p className="text-xs text-neutral-500">Fonte reconhecida: {preview.label}</p>}
-      {save.error && <p role="alert" className="text-sm text-alert">{(save.error as ApiError).message}</p>}
+      {err(save.error)}
       {save.isSuccess && <p role="status" className="text-sm text-live">Câmera salva.</p>}
       <button className="btn-primary w-full" disabled={save.isPending}>Salvar câmera</button>
     </form>

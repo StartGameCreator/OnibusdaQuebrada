@@ -5,12 +5,14 @@ import { Search, Send } from 'lucide-react'
 import { api, ApiError } from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
 import { useNowPlaying } from '@/hooks/useNowPlaying'
+import { useStation, withRadio } from '@/stores/stationStore'
 import { Loading, PageHeader } from '@/components/States'
 
 interface Requestable { request_id: string; title: string; artist: string; art: string | null }
 
 export function RequestsPage() {
   const { now } = useNowPlaying()
+  const slug = useStation((s) => s.slug)
   const token = useAuthStore((s) => s.token)
   const [search, setSearch] = useState('')
   const [term, setTerm] = useState('')
@@ -18,11 +20,11 @@ export function RequestsPage() {
   useEffect(() => { const t = setTimeout(() => { setTerm(search); setPage(1) }, 400); return () => clearTimeout(t) }, [search])
 
   const q = useQuery({
-    queryKey: ['requests', term, page],
-    queryFn: () => api<{ data: Requestable[]; total: number }>(`/radio-web/requests?${new URLSearchParams({ ...(term ? { search: term } : {}), page: String(page) })}`),
+    queryKey: ['requests', slug, term, page],
+    queryFn: () => api<{ data: Requestable[]; total: number }>(withRadio(`/radio-web/requests?${new URLSearchParams({ ...(term ? { search: term } : {}), page: String(page) })}`, slug)),
     enabled: !!now?.requests_enabled,
   })
-  const send = useMutation({ mutationFn: (id: string) => api<{ message: string }>(`/radio-web/requests/${encodeURIComponent(id)}`, { method: 'POST' }) })
+  const send = useMutation({ mutationFn: (id: string) => api<{ message: string }>(withRadio(`/radio-web/requests/${encodeURIComponent(id)}`, slug), { method: 'POST' }) })
 
   if (!now) return <Loading />
   if (!now.requests_enabled) return (<><PageHeader title="Pedidos" /><p className="mx-4 rounded-2xl bg-white/5 p-4">Os pedidos de música estão fechados agora. Volte mais tarde ou mande um salve nas salas!</p></>)

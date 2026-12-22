@@ -16,13 +16,23 @@ use Illuminate\Support\Facades\Log;
  */
 class RadioHealthMonitor
 {
+    /** Verifica todas as rádios ativas com AzuraCast; devolve a situação da padrão (compatível com o comando). */
     public function run(): ?string
     {
-        $station = RadioStation::where('is_active', true)->first();
-        if (! $station || ! $station->hasAzuraCast()) {
-            return null;
+        $out = null;
+        $stations = RadioStation::query()->where('is_active', true)->orderByDesc('is_default')->orderBy('id')->get();
+        foreach ($stations as $i => $station) {
+            if ($station->hasAzuraCast()) {
+                $status = $this->check($station);
+                $out ??= $i === 0 ? $status : null;
+            }
         }
 
+        return $out;
+    }
+
+    public function check(RadioStation $station): string
+    {
         $client = AzuraCastClient::for($station);
         try {
             $online = (bool) ($client->nowPlaying(fresh: true)['is_online'] ?? false);
@@ -41,7 +51,7 @@ class RadioHealthMonitor
         if ($status !== $previous) {
             $this->event($station, $status, $previous ? "Antes: {$previous}" : null);
             if ($status !== 'online') {
-                Log::critical('Rádio fora do ar', ['status' => $status]);
+                Log::critical('Rádio fora do ar', ['status' => $status, 'station' => $station->slug]);
             }
         }
 

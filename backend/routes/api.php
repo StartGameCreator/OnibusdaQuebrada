@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\V1\Admin\OccurrenceModerationController;
 use App\Http\Controllers\Api\V1\Admin\ProsAdminController;
 use App\Http\Controllers\Api\V1\Admin\RadioAudienceController;
 use App\Http\Controllers\Api\V1\Admin\RadioAzuraCastController;
+use App\Http\Controllers\Api\V1\Admin\RadioStationsController;
 use App\Http\Controllers\Api\V1\Admin\RealEstateModerationController;
 use App\Http\Controllers\Api\V1\Admin\ScheduleController;
 use App\Http\Controllers\Api\V1\Admin\SystemHealthController;
@@ -166,6 +167,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     });
     // Site da rádio (radio.daquebrada.app.br): player, programação, pedidos e salas (leitura pública)
     Route::prefix('radio-web')->name('radio-web.')->middleware('throttle:radio-public')->group(function () {
+        Route::get('stations', [RadioPublicController::class, 'stations'])->name('stations.index');
         Route::get('now', [RadioPublicController::class, 'now'])->name('now');
         Route::get('schedule', [RadioPublicController::class, 'schedule'])->name('schedule');
         Route::get('requests', [RadioPublicController::class, 'requestable'])->name('requests.index');
@@ -1643,11 +1645,23 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('radio/programs', [RadioController::class, 'storeProgram'])->name('radio.programs.store');
             Route::delete('radio/programs/{program}', [RadioController::class, 'destroyProgram'])->name('radio.programs.destroy');
             // Motor AzuraCast
+            // Rádios por cidade (uma estação por município do IBGE)
+            Route::get('radio/stations', [RadioStationsController::class, 'index'])->name('radio.stations.index');
+            Route::post('radio/stations', [RadioStationsController::class, 'store'])->name('radio.stations.store');
+            Route::put('radio/stations/{station}', [RadioStationsController::class, 'update'])->name('radio.stations.update');
+            Route::put('radio/stations/{station}/default', [RadioStationsController::class, 'makeDefault'])->name('radio.stations.default');
+            Route::delete('radio/stations/{station}', [RadioStationsController::class, 'destroy'])->name('radio.stations.destroy');
+            Route::post('radio/stations/{station}/azuracast/list', [RadioStationsController::class, 'azuracastStations'])->name('radio.stations.azuracast.index');
+            Route::post('radio/stations/{station}/azuracast', [RadioStationsController::class, 'provision'])->name('radio.stations.azuracast.provision');
             Route::prefix('radio/azuracast')->name('radio.azuracast.')->group(function () {
                 Route::get('/', [RadioAzuraCastController::class, 'show'])->name('show');
                 Route::put('/', [RadioAzuraCastController::class, 'update'])->name('update');
                 Route::get('overview', [RadioAzuraCastController::class, 'overview'])->name('overview');
                 Route::post('control', [RadioAzuraCastController::class, 'control'])->name('control');
+                Route::get('status', [RadioAzuraCastController::class, 'status'])->name('status');
+                Route::post('frontend', [RadioAzuraCastController::class, 'frontend'])->name('frontend');
+                Route::get('profile', [RadioAzuraCastController::class, 'profile'])->name('profile.show');
+                Route::put('profile', [RadioAzuraCastController::class, 'updateProfile'])->name('profile.update');
                 Route::get('playlists', [RadioAzuraCastController::class, 'playlists'])->name('playlists.index');
                 Route::post('playlists', [RadioAzuraCastController::class, 'storePlaylist'])->name('playlists.store');
                 Route::put('playlists/{playlist}', [RadioAzuraCastController::class, 'updatePlaylist'])->whereNumber('playlist')->name('playlists.update');

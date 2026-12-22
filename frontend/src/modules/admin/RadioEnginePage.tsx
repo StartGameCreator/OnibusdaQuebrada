@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pause, Play, RotateCw, SkipForward, Trash2, Upload } from 'lucide-react'
 import { api, apiUpload, ApiError } from '@/services/api'
 import { Loading } from '@/components/States'
+import { RadioStationPicker } from './RadioStationPicker'
+import { withStation } from './radioStation'
 
 interface Engine { base_url: string | null; station: string | null; has_api_key: boolean; auto_recover: boolean; public_site_url: string | null; health_status: string; health_checked_at: string | null; offline_since: string | null; last_recovery_at: string | null; events: { event: string; detail: string | null; created_at: string }[] }
 interface ScheduleItem { start_time: number; end_time: number; days: number[]; loop_once?: boolean }
@@ -24,6 +26,7 @@ export function RadioEnginePage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold">Rádio da Quebrada — motor e site</h1>
+      <RadioStationPicker />
       <nav className="flex gap-2 overflow-x-auto" aria-label="Seções da rádio">
         {(['motor', 'playlists', 'locutores', 'musicas', 'salas'] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`chip ${tab === t ? 'chip-active' : ''}`}>
@@ -31,7 +34,7 @@ export function RadioEnginePage() {
           </button>
         ))}
       </nav>
-      {tab === 'motor' && <EngineTab />}
+      {tab === 'motor' && <><EngineTab /><StationProfile /></>}
       {tab === 'playlists' && <PlaylistsTab />}
       {tab === 'locutores' && <StreamersTab />}
       {tab === 'musicas' && <FilesTab />}
@@ -42,15 +45,15 @@ export function RadioEnginePage() {
 
 function EngineTab() {
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['radio', 'engine'], queryFn: () => api<{ data: Engine }>('/admin/radio/azuracast'), refetchInterval: 30_000, retry: false })
-  const ov = useQuery({ queryKey: ['radio', 'overview'], queryFn: () => api<{ data: { now_playing: { now_playing?: { song?: { text?: string } }; listeners?: { current?: number }; live?: { is_live?: boolean; streamer_name?: string } }; queue: { song?: { text?: string } }[] } }>('/admin/radio/azuracast/overview'), enabled: !!q.data?.data.base_url, refetchInterval: 20_000, retry: false })
+  const q = useQuery({ queryKey: ['radio', 'engine'], queryFn: () => api<{ data: Engine }>(withStation('/admin/radio/azuracast')), refetchInterval: 30_000, retry: false })
+  const ov = useQuery({ queryKey: ['radio', 'overview'], queryFn: () => api<{ data: { now_playing: { now_playing?: { song?: { text?: string } }; listeners?: { current?: number }; live?: { is_live?: boolean; streamer_name?: string } }; queue: { song?: { text?: string } }[] } }>(withStation('/admin/radio/azuracast/overview')), enabled: !!q.data?.data.base_url, refetchInterval: 20_000, retry: false })
   const [f, setF] = useState({ base_url: '', station: '', api_key: '', auto_recover: true, public_site_url: '' })
   useEffect(() => { const d = q.data?.data; if (d) setF({ base_url: d.base_url ?? '', station: d.station ?? '', api_key: '', auto_recover: d.auto_recover, public_site_url: d.public_site_url ?? '' }) }, [q.data])
   const save = useMutation({
-    mutationFn: () => api<{ data: { test: { public: boolean; admin: boolean | null; message: string | null } } }>('/admin/radio/azuracast', { method: 'PUT', body: { ...f, api_key: f.api_key || null, public_site_url: f.public_site_url || null } }),
+    mutationFn: () => api<{ data: { test: { public: boolean; admin: boolean | null; message: string | null } } }>(withStation('/admin/radio/azuracast'), { method: 'PUT', body: { ...f, api_key: f.api_key || null, public_site_url: f.public_site_url || null } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['radio'] }),
   })
-  const control = useMutation({ mutationFn: (action: string) => api('/admin/radio/azuracast/control', { method: 'POST', body: { action } }), onSuccess: () => qc.invalidateQueries({ queryKey: ['radio'] }) })
+  const control = useMutation({ mutationFn: (action: string) => api(withStation('/admin/radio/azuracast/control'), { method: 'POST', body: { action } }), onSuccess: () => qc.invalidateQueries({ queryKey: ['radio'] }) })
   if (q.isLoading) return <Loading />
   if (q.error) return <p className="surface p-4 text-sm">{(q.error as ApiError).message} Cadastre a estação em <b>Rádio web</b> primeiro.</p>
   const d = q.data!.data
@@ -107,6 +110,88 @@ function EngineTab() {
   )
 }
 
+interface ServiceStatus { frontend_running: boolean; backend_running: boolean; has_started: boolean; needs_restart: boolean }
+interface Profile { name?: string; short_name?: string; description?: string | null; genre?: string | null; url?: string | null; timezone?: string; enable_requests?: boolean; request_delay?: number | null; request_threshold?: number | null; enable_public_page?: boolean; enable_on_demand?: boolean; enable_on_demand_download?: boolean; enable_streamers?: boolean; disconnect_deactivate_streamer?: number | null; enable_hls?: boolean; api_history_items?: number }
+const TZ = 'America/Sao_Paulo'
+const BR_TZ = [TZ, 'America/Manaus', 'America/Cuiaba', 'America/Porto_Velho', 'America/Rio_Branco', 'America/Belem', 'America/Fortaleza', 'America/Recife', 'America/Bahia', 'America/Noronha']
+
+/** Serviços da estação (Icecast/Liquidsoap) e perfil no AzuraCast: fuso, pedidos, página pública, locutores, HLS. */
+function StationProfile() {
+  const qc = useQueryClient()
+  const status = useQuery({ queryKey: ['radio', 'status'], queryFn: () => api<{ data: ServiceStatus }>(withStation('/admin/radio/azuracast/status')), refetchInterval: 20_000, retry: false })
+  const prof = useQuery({ queryKey: ['radio', 'profile'], queryFn: () => api<{ data: Profile }>(withStation('/admin/radio/azuracast/profile')), retry: false })
+  const [f, setF] = useState<Profile>({})
+  useEffect(() => { if (prof.data) setF(prof.data.data) }, [prof.data])
+  const save = useMutation({
+    mutationFn: (body: Profile) => api<{ data: Profile }>(withStation('/admin/radio/azuracast/profile'), { method: 'PUT', body }),
+    onSuccess: (r) => { qc.setQueryData(['radio', 'profile'], r); qc.invalidateQueries({ queryKey: ['radio', 'status'] }) },
+  })
+  const restart = useMutation({ mutationFn: () => api(withStation('/admin/radio/azuracast/control'), { method: 'POST', body: { action: 'restart' } }), onSuccess: () => qc.invalidateQueries({ queryKey: ['radio'] }) })
+  const front = useMutation({ mutationFn: (action: string) => api(withStation('/admin/radio/azuracast/frontend'), { method: 'POST', body: { action } }), onSuccess: () => qc.invalidateQueries({ queryKey: ['radio', 'status'] }) })
+  if (status.error && prof.error) return <p className="surface p-4 text-sm">Perfil e serviços: {(prof.error as ApiError).message}</p>
+  const s = status.data?.data
+  const box = (k: keyof Profile, label: string) => (
+    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} /> {label}</label>
+  )
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <section className="surface space-y-3 p-4">
+        <h2 className="font-bold">Serviços da estação</h2>
+        {s ? (
+          <ul className="space-y-1 text-sm">
+            <li>Servidor de transmissão (Icecast): <b className={s.frontend_running ? 'text-live' : 'text-alert'}>{s.frontend_running ? 'rodando' : 'parado'}</b></li>
+            <li>Programação automática (Liquidsoap): <b className={s.backend_running ? 'text-live' : 'text-alert'}>{s.backend_running ? 'rodando' : 'parado'}</b></li>
+            {!s.has_started && <li className="rounded-xl bg-alert/15 p-2">A estação ainda não foi iniciada. Envie músicas, crie uma playlist e toque em <b>Iniciar a estação</b>.</li>}
+            {s.has_started && s.needs_restart && <li className="rounded-xl bg-stale/20 p-2">Há mudanças que só valem depois de reiniciar a estação.</li>}
+          </ul>
+        ) : status.error ? err(status.error) : <Loading />}
+        <div className="flex flex-wrap gap-2">
+          {s && (!s.has_started || s.needs_restart) && <button className="btn min-h-10 bg-brand px-3 text-sm text-white" disabled={restart.isPending} onClick={() => restart.mutate()}><Play size={14} /> {s.has_started ? 'Reiniciar para aplicar' : 'Iniciar a estação'}</button>}
+          <button className={btn} disabled={front.isPending} onClick={() => front.mutate('restart')}><RotateCw size={14} /> Reiniciar transmissão</button>
+          <button className={btn} disabled={front.isPending} onClick={() => front.mutate('start')}><Play size={14} /> Ligar transmissão</button>
+          <button className={btn} disabled={front.isPending} onClick={() => { if (confirm('Parar a transmissão derruba todos os ouvintes. Continuar?')) front.mutate('stop') }}><Pause size={14} /> Parar transmissão</button>
+        </div>
+        {err(restart.error ?? front.error)}
+      </section>
+
+      <form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(f) }} className="surface space-y-3 p-4">
+        <h2 className="font-bold">Perfil da estação no AzuraCast{f.short_name ? ` (${f.short_name})` : ''}</h2>
+        {prof.error ? err(prof.error) : !prof.data ? <Loading /> : (
+          <>
+            {f.timezone && f.timezone !== TZ && (
+              <p className="rounded-xl bg-alert/15 p-2 text-sm">Fuso da estação: <b>{f.timezone}</b>. A agenda do painel é em horário de Brasília. <button type="button" className="underline" onClick={() => save.mutate({ timezone: TZ })}>Corrigir para São Paulo</button></p>
+            )}
+            <label className="label">Nome<input className="field" maxLength={100} value={f.name ?? ''} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+            <label className="label">Descrição<input className="field" maxLength={500} value={f.description ?? ''} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
+            <label className="label">Gênero<input className="field" maxLength={100} value={f.genre ?? ''} onChange={(e) => setF({ ...f, genre: e.target.value })} /></label>
+            <label className="label">Fuso horário<select className="field" value={f.timezone ?? TZ} onChange={(e) => setF({ ...f, timezone: e.target.value })}>
+              {[...BR_TZ, ...(f.timezone && !BR_TZ.includes(f.timezone) ? [f.timezone] : [])].map((z) => <option key={z} value={z}>{z}</option>)}
+            </select></label>
+            {box('enable_requests', 'Ouvintes podem pedir música (página "Peça sua música")')}
+            {f.enable_requests && (
+              <div className="grid grid-cols-2 gap-2">
+                <label className="label">Espera entre pedidos (min)<input className="field" type="number" min={0} max={1440} value={f.request_delay ?? 0} onChange={(e) => setF({ ...f, request_delay: Number(e.target.value) })} /></label>
+                <label className="label">Não repetir música pedida (min)<input className="field" type="number" min={0} max={1440} value={f.request_threshold ?? 0} onChange={(e) => setF({ ...f, request_threshold: Number(e.target.value) })} /></label>
+              </div>
+            )}
+            {box('enable_streamers', 'Permitir locutores ao vivo')}
+            {f.enable_streamers && <label className="label">Bloquear locutor por (min) depois de derrubado<input className="field" type="number" min={0} max={1440} value={f.disconnect_deactivate_streamer ?? 0} onChange={(e) => setF({ ...f, disconnect_deactivate_streamer: Number(e.target.value) })} /></label>}
+            {box('enable_public_page', 'Página pública do AzuraCast')}
+            {box('enable_on_demand', 'Ouvir sob demanda')}
+            {f.enable_on_demand && box('enable_on_demand_download', 'Permitir baixar no sob demanda')}
+            {box('enable_hls', 'Transmissão HLS (melhor no celular com sinal fraco)')}
+            <label className="label">Músicas no histórico da API<input className="field" type="number" min={0} max={30} value={f.api_history_items ?? 5} onChange={(e) => setF({ ...f, api_history_items: Number(e.target.value) })} /></label>
+            {err(save.error)}
+            {save.isSuccess && <p role="status" className="text-sm text-live">Perfil salvo no AzuraCast. Algumas mudanças pedem reiniciar a estação.</p>}
+            <button className="btn-primary w-full" disabled={save.isPending}>Salvar perfil</button>
+          </>
+        )}
+      </form>
+    </div>
+  )
+}
+
 function ScheduleEditor({ items, onChange }: { items: ScheduleItem[]; onChange: (v: ScheduleItem[]) => void }) {
   const [start, setStart] = useState('18:00')
   const [end, setEnd] = useState('20:00')
@@ -140,16 +225,16 @@ const emptyPlaylist = { name: '', description: '', type: 'default', order: 'shuf
 
 function PlaylistsTab() {
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['radio', 'playlists'], queryFn: () => api<{ data: Playlist[] }>('/admin/radio/azuracast/playlists'), retry: false })
+  const q = useQuery({ queryKey: ['radio', 'playlists'], queryFn: () => api<{ data: Playlist[] }>(withStation('/admin/radio/azuracast/playlists')), retry: false })
   const [editing, setEditing] = useState<number | null>(null)
   const [f, setF] = useState(emptyPlaylist)
   const refresh = () => qc.invalidateQueries({ queryKey: ['radio', 'playlists'] })
   const save = useMutation({
-    mutationFn: () => editing ? api(`/admin/radio/azuracast/playlists/${editing}`, { method: 'PUT', body: f }) : api('/admin/radio/azuracast/playlists', { method: 'POST', body: f }),
+    mutationFn: () => editing ? api(withStation(`/admin/radio/azuracast/playlists/${editing}`), { method: 'PUT', body: f }) : api(withStation('/admin/radio/azuracast/playlists'), { method: 'POST', body: f }),
     onSuccess: () => { setEditing(null); setF(emptyPlaylist); refresh() },
   })
-  const toggle = useMutation({ mutationFn: (id: number) => api(`/admin/radio/azuracast/playlists/${id}/toggle`, { method: 'PUT' }), onSuccess: refresh })
-  const remove = useMutation({ mutationFn: (id: number) => api(`/admin/radio/azuracast/playlists/${id}`, { method: 'DELETE' }), onSuccess: refresh })
+  const toggle = useMutation({ mutationFn: (id: number) => api(withStation(`/admin/radio/azuracast/playlists/${id}/toggle`), { method: 'PUT' }), onSuccess: refresh })
+  const remove = useMutation({ mutationFn: (id: number) => api(withStation(`/admin/radio/azuracast/playlists/${id}`), { method: 'DELETE' }), onSuccess: refresh })
   if (q.isLoading) return <Loading />
   if (q.error) return <p className="surface p-4 text-sm">{(q.error as ApiError).message}</p>
 
@@ -207,18 +292,18 @@ const emptyStreamer = { streamer_username: '', streamer_password: '', display_na
 
 function StreamersTab() {
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['radio', 'streamers'], queryFn: () => api<{ data: Streamer[] }>('/admin/radio/azuracast/streamers'), retry: false })
+  const q = useQuery({ queryKey: ['radio', 'streamers'], queryFn: () => api<{ data: Streamer[] }>(withStation('/admin/radio/azuracast/streamers')), retry: false })
   const [editing, setEditing] = useState<number | null>(null)
   const [f, setF] = useState(emptyStreamer)
   const refresh = () => qc.invalidateQueries({ queryKey: ['radio', 'streamers'] })
   const save = useMutation({
     mutationFn: () => {
       const body = { ...f, streamer_password: f.streamer_password || null, display_name: f.display_name || null, comments: f.comments || null }
-      return editing ? api(`/admin/radio/azuracast/streamers/${editing}`, { method: 'PUT', body }) : api('/admin/radio/azuracast/streamers', { method: 'POST', body })
+      return editing ? api(withStation(`/admin/radio/azuracast/streamers/${editing}`), { method: 'PUT', body }) : api(withStation('/admin/radio/azuracast/streamers'), { method: 'POST', body })
     },
     onSuccess: () => { setEditing(null); setF(emptyStreamer); refresh() },
   })
-  const remove = useMutation({ mutationFn: (id: number) => api(`/admin/radio/azuracast/streamers/${id}`, { method: 'DELETE' }), onSuccess: refresh })
+  const remove = useMutation({ mutationFn: (id: number) => api(withStation(`/admin/radio/azuracast/streamers/${id}`), { method: 'DELETE' }), onSuccess: refresh })
   if (q.isLoading) return <Loading />
   if (q.error) return <p className="surface p-4 text-sm">{(q.error as ApiError).message}</p>
 
@@ -264,11 +349,11 @@ function FilesTab() {
   const [file, setFile] = useState<File | null>(null)
   const q = useQuery({
     queryKey: ['radio', 'files', directory, search],
-    queryFn: () => api<{ data: MediaRow[] | { rows?: MediaRow[] } }>(`/admin/radio/azuracast/files?${new URLSearchParams({ ...(directory ? { directory } : {}), ...(search ? { search } : {}) })}`),
+    queryFn: () => api<{ data: MediaRow[] | { rows?: MediaRow[] } }>(withStation(`/admin/radio/azuracast/files?${new URLSearchParams({ ...(directory ? { directory } : {}), ...(search ? { search } : {}) })}`)),
     retry: false,
   })
   const upload = useMutation({
-    mutationFn: () => { const form = new FormData(); form.append('file', file!); if (directory) form.append('directory', directory); return apiUpload('/admin/radio/azuracast/files', form) },
+    mutationFn: () => { const form = new FormData(); form.append('file', file!); if (directory) form.append('directory', directory); return apiUpload(withStation('/admin/radio/azuracast/files'), form) },
     onSuccess: () => { setFile(null); qc.invalidateQueries({ queryKey: ['radio', 'files'] }) },
   })
   const raw = q.data?.data

@@ -25,7 +25,8 @@ class RadioAzuraCastController extends Controller
     {
         abort_unless($request->user()->hasRole(RoleSlug::RadioAdmin, RoleSlug::SuperAdmin), 403);
 
-        return RadioStation::first() ?? abort(404, 'Cadastre a estação primeiro.');
+        // Rádios por cidade: `station_id` (consulta ou corpo) escolhe a estação; sem ele, a padrão.
+        return RadioStation::resolveAdmin($request->input('station_id')) ?? abort(404, 'Cadastre a estação primeiro.');
     }
 
     private function client(Request $request): AzuraCastClient
@@ -57,6 +58,7 @@ class RadioAzuraCastController extends Controller
     {
         $st = $this->station($request);
         $data = $request->validate([
+            'station_id' => ['nullable', 'integer'],
             'base_url' => ['required', 'url', 'starts_with:https://', 'max:500'],
             'station' => ['required', 'string', 'max:60', 'regex:/^[A-Za-z0-9_-]+$/'],
             'api_key' => ['nullable', 'string', 'max:200'],
@@ -121,6 +123,69 @@ class RadioAzuraCastController extends Controller
         $this->audit->log('radio.azuracast.control', $st, ['action' => $action]);
 
         return response()->json(['data' => $res]);
+    }
+
+    /** GET /api/v1/admin/radio/azuracast/status — Icecast (frontend) e Liquidsoap (backend) rodando? */
+    public function status(Request $request): JsonResponse
+    {
+        $st = $this->station($request);
+        $res = AzuraCastClient::for($st)->status();
+
+        return response()->json(['data' => [
+            // Api_StationServiceStatus (0.24): campos em camelCase
+            'frontend_running' => (bool) ($res['frontendRunning'] ?? false),
+            'backend_running' => (bool) ($res['backendRunning'] ?? false),
+            'has_started' => (bool) ($res['stationHasStarted'] ?? false),
+            'needs_restart' => (bool) ($res['stationNeedsRestart'] ?? false),
+        ]]);
+    }
+
+    /** POST /api/v1/admin/radio/azuracast/frontend {action: start|stop|restart} — servidor de transmissão (Icecast) */
+    public function frontend(Request $request): JsonResponse
+    {
+        $st = $this->station($request);
+        $action = $request->validate(['action' => ['required', Rule::in(AzuraCastClient::FRONTEND_ACTIONS)]])['action'];
+        $res = AzuraCastClient::for($st)->frontend($action);
+        $this->health->event($st, 'manual_action', "Transmissão: {$action}", $request->user()->id);
+        $this->audit->log('radio.azuracast.frontend', $st, ['action' => $action]);
+
+        return response()->json(['data' => $res]);
+    }
+
+    /** GET /api/v1/admin/radio/azuracast/profile — perfil da estação no AzuraCast (só os campos editáveis daqui) */
+    public function profile(Request $request): JsonResponse
+    {
+        $res = $this->client($request)->profile();
+
+        return response()->json(['data' => array_intersect_key($res, array_flip([...AzuraCastClient::PROFILE_FIELDS, 'short_name', 'is_enabled']))]);
+    }
+
+    /** PUT /api/v1/admin/radio/azuracast/profile — nome, fuso, pedidos, página pública, locutores, HLS… */
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $st = $this->station($request);
+        $data = $request->validate([
+            'name' => ['sometimes', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'genre' => ['nullable', 'string', 'max:100'],
+            'url' => ['nullable', 'url', 'starts_with:https://', 'max:255'],
+            'timezone' => ['sometimes', 'timezone:all'],
+            'enable_requests' => ['sometimes', 'boolean'],
+            'request_delay' => ['nullable', 'integer', 'between:0,1440'],
+            'request_threshold' => ['nullable', 'integer', 'between:0,1440'],
+            'enable_public_page' => ['sometimes', 'boolean'],
+            'enable_on_demand' => ['sometimes', 'boolean'],
+            'enable_on_demand_download' => ['sometimes', 'boolean'],
+            'enable_streamers' => ['sometimes', 'boolean'],
+            'disconnect_deactivate_streamer' => ['nullable', 'integer', 'between:0,1440'],
+            'enable_hls' => ['sometimes', 'boolean'],
+            'api_history_items' => ['sometimes', 'integer', 'between:0,30'],
+        ]);
+        $client = AzuraCastClient::for($st);
+        $client->updateProfile($data);
+        $this->audit->log('radio.azuracast.profile', $st, ['fields' => array_keys($data)]);
+
+        return response()->json(['data' => array_intersect_key($client->profile(), array_flip([...AzuraCastClient::PROFILE_FIELDS, 'short_name', 'is_enabled']))]);
     }
 
     // ── Playlists e agendamento ──────────────────────────────────────────────

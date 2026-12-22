@@ -6,6 +6,7 @@ import { usePlayer } from '@/stores/playerStore'
 import { useNowPlaying } from '@/hooks/useNowPlaying'
 import { Equalizer, Loading } from '@/components/States'
 import { StudioCam } from '@/components/StudioCam'
+import { StationPicker } from '@/components/StationPicker'
 import { NewsSection, PromosSection, SponsorBanner, StoresSection } from '@/components/HomeSections'
 import { ECOSYSTEM } from '@/ecosystem'
 import type { Room } from '@/types'
@@ -24,6 +25,7 @@ export function HomePage() {
   return (
     <div className="space-y-10 pb-6 lg:space-y-14 lg:pt-4">
       <div className="space-y-4 lg:space-y-6">
+      <StationPicker current={now.slug} />
       <StudioCam now={now} />
       <div className="grid gap-4 px-4 lg:grid-cols-[1.6fr_1fr]">
       <section aria-label="No ar" className="hero-gradient glow relative overflow-hidden rounded-3xl p-5 sm:p-8">

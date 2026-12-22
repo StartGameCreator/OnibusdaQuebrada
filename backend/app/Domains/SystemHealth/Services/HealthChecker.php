@@ -247,19 +247,28 @@ class HealthChecker
     public function radioChecks(): array
     {
         try {
-            $s = RadioStation::query()->where('is_active', true)->first();
+            $stations = RadioStation::query()->where('is_active', true)->orderByDesc('is_default')->orderBy('id')->get();
         } catch (Throwable) {
             return [];
         }
-        if (! $s) {
+        if ($stations->isEmpty()) {
             return [$this->c('radio', 'radio', 'Rádio da Quebrada', Status::INFO, 'não cadastrada', 'Cadastre a estação em Rádio web.')];
         }
         $map = ['online' => Status::OK, 'offline' => Status::CRITICAL, 'unreachable' => Status::CRITICAL, 'unknown' => Status::UNKNOWN];
-        $age = $s->health_checked_at ? (int) abs(now()->diffInSeconds($s->health_checked_at)) : null;
-        $label = ['online' => 'no ar', 'offline' => 'fora do ar', 'unreachable' => 'AzuraCast sem resposta', 'unknown' => 'sem verificação'][$s->health_status] ?? $s->health_status;
-        $checks = [$this->c('radio', 'radio', 'Transmissão da rádio', $map[$s->health_status] ?? Status::UNKNOWN, $label, $s->offline_since ? 'Fora do ar desde '.$s->offline_since->format('d/m H:i').'.' : ($age !== null ? 'Verificado '.$this->ago($age).'.' : ''))];
-        if ($age !== null && $age > 300) {
-            $checks[] = $this->c('radio_monitor', 'radio', 'Vigia da rádio', Status::WARNING, 'atrasado', 'A verificação automática não roda há '.$this->ago($age).'. Confira o agendador.');
+        $labels = ['online' => 'no ar', 'offline' => 'fora do ar', 'unreachable' => 'AzuraCast sem resposta', 'unknown' => 'sem verificação'];
+        $checks = [];
+        $oldest = null;
+        foreach ($stations as $i => $s) {
+            $age = $s->health_checked_at ? (int) abs(now()->diffInSeconds($s->health_checked_at)) : null;
+            $oldest = $age !== null ? max($oldest ?? 0, $age) : $oldest;
+            $detail = ! $s->hasAzuraCast() ? 'Sem AzuraCast ligado: só a URL de streaming cadastrada.'
+                : ($s->offline_since ? 'Fora do ar desde '.$s->offline_since->format('d/m H:i').'.' : ($age !== null ? 'Verificado '.$this->ago($age).'.' : ''));
+            $checks[] = $this->c($i === 0 ? 'radio' : 'radio_'.$s->id, 'radio', 'Transmissão: '.$s->name,
+                $s->hasAzuraCast() ? ($map[$s->health_status] ?? Status::UNKNOWN) : Status::INFO,
+                $s->hasAzuraCast() ? ($labels[$s->health_status] ?? $s->health_status) : 'sem AzuraCast', $detail);
+        }
+        if ($oldest !== null && $oldest > 300) {
+            $checks[] = $this->c('radio_monitor', 'radio', 'Vigia da rádio', Status::WARNING, 'atrasado', 'A verificação automática não roda há '.$this->ago($oldest).'. Confira o agendador.');
         }
 
         return $checks;

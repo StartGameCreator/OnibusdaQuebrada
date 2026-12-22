@@ -90,7 +90,7 @@ function EngineTab() {
       <form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate() }} className="surface space-y-3 p-4">
         <h2 className="font-bold">Conexão com o AzuraCast</h2>
         <label className="label">Endereço do painel AzuraCast<input className="field" type="url" required placeholder="https://azuracast.daquebrada.app.br" value={f.base_url} onChange={(e) => setF({ ...f, base_url: e.target.value })} /></label>
-        <label className="label">Estação (ID ou nome curto)<input className="field" required placeholder="radio_da_quebrada" value={f.station} onChange={(e) => setF({ ...f, station: e.target.value })} /></label>
+        <label className="label">Estação (ID ou nome curto)<input className="field" required placeholder="radiodaquebrada" value={f.station} onChange={(e) => setF({ ...f, station: e.target.value })} /></label>
         <label className="label">Chave de API<input className="field" type="password" autoComplete="off" placeholder={d.has_api_key ? 'Chave salva — deixe em branco para manter' : 'Gere em AzuraCast → Minha conta → Chaves de API'} value={f.api_key} onChange={(e) => setF({ ...f, api_key: e.target.value })} /></label>
         <label className="label">Site público da rádio<input className="field" type="url" placeholder="https://radio.daquebrada.app.br" value={f.public_site_url} onChange={(e) => setF({ ...f, public_site_url: e.target.value })} /></label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.auto_recover} onChange={(e) => setF({ ...f, auto_recover: e.target.checked })} /> Reiniciar a estação automaticamente se ficar fora do ar</label>
@@ -254,7 +254,8 @@ function StreamersTab() {
   )
 }
 
-interface MediaRow { path: string; path_short?: string; text?: string; is_dir?: boolean; media?: { title?: string; artist?: string; length_text?: string; playlists?: { name: string }[] } }
+/** Linha de GET /station/{id}/files/list (Api_FileList do AzuraCast 0.24): pasta é type === 'directory'. */
+interface MediaRow { path: string; path_short?: string; text?: string; type?: 'directory' | 'media' | 'cover_art' | 'unprocessable_file' | 'other'; media?: { title?: string; artist?: string; length_text?: string; playlists?: { name: string }[] } }
 
 function FilesTab() {
   const qc = useQueryClient()
@@ -290,7 +291,7 @@ function FilesTab() {
           {rows.length === 0 && <li className="py-2 text-neutral-500">Nada nesta pasta.</li>}
           {rows.map((r) => (
             <li key={r.path} className="flex items-center justify-between gap-2 py-2">
-              {r.is_dir ? <button className="font-semibold underline" onClick={() => setDirectory(r.path)}>📁 {r.path_short ?? r.path}</button> : (
+              {r.type === 'directory' ? <button className="font-semibold underline" onClick={() => setDirectory(r.path)}>📁 {r.path_short ?? r.path}</button> : (
                 <span><b>{r.media?.title ?? r.text ?? r.path_short ?? r.path}</b> <span className="text-xs text-neutral-500">{r.media?.artist} {r.media?.length_text && `· ${r.media.length_text}`}</span>
                   {!!r.media?.playlists?.length && <span className="block text-xs">{r.media.playlists.map((p) => p.name).join(', ')}</span>}</span>
               )}

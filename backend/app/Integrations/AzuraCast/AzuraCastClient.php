@@ -69,7 +69,7 @@ class AzuraCastClient
             throw new AzuraCastException('O AzuraCast recusou a chave de API. Confira a chave e as permissões do usuário.', 502, 'azuracast_forbidden');
         }
         if ($res->status() === 404) {
-            throw new AzuraCastException('Estação ou item não encontrado no AzuraCast.', 404, 'azuracast_not_found');
+            throw new AzuraCastException('Estação ou item não encontrado no AzuraCast. Confira o nome curto da estação e se ela já foi iniciada no AzuraCast.', 404, 'azuracast_not_found');
         }
         if ($res->failed()) {
             $msg = (string) ($res->json('message') ?? $res->json('formatted_message') ?? 'Erro no AzuraCast.');

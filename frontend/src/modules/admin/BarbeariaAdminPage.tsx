@@ -4,6 +4,7 @@ import { Check, ExternalLink, Link2, RefreshCw, Star, Trash2 } from 'lucide-reac
 import { api } from '@/services/api'
 import { ErrorState, Loading, PageHeader } from '@/components/States'
 import { ECOSYSTEM } from '@/ecosystem'
+import { useTab } from '@/modules/admin/useTab'
 
 interface Overview {
   shops: Record<string, number>; appointments_30d: number; done_30d: number; posts_30d: number; open_reports: number; checkout_enabled: boolean
@@ -27,8 +28,9 @@ const SITE = ECOSYSTEM.barbeiros.url
  * O superadmin não vê agenda, caixa nem clientes de cada barbearia: esses dados são privados do estabelecimento.
  */
 export function BarbeariaAdminPage() {
-  const [tab, setTab] = useState<'kpi' | 'barbearias' | 'moderacao' | 'loja'>(() => (new URLSearchParams(window.location.search).has('loja') ? 'loja' : 'kpi'))
   const tabs = { kpi: 'Indicadores', barbearias: 'Barbearias', moderacao: 'Moderação', loja: 'Loja (Nuvemshop)' } as const
+  // A volta da Nuvemshop chega com ?loja=
+  const [tab, setTab] = useTab<keyof typeof tabs>(new URLSearchParams(window.location.search).has('loja') ? 'loja' : 'kpi', Object.keys(tabs) as (keyof typeof tabs)[])
   return (
     <div className="space-y-4">
       <PageHeader title="Barbeiros da Quebrada" subtitle="Marketplace de barbearias: vitrines, feed de cortes e loja." action={<a href={SITE} target="_blank" rel="noopener" className={`${btn} bg-neutral-100 dark:bg-neutral-800`}><ExternalLink size={14} /> Abrir site</a>} />

@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { Loading } from '@/components/States'
 import { RadioStationPicker } from './RadioStationPicker'
 import { withStation } from './radioStation'
+import { useTab } from '@/modules/admin/useTab'
 
 const P = '/admin/radio/azuracast'
 const btn = 'btn min-h-10 bg-mist px-3 text-sm dark:bg-neutral-700'
@@ -18,7 +19,7 @@ const TABS: Record<Tab, string> = { ouvintes: 'Ouvintes agora', historico: 'Toco
 
 /** Fase 3 do painel da rádio: relatórios, gravações dos locutores, webhooks, podcasts, SFTP e logs (por estação). */
 export function RadioServicesPage() {
-  const [tab, setTab] = useState<Tab>('ouvintes')
+  const [tab, setTab] = useTab<Tab>('ouvintes', Object.keys(TABS) as Tab[])
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold">Rádio — relatórios e serviços</h1>

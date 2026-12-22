@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '@/services/api'
 import { Loading } from '@/components/States'
 import { brl, dateBR, PLACEMENT_LABEL, STATUS_LABEL } from '@/modules/advertising/AdvertiserPage'
+import { useTab } from '@/modules/admin/useTab'
 
 interface Summary { revenue_month_cents: number; revenue_total_cents: number; open_invoices: number; advertisers_active: number; advertisers_pending: number; campaigns_active: number; campaigns_pending_review: number; impressions_30d: number; clicks_30d: number }
 interface Plan { id: number; name: string; tier: string; price_cents: number; duration_days: number; max_regions: number; priority: number; placements: string[]; description: string | null; is_active: boolean }
@@ -16,7 +17,7 @@ const btn = 'btn min-h-10 bg-mist px-3 text-sm dark:bg-neutral-700'
 
 /** Gestão comercial: planos e preços, espaços, anunciantes, análise de campanhas e faturas. */
 export function CommercialAdminPage() {
-  const [tab, setTab] = useState<'resumo' | 'planos' | 'espacos' | 'anunciantes' | 'campanhas' | 'faturas'>('resumo')
+  const [tab, setTab] = useTab<'resumo' | 'planos' | 'espacos' | 'anunciantes' | 'campanhas' | 'faturas'>('resumo', ['resumo', 'planos', 'espacos', 'anunciantes', 'campanhas', 'faturas'])
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold">Comercial e publicidade</h1>

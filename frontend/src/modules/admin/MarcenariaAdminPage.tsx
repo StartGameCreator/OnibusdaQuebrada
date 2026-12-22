@@ -4,6 +4,7 @@ import { BadgeCheck, Check, ExternalLink, Plus, X } from 'lucide-react'
 import { api } from '@/services/api'
 import { ErrorState, Loading, PageHeader } from '@/components/States'
 import { ECOSYSTEM } from '@/ecosystem'
+import { useTab } from '@/modules/admin/useTab'
 
 interface Overview {
   workshops: Record<string, number>; workshops_by_kind: Record<string, number>; customers: number; quote_requests: { total: number; last_30d: number; won: number }; conversion_rate: number | null
@@ -27,8 +28,8 @@ const SITE = ECOSYSTEM.marceneiro.url
 
 /** Marceneiros da Quebrada (ADR-063): indicadores, moderação de vitrines e regras comerciais. Nenhum valor comercial fica no código. */
 export function MarcenariaAdminPage() {
-  const [tab, setTab] = useState<'kpi' | 'prontidao' | 'vitrines' | 'cobrancas' | 'assinaturas' | 'fornecedores' | 'digitais' | 'regras' | 'planos' | 'especialidades' | 'uso' | 'seguranca' | 'suporte'>('kpi')
   const tabs = { kpi: 'Indicadores', prontidao: 'Prontidão', vitrines: 'Vitrines', cobrancas: 'Cobranças', assinaturas: 'Assinaturas', fornecedores: 'Fornecedores', digitais: 'Projetos digitais', regras: 'Regras comerciais', planos: 'Planos', especialidades: 'Especialidades', uso: 'Uso por empresa', seguranca: 'Segurança', suporte: 'Suporte' } as const
+  const [tab, setTab] = useTab<keyof typeof tabs>('kpi', Object.keys(tabs) as (keyof typeof tabs)[])
   return (
     <div className="space-y-4">
       <PageHeader title="Marceneiros da Quebrada" subtitle="Marketplace de marcenaria: vitrines, pedidos e regras da plataforma." action={<a href={SITE} target="_blank" rel="noopener" className={`${btn} bg-neutral-100 dark:bg-neutral-800`}><ExternalLink size={14} /> Abrir site</a>} />

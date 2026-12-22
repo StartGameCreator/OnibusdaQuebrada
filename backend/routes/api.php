@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\V1\Admin\MotoristaAdminController;
 use App\Http\Controllers\Api\V1\Admin\NewsAdminController;
 use App\Http\Controllers\Api\V1\Admin\NewsAiController;
 use App\Http\Controllers\Api\V1\Admin\OccurrenceModerationController;
+use App\Http\Controllers\Api\V1\Admin\PendingWorkController;
 use App\Http\Controllers\Api\V1\Admin\ProsAdminController;
 use App\Http\Controllers\Api\V1\Admin\RadioAudienceController;
 use App\Http\Controllers\Api\V1\Admin\RadioAzuraCastController;
@@ -1480,6 +1481,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         // ── Administração / Empresas ──────────────────────────────────────
         Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('dashboard', DashboardController::class)->name('dashboard');
+            Route::get('pending', PendingWorkController::class)->name('pending');
 
             Route::get('companies', [CompanyController::class, 'index'])->name('companies.index');
             Route::post('companies', [CompanyController::class, 'store'])->name('companies.store');

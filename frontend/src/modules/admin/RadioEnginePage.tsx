@@ -5,6 +5,7 @@ import { api, apiUpload, ApiError } from '@/services/api'
 import { Loading } from '@/components/States'
 import { RadioStationPicker } from './RadioStationPicker'
 import { withStation } from './radioStation'
+import { useTab } from '@/modules/admin/useTab'
 
 interface Engine { base_url: string | null; station: string | null; has_api_key: boolean; auto_recover: boolean; public_site_url: string | null; health_status: string; health_checked_at: string | null; offline_since: string | null; last_recovery_at: string | null; events: { event: string; detail: string | null; created_at: string }[] }
 interface ScheduleItem { start_time: number; end_time: number; days: number[]; loop_once?: boolean }
@@ -22,7 +23,7 @@ const err = (e: unknown) => (e ? <p role="alert" className="text-sm text-alert">
 
 /** Motor da rádio (AzuraCast): conexão e saúde, programação, locutores, músicas e salas de bate-papo. */
 export function RadioEnginePage() {
-  const [tab, setTab] = useState<'motor' | 'playlists' | 'locutores' | 'musicas' | 'fila' | 'saidas' | 'salas'>('motor')
+  const [tab, setTab] = useTab<'motor' | 'playlists' | 'locutores' | 'musicas' | 'fila' | 'saidas' | 'salas'>('motor', ['motor', 'playlists', 'locutores', 'musicas', 'fila', 'saidas', 'salas'])
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold">Rádio da Quebrada — motor e site</h1>

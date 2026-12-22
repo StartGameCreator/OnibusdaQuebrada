@@ -195,6 +195,8 @@ paths:
     post: { tags: [Operação], security: [{ bearer: [] }], summary: Encerrar operação, parameters: [{ name: session, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
   /admin/dashboard:
     get: { tags: [Administração], security: [{ bearer: [] }], summary: Indicadores (null = disponível em fase futura), responses: { '200': { description: OK } } }
+  /admin/pending:
+    get: { tags: [Administração], security: [{ bearer: [] }], summary: 'Painel único: contagem das filas de todos os setores que a pessoa pode tratar', responses: { '200': { description: OK }, '403': { description: Sem papel da equipe } } }
   /admin/companies:
     get: { tags: [Administração], security: [{ bearer: [] }], summary: Empresas (gestores veem só as suas), responses: { '200': { description: OK } } }
     post: { tags: [Administração], security: [{ bearer: [] }], summary: Cadastra empresa, responses: { '201': { description: Criada } } }

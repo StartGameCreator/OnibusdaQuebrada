@@ -1748,7 +1748,7 @@ paths:
     get: { tags: [Marceneiros], security: [{ bearer: [] }], summary: 'Superadmin: chamado com mensagens', responses: { '200': { description: OK } } }
     post: { tags: [Marceneiros], security: [{ bearer: [] }], summary: 'Superadmin: responde, muda situação ou prioridade', responses: { '200': { description: OK } } }
   /auth/handoff:
-    post: { tags: [Auth], summary: 'Login central (ADR-087): código de uso único para abrir outro site já conectado; app da lista fechada', security: [{ bearer: [] }], responses: { '200': { description: OK }, '422': { description: App fora da lista } } }
+    post: { tags: [Auth], summary: 'Login central (ADR-087): código de uso único para abrir outro site já conectado; app da lista fechada; to=painel (só onibus) abre o painel de controle', security: [{ bearer: [] }], responses: { '200': { description: OK }, '422': { description: App fora da lista } } }
   /auth/connect/{client}:
     get: { tags: [Auth], summary: 'Conta central (ADR-090): nome do sistema e se a pessoa já autorizou', security: [{ bearer: [] }], responses: { '200': { description: OK }, '404': { description: Sistema desligado ou desconhecido } } }
   /auth/connect/{client}/authorize:

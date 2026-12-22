@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router'
 import { Building2, Bus, Car, ExternalLink, Gift, Heart, Home, Megaphone, MessageCircle, Music, Newspaper, Package, Radio, Repeat2, ScrollText, ShieldCheck, ShoppingBag, Wrench, X, GraduationCap, PartyPopper, Landmark, CarTaxiFront, Hammer } from 'lucide-react'
 import { LogoMark } from './Logo'
+import { AdminAccess } from './AdminAccess'
 import { ECOSYSTEM } from '@/ecosystem'
 import { CatIcon, useCatalog } from '@/lib'
 
@@ -43,6 +44,8 @@ export function Drawer({ open, onClose, logged }: { open: boolean; onClose: () =
           <span className="flex items-center gap-2 font-extrabold"><LogoMark size={28} /> Gambiras da Quebrada</span>
           <button onClick={onClose} aria-label="Fechar menu" className="rounded-full p-2 hover:bg-black/10"><X size={22} /></button>
         </div>
+
+        <AdminAccess />
         <nav aria-label="Gambiras" className="px-2">
           <p className={heading}>Gambiras</p>
           <NavLink to="/" end onClick={onClose} className={cls}><Home size={18} /> Início</NavLink>

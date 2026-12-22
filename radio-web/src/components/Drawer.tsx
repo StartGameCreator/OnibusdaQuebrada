@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link, NavLink } from 'react-router'
 import { Building2, Bus, CalendarDays, Car, ExternalLink, Home, ListMusic, Megaphone, MessagesSquare, Music, Newspaper, Play, Repeat2, Shield, ShoppingBag, Tag, User, Wrench, X, GraduationCap, PartyPopper, Landmark, CarTaxiFront, Hammer } from 'lucide-react'
 import { Logo } from './Logo'
+import { AdminAccess } from './AdminAccess'
 import { ECOSYSTEM } from '@/ecosystem'
 import { usePlayer } from '@/stores/playerStore'
 import { useChatMe } from '@/hooks/useMe'
@@ -78,6 +79,8 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
           <Logo compact />
           <button onClick={onClose} aria-label="Fechar menu" className="rounded-full bg-white/10 p-2"><X size={20} /></button>
         </div>
+
+        <AdminAccess />
 
         <div className="px-4 py-3">
           <button onClick={toggle} className="btn-primary w-full"><Play size={18} /> {playing ? 'Pausar a rádio' : 'Ouvir ao vivo'}</button>

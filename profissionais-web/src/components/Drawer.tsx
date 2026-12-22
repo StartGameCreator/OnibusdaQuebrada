@@ -4,6 +4,7 @@ import {
   BadgeCheck, Building2, Bus, CalendarDays, Car, ClipboardList, CreditCard, ExternalLink, Heart, HelpCircle, Home, Inbox, LayoutDashboard, Megaphone, MessagesSquare, Music, Newspaper,
   Radio, Repeat2, ScrollText, Search, Send, ShieldCheck, ShoppingBag, Sparkles, Star, Wrench, X, MapPinned, MapPin, GraduationCap, PartyPopper, Landmark, CarTaxiFront, Hammer } from 'lucide-react'
 import { LogoMark } from './Logo'
+import { AdminAccess } from './AdminAccess'
 import { ECOSYSTEM } from '@/ecosystem'
 import { areaIcon, useCatalog } from '@/lib'
 
@@ -45,6 +46,8 @@ export function Drawer({ open, onClose, logged, isPro }: { open: boolean; onClos
           <span className="flex items-center gap-2 font-extrabold"><LogoMark size={28} /> Profissionais da Quebrada</span>
           <button onClick={onClose} aria-label="Fechar menu" className="rounded-full p-2 hover:bg-black/10"><X size={22} /></button>
         </div>
+
+        <AdminAccess />
         <nav aria-label="Profissionais" className="px-2">
           <p className={heading}>Contratar</p>
           <NavLink to="/" end onClick={onClose} className={cls}><Home size={18} /> Início</NavLink>

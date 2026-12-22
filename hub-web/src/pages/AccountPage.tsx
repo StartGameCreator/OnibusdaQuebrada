@@ -54,17 +54,20 @@ export function AccountPage() {
         </div>
       </div>
 
-      <div className="soft-card p-7 md:p-9">
+      <div className="soft-card px-3 py-7 sm:p-7 md:p-9">
         <h2 className="text-2xl font-semibold tracking-tight">Seus serviços</h2>
         <p className="text-sm text-neutral-600">Toque para abrir já conectado com esta conta.</p>
-        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {apps.map((s) => { const Icon = s.icon; return (
-            <button key={s.id} type="button" disabled={handoff.isPending} onClick={() => handoff.mutate(s.app!)}
-              className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 text-left transition hover:border-ink/30 hover:bg-cream disabled:opacity-60">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand"><Icon className="h-5 w-5" aria-hidden /></span>
-              <span className="min-w-0"><span className="block font-bold">{s.name}</span><span className="block truncate text-xs text-neutral-500">{handoff.isPending && handoff.variables === s.app ? 'Abrindo…' : s.tagline}</span></span>
-            </button>) })}
-        </div>
+        {/* Mosaico de 4 por fila, no celular e no computador, como no painel de controle */}
+        <ul aria-label="Seus serviços" className="mt-4 grid grid-cols-4 gap-1.5 sm:gap-3">
+          {apps.map((s) => { const Icon = s.icon; const busy = handoff.isPending && handoff.variables === s.app; return (
+            <li key={s.id}>
+              <button type="button" disabled={handoff.isPending} onClick={() => handoff.mutate(s.app!)} title={s.tagline} aria-label={s.name}
+                className="flex h-full min-h-24 w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-white py-2 text-center text-[11px] font-semibold leading-tight tracking-tight transition hover:border-ink/30 hover:bg-cream disabled:opacity-60 sm:min-h-32 sm:gap-2.5 sm:px-3 sm:text-sm sm:tracking-normal">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand sm:size-12"><Icon className="size-5 sm:size-6" aria-hidden /></span>
+                <span className="w-full break-words">{busy ? 'Abrindo…' : s.name.replace(' da Quebrada', '')}</span>
+              </button>
+            </li>) })}
+        </ul>
         {handoff.error && <p className="mt-2 text-sm text-alert">{(handoff.error as Error).message}</p>}
         <AdminAccess className="mt-5 sm:max-w-sm" />
       </div>

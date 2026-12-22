@@ -4,6 +4,7 @@ import {
   BadgePercent, Building2, Bus, Car, CarFront, ClipboardList, ExternalLink, FileCheck2, GraduationCap, Hammer, HandCoins, HelpCircle, History, Home, Landmark, LayoutDashboard, Megaphone,
   Music, Newspaper, PartyPopper, Radio, Repeat2, ScrollText, ShieldCheck, ShoppingBag, Sparkles, Ticket, Wallet, Wrench, X } from 'lucide-react'
 import { LogoMark } from './Logo'
+import { AdminAccess } from './AdminAccess'
 import { ECOSYSTEM } from '@/ecosystem'
 
 const eco = [
@@ -45,6 +46,8 @@ export function Drawer({ open, onClose, logged, isDriver }: { open: boolean; onC
           <span className="flex items-center gap-2 font-extrabold"><LogoMark size={28} /> Motorista da Quebrada</span>
           <button onClick={onClose} aria-label="Fechar menu" className="rounded-full p-2 hover:bg-black/10"><X size={22} /></button>
         </div>
+
+        <AdminAccess />
         <nav aria-label="Passageiro" className="px-2">
           <p className={heading}>Viajar e enviar</p>
           <NavLink to="/" end onClick={onClose} className={cls}><Home size={18} /> Pedir corrida</NavLink>

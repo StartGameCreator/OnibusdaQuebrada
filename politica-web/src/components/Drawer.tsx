@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
 import { Building2, Bus, Car, ChevronDown, Clock, ExternalLink, Home, Info, MapPin, Megaphone, Music, Newspaper, PlayCircle, Radio, Repeat2, Rss, Search, Send, ShoppingBag, Wrench, X, GraduationCap, PartyPopper, Landmark, CarTaxiFront, Hammer } from 'lucide-react'
 import { LogoMark } from './Logo'
+import { AdminAccess } from './AdminAccess'
 import { ECOSYSTEM } from '@/ecosystem'
 import { placeLabel, placePath, usePlace } from '@/stores/regionStore'
 import { PlacePicker } from './PlacePicker'
@@ -77,6 +78,8 @@ export function Drawer({ open, onClose, categories }: { open: boolean; onClose: 
           <span className="flex items-center gap-2 font-extrabold"><LogoMark size={28} /> Menu</span>
           <button onClick={onClose} aria-label="Fechar menu" className="rounded-full p-2 hover:bg-black/10"><X size={22} /></button>
         </div>
+
+        <AdminAccess />
 
         <form onSubmit={search} role="search" className="relative px-4 pt-4">
           <Search size={16} className="absolute left-7 top-[1.95rem] text-neutral-400" aria-hidden="true" />

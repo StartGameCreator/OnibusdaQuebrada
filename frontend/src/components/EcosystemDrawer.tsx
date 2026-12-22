@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { Link, NavLink } from 'react-router'
-import { AlertTriangle, Bell, Building2, Bus, Car, Download, ExternalLink, Home, Map, Megaphone, Music, Newspaper, Radio, Repeat2, Route, ShoppingBag, User, Wrench, X, GraduationCap, PartyPopper, Landmark, CarTaxiFront, Hammer } from 'lucide-react'
+import { AlertTriangle, Bell, Building2, Bus, Car, Download, ExternalLink, Home, Map, Megaphone, Music, Newspaper, Radio, Repeat2, Route, Settings, ShoppingBag, User, Wrench, X, GraduationCap, PartyPopper, Landmark, CarTaxiFront, Hammer } from 'lucide-react'
 import { LogoMark } from './Logo'
 import { ECOSYSTEM } from '@/ecosystem'
+import { useMe } from '@/modules/auth/useMe'
+import { ADMIN_ROLES, hasRole } from '@/stores/authStore'
 
 const appLinks = [
   { to: '/', label: 'Início', icon: Home, end: true },
@@ -36,6 +38,7 @@ const others = [
 export function EcosystemDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null)
   const opener = useRef<Element | null>(null)
+  const { me } = useMe()
 
   useEffect(() => {
     if (!open) return
@@ -77,6 +80,13 @@ export function EcosystemDrawer({ open, onClose }: { open: boolean; onClose: () 
           <span className="flex items-center gap-2 font-extrabold"><LogoMark size={28} /> Ônibus da Quebrada</span>
           <button onClick={onClose} aria-label="Fechar menu" className="rounded-full p-2 hover:bg-black/10"><X size={22} /></button>
         </div>
+
+        {hasRole(me, ...ADMIN_ROLES) && (
+          <Link to="/admin" onClick={onClose} className="mx-4 mt-4 flex shrink-0 items-center gap-3 rounded-2xl bg-brand p-3 text-ink hover:bg-brand-strong">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink text-brand"><Settings size={20} /></span>
+            <span className="min-w-0 font-extrabold">Configurações Administrativas</span>
+          </Link>
+        )}
 
         <a href={ECOSYSTEM.lojas.url} rel="noopener" className="mx-4 mt-4 flex items-center gap-3 rounded-2xl bg-ink p-4 text-paper shadow-lg ring-2 ring-brand hover:bg-neutral-800">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand text-ink"><ShoppingBag size={22} /></span>

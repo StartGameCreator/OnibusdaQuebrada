@@ -11,7 +11,7 @@
 O painel fica em **/admin**. Todo acesso é verificado no servidor; empresas não enxergam dados umas das outras.
 
 ## Rotina
-1. **Painel de controle** (`/admin`): a busca acha qualquer função pelo nome; o mosaico mostra os setores, e o número vermelho é o que está pendente em cada um. Toque no setor para ver as pendências e as funções dele. O menu lateral segue os mesmos setores. Cada pessoa vê só o que o seu perfil alcança.
+1. **Painel de controle** (`/admin`): abra pelo botão de engrenagem **Configurações Administrativas**, no menu que desliza da esquerda no Ônibus e nos sites (só aparece para quem é da equipe). a busca acha qualquer função pelo nome; o mosaico mostra os setores, e o número vermelho é o que está pendente em cada um. Toque no setor para ver as pendências e as funções dele. O menu lateral segue os mesmos setores. Cada pessoa vê só o que o seu perfil alcança.
 2. **Empresas → Vínculos**: aprove motoristas/cobradores somente após conferir a identidade e a matrícula. Aprovar concede o papel correspondente; revogar retira.
 3. **Veículos**: aprove veículos pedidos por motoristas (situação *Aguardando aprovação*). Placa duplicada é bloqueada automaticamente.
 4. **Linhas**: cadastre manualmente apenas com **fonte oficial** (ex.: SEMOB-DF, ANTT, operadora). Toda linha entra *Aguardando validação*; valide depois de conferir com a fonte.

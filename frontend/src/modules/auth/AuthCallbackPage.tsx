@@ -17,6 +17,8 @@ export function AuthCallbackPage() {
     const code = params.get('code')
     if (!code || done.current) return
     done.current = true
+    // destino por nome, de lista fechada: nunca um endereço vindo da URL
+    const destination = params.get('ir') === 'painel' ? '/admin' : '/perfil'
     // remove o código da barra de endereço/histórico
     window.history.replaceState(null, '', '/auth/retorno')
 
@@ -24,7 +26,7 @@ export function AuthCallbackPage() {
     api<{ token: string }>('/auth/exchange', { method: 'POST', body: { code, device_name: device } })
       .then(({ token }) => {
         setToken(token)
-        navigate('/perfil', { replace: true })
+        navigate(destination, { replace: true })
       })
       .catch((e: Error) => setError(e.message))
   }, [params, navigate, setToken])

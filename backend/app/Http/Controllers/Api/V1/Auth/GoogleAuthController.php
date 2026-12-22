@@ -46,14 +46,18 @@ class GoogleAuthController extends Controller
      * POST /api/v1/auth/handoff {app} — login central (ADR-087): quem está conectado no daquebrada.app.br
      * entra em outro site do ecossistema sem passar pelo Google de novo. Gera o mesmo código de uso único
      * do login (curta duração) e devolve a URL /auth/retorno do site escolhido, que já troca o código por token.
+     * Com to=painel (só no onibus), a pessoa cai direto no painel de controle.
      */
     public function handoff(Request $request): JsonResponse
     {
-        $data = $request->validate(['app' => ['required', 'string', Rule::in(array_values(array_diff(array_keys(self::FRONTS), ['hub', 'motorista_app'])))]]);
+        $data = $request->validate([
+            'app' => ['required', 'string', Rule::in(array_values(array_diff(array_keys(self::FRONTS), ['hub', 'motorista_app'])))],
+            'to' => ['sometimes', 'prohibited_unless:app,onibus', Rule::in(['painel'])],
+        ]);
         $code = $this->login->issueExchangeCode($request->user());
         app(AuditLogger::class)->log('identity.handoff', $request->user(), ['app' => $data['app']]);
 
-        return response()->json(['url' => self::front($data['app']).'/auth/retorno?code='.urlencode($code)]);
+        return response()->json(['url' => self::front($data['app']).'/auth/retorno?code='.urlencode($code).(isset($data['to']) ? '&ir='.$data['to'] : '')]);
     }
 
     /** GET /api/v1/auth/google/redirect */

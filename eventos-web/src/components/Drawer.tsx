@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router'
 import { Briefcase, Building2, Bus, Calendar, Camera, Car, ExternalLink, GraduationCap, Home, Images, LayoutDashboard, LogIn, Megaphone, Music, Newspaper, Radio, Repeat2, ShieldCheck, ShoppingBag, UserRound, Video, X, Landmark, CarTaxiFront, Hammer } from 'lucide-react'
 import { LogoMark } from './Logo'
+import { AdminAccess } from './AdminAccess'
 import { ECOSYSTEM } from '@/ecosystem'
 
 const eco = [
@@ -42,6 +43,8 @@ export function Drawer({ open, onClose, logged, canPublish }: { open: boolean; o
           <span className="flex items-center gap-2 font-extrabold"><LogoMark size={28} /> Eventos da Quebrada</span>
           <button onClick={onClose} aria-label="Fechar menu" className="rounded-full p-2 hover:bg-black/10"><X size={22} /></button>
         </div>
+
+        <AdminAccess />
         <nav aria-label="Eventos" className="px-2">
           <p className={heading}>A noite</p>
           <NavLink to="/" end onClick={onClose} className={cls}><Home size={18} /> Início</NavLink>

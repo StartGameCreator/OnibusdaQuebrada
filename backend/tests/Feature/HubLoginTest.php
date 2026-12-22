@@ -34,6 +34,18 @@ class HubLoginTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'identity.handoff']);
     }
 
+    public function test_handoff_can_open_the_control_panel_only_on_onibus(): void
+    {
+        $this->seedBase();
+        config(['onibus.frontend_url' => 'https://onibus.daquebrada.app.br']);
+        $h = ['Authorization' => 'Bearer '.User::factory()->create()->createToken('Rádio')->plainTextToken];
+        $url = $this->postJson('/api/v1/auth/handoff', ['app' => 'onibus', 'to' => 'painel'], $h)->assertOk()->json('url');
+        $this->assertMatchesRegularExpression('#^https://onibus\.daquebrada\.app\.br/auth/retorno\?code=[^&]+&ir=painel$#', $url);
+        $this->postJson('/api/v1/auth/handoff', ['app' => 'onibus', 'to' => 'https://golpe.example'], $h)->assertStatus(422);
+        $this->postJson('/api/v1/auth/handoff', ['app' => 'noticias', 'to' => 'painel'], $h)->assertStatus(422);
+        $this->assertStringNotContainsString('&ir=', $this->postJson('/api/v1/auth/handoff', ['app' => 'onibus'], $h)->assertOk()->json('url'));
+    }
+
     public function test_logout_all_ends_every_session(): void
     {
         $this->seedBase();

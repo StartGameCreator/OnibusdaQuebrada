@@ -16,7 +16,10 @@ describe('atalho do painel no menu lateral', () => {
   })
 
   it('usa os mesmos papéis que entram no /admin', () => {
-    const roles = read(sites[0]!, 'AdminAccess.tsx').match(/ADMIN_ROLES = \[([^\]]+)\]/)![1]!
-    expect([...roles.matchAll(/'(\w+)'/g)].map((m) => m[1])).toEqual(ADMIN_ROLES)
+    const hub = readFileSync(new URL('hub-web/src/services/session.ts', root), 'utf8')
+    for (const source of [read(sites[0]!, 'AdminAccess.tsx'), hub]) {
+      const roles = source.match(/ADMIN_ROLES = \[([^\]]+)\]/)![1]!
+      expect([...roles.matchAll(/'(\w+)'/g)].map((m) => m[1])).toEqual(ADMIN_ROLES)
+    }
   })
 })

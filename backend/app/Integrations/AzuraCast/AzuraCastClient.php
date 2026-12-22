@@ -22,6 +22,15 @@ class AzuraCastClient
 
     public const BACKEND_ACTIONS = ['skip', 'disconnect', 'start', 'stop', 'reload', 'restart'];
 
+    public const FRONTEND_ACTIONS = ['start', 'stop', 'restart'];
+
+    /** Fuso das estações do ecossistema (a agenda do painel é em horário de Brasília). */
+    public const TIMEZONE = 'America/Sao_Paulo';
+
+    /** Campos do perfil da estação que o painel pode alterar (o resto fica no AzuraCast). */
+    public const PROFILE_FIELDS = ['name', 'description', 'genre', 'url', 'timezone', 'enable_requests', 'request_delay', 'request_threshold',
+        'enable_public_page', 'enable_on_demand', 'enable_on_demand_download', 'enable_streamers', 'disconnect_deactivate_streamer', 'enable_hls', 'api_history_items'];
+
     public function __construct(private readonly RadioStation $station) {}
 
     public static function for(RadioStation $station): self
@@ -31,6 +40,16 @@ class AzuraCastClient
         }
 
         return new self($station);
+    }
+
+    /** Cliente só para a administração do servidor (/admin/*): endereço + chave, sem estação. */
+    public static function admin(string $baseUrl, string $apiKey): self
+    {
+        $s = new RadioStation;
+        $s->azuracast_base_url = rtrim($baseUrl, '/');
+        $s->azuracast_api_key = $apiKey;
+
+        return new self($s);
     }
 
     private function http(bool $auth = true): PendingRequest
@@ -223,5 +242,62 @@ class AzuraCastClient
     public function restart(): array
     {
         return $this->send(fn () => $this->http()->timeout(60)->post('/station/'.$this->sid().'/restart'));
+    }
+
+    /** GET /station/{station_id}/status — situação do frontend (Icecast) e do backend (Liquidsoap) */
+    public function status(): array
+    {
+        return $this->send(fn () => $this->http()->get('/station/'.$this->sid().'/status'));
+    }
+
+    /** POST /station/{station_id}/frontend/{action} — Icecast: start, stop, restart */
+    public function frontend(string $action): array
+    {
+        if (! in_array($action, self::FRONTEND_ACTIONS, true)) {
+            throw new AzuraCastException('Ação inválida.', 422, 'invalid_action');
+        }
+
+        return $this->send(fn () => $this->http()->post('/station/'.$this->sid().'/frontend/'.$action));
+    }
+
+    /** GET /station/{station_id}/profile/edit — perfil editável (nome, fuso, pedidos…) */
+    public function profile(): array
+    {
+        return $this->send(fn () => $this->http()->get('/station/'.$this->sid().'/profile/edit'));
+    }
+
+    /** PUT /station/{station_id}/profile/edit — só os campos de PROFILE_FIELDS */
+    public function updateProfile(array $data): array
+    {
+        return $this->send(fn () => $this->http()->put('/station/'.$this->sid().'/profile/edit', array_intersect_key($data, array_flip(self::PROFILE_FIELDS))));
+    }
+
+    // ── Administração do servidor AzuraCast (exige chave de usuário administrador) ──
+
+    /** GET /admin/stations — estações existentes no AzuraCast (para ligar a uma rádio daqui) */
+    public function adminStations(): array
+    {
+        return $this->send(fn () => $this->http()->get('/admin/stations'));
+    }
+
+    /**
+     * POST /admin/stations — cria a estação no AzuraCast já no padrão do ecossistema:
+     * fuso de Brasília, Icecast + Liquidsoap, pedidos e página pública ligados.
+     */
+    public function createStation(string $name, string $shortName, ?string $description = null, ?string $url = null): array
+    {
+        return $this->send(fn () => $this->http()->timeout(60)->post('/admin/stations', array_filter([
+            'name' => $name,
+            'short_name' => $shortName,
+            'description' => $description,
+            'url' => $url,
+            'timezone' => self::TIMEZONE,
+            'frontend_type' => 'icecast',
+            'backend_type' => 'liquidsoap',
+            'enable_requests' => true,
+            'enable_public_page' => true,
+            'enable_streamers' => true,
+            'is_enabled' => true,
+        ], fn ($v) => $v !== null)));
     }
 }

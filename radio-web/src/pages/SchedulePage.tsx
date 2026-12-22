@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/services/api'
+import { useStation, withRadio } from '@/stores/stationStore'
 import { Loading, PageHeader } from '@/components/States'
 import type { ScheduleData } from '@/types'
 
@@ -7,7 +8,8 @@ const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', '
 const hm = (iso: string | null) => (iso ? new Date(iso).toLocaleString('pt-BR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '')
 
 export function SchedulePage() {
-  const q = useQuery({ queryKey: ['schedule'], queryFn: () => api<{ data: ScheduleData | null }>('/radio-web/schedule'), refetchInterval: 120_000 })
+  const slug = useStation((s) => s.slug)
+  const q = useQuery({ queryKey: ['schedule', slug], queryFn: () => api<{ data: ScheduleData | null }>(withRadio('/radio-web/schedule', slug)), refetchInterval: 120_000 })
   const today = new Date().getDay()
   if (q.isLoading) return <Loading />
   const d = q.data?.data

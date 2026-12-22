@@ -25,10 +25,17 @@ class RadioController extends Controller
         abort_unless($request->user()->hasRole(RoleSlug::RadioAdmin, RoleSlug::SuperAdmin), 403);
     }
 
-    /** GET /api/v1/radio — estação ativa, programação e programa no ar (fuso de Brasília) */
-    public function show(): JsonResponse
+    /** Estação do painel: `station_id` na consulta/corpo, senão a padrão. */
+    private function adminStation(Request $request): RadioStation
     {
-        $station = RadioStation::where('is_active', true)->with('programs')->first();
+        return RadioStation::resolveAdmin($request->input('station_id')) ?? abort(404, 'Cadastre a estação primeiro.');
+    }
+
+    /** GET /api/v1/radio?radio= — estação ativa (a escolhida ou a padrão), programação e programa no ar (fuso de Brasília) */
+    public function show(Request $request): JsonResponse
+    {
+        $slug = $request->query('radio');
+        $station = RadioStation::resolvePublic(is_string($slug) && preg_match('/^[a-z0-9-]{1,80}$/', $slug) ? $slug : null);
         if (! $station) {
             return response()->json(['data' => null]);
         }
@@ -40,6 +47,7 @@ class RadioController extends Controller
 
         return response()->json(['data' => [
             'id' => $station->id,
+            'slug' => $station->slug,
             'name' => $station->name,
             'stream_url' => $station->stream_url,
             // Com AzuraCast configurado, o endereço público Now Playing é derivado dele
@@ -52,11 +60,12 @@ class RadioController extends Controller
         ]]);
     }
 
-    /** PUT /api/v1/admin/radio — cria/atualiza a estação (URL oficial do streaming) */
+    /** PUT /api/v1/admin/radio[?station_id=] — cria (se ainda não houver nenhuma) ou atualiza a estação (URL oficial do streaming) */
     public function saveStation(Request $request): JsonResponse
     {
         $this->guard($request);
         $data = $request->validate([
+            'station_id' => ['nullable', 'integer', 'exists:radio_stations,id'],
             'name' => ['required', 'string', 'max:120'],
             'stream_url' => ['required', 'url', 'starts_with:https://', 'max:500'],
             'nowplaying_api_url' => ['nullable', 'url', 'starts_with:https://', 'max:500'],
@@ -64,7 +73,8 @@ class RadioController extends Controller
             'description' => ['nullable', 'string', 'max:500'],
             'is_active' => ['sometimes', 'boolean'],
         ]);
-        $station = RadioStation::first() ?? new RadioStation;
+        unset($data['station_id']);
+        $station = RadioStation::resolveAdmin($request->input('station_id')) ?? new RadioStation;
         $station->fill($data)->save();
         $this->audit->log('radio.station.saved', $station);
 
@@ -76,14 +86,14 @@ class RadioController extends Controller
     {
         $this->guard($request);
 
-        return response()->json(['data' => $this->videoData(RadioStation::firstOrFail())]);
+        return response()->json(['data' => $this->videoData($this->adminStation($request))]);
     }
 
     /** PUT /api/v1/admin/radio/video — liga/desliga e troca a fonte do vídeo (lista fechada, ver StudioVideo) */
     public function saveVideo(Request $request): JsonResponse
     {
         $this->guard($request);
-        $station = RadioStation::firstOrFail();
+        $station = $this->adminStation($request);
         $data = $request->validate([
             'enabled' => ['required', 'boolean'],
             'url' => ['nullable', 'string', 'max:2000'],
@@ -122,7 +132,7 @@ class RadioController extends Controller
     public function storeProgram(Request $request): JsonResponse
     {
         $this->guard($request);
-        $station = RadioStation::firstOrFail();
+        $station = $this->adminStation($request);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'host' => ['nullable', 'string', 'max:120'],

@@ -2,11 +2,18 @@ import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/services/api'
 import { usePlayer } from '@/stores/playerStore'
-import type { NowData } from '@/types'
+import { useStation, withRadio } from '@/stores/stationStore'
+import type { NowData, StationOption } from '@/types'
 
-/** "No ar agora": consulta a cada 15 s e atualiza o player e a Media Session (tela de bloqueio). */
+/** Rádios ativas (uma por cidade) para o ouvinte escolher. */
+export function useStations() {
+  return useQuery({ queryKey: ['stations'], queryFn: () => api<{ data: StationOption[] }>('/radio-web/stations'), staleTime: 10 * 60_000 })
+}
+
+/** "No ar agora" da rádio escolhida: consulta a cada 15 s e atualiza o player e a Media Session (tela de bloqueio). */
 export function useNowPlaying() {
-  const q = useQuery({ queryKey: ['now'], queryFn: () => api<{ data: NowData | null }>('/radio-web/now'), refetchInterval: 15_000 })
+  const slug = useStation((s) => s.slug)
+  const q = useQuery({ queryKey: ['now', slug], queryFn: () => api<{ data: NowData | null }>(withRadio('/radio-web/now', slug)), refetchInterval: 15_000 })
   const now = q.data?.data ?? null
   const setSrc = usePlayer((s) => s.setSrc)
 

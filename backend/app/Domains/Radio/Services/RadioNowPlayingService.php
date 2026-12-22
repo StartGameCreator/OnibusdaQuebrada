@@ -16,14 +16,31 @@ use Carbon\CarbonImmutable;
  */
 class RadioNowPlayingService
 {
-    public function station(): ?RadioStation
+    /** Estação escolhida pelo ouvinte (endereço curto) ou a padrão. */
+    public function station(?string $slug = null): ?RadioStation
     {
-        return RadioStation::where('is_active', true)->with('programs')->first();
+        return RadioStation::resolvePublic($slug);
+    }
+
+    /** Lista pública das rádios ativas (escolha da rádio da cidade). */
+    public function stations(): array
+    {
+        return RadioStation::query()->where('is_active', true)->with('municipality:id,name,uf')
+            ->orderByDesc('is_default')->orderBy('sort')->orderBy('name')->get()
+            ->map(fn (RadioStation $s) => [
+                'slug' => $s->slug, 'name' => $s->name, 'description' => $s->description, 'logo_url' => $s->logo_url,
+                'city' => $s->municipality?->name, 'uf' => $s->municipality?->uf, 'municipality_id' => $s->municipality_id,
+                'is_default' => $s->is_default,
+            ])->values()->all();
     }
 
     public function now(RadioStation $station): array
     {
+        $station->loadMissing('municipality:id,name,uf');
         $base = [
+            'slug' => $station->slug,
+            'city' => $station->municipality?->name,
+            'uf' => $station->municipality?->uf,
             'name' => $station->name,
             'description' => $station->description,
             'logo_url' => $station->logo_url,

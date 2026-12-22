@@ -12,7 +12,13 @@ export interface StudioVideo {
   title: string | null
 }
 
+/** Rádio de uma cidade (lista pública para o ouvinte escolher). */
+export interface StationOption { slug: string; name: string; description: string | null; logo_url: string | null; city: string | null; uf: string | null; municipality_id: number | null; is_default: boolean }
+
 export interface NowData {
+  slug?: string | null
+  city?: string | null
+  uf?: string | null
   name: string
   description: string | null
   logo_url: string | null

@@ -5,12 +5,11 @@ import { api, googleLoginUrl } from '@/services/api'
 import { SERVICES } from '@/services/catalog'
 import { useHandoff, useMe } from '@/services/session'
 import { useAuthStore } from '@/stores/authStore'
+import { AdminAccess } from '@/components/AdminAccess'
 import { Avatar } from '@/components/Header'
 
 interface Connection { client: string; name: string; consented_at: string; last_used_at: string | null }
 interface Device { id: number; name: string; last_used_at: string | null; created_at: string; current: boolean }
-
-const ADMIN = ['super_admin', 'regional_admin', 'transport_company', 'fleet_manager', 'inspector', 'commercial_manager', 'moderator', 'radio_admin', 'news_editor', 'news_reporter', 'culture_advisor', 'woodwork_admin']
 
 export function AccountPage() {
   const { me, logged, loading } = useMe()
@@ -41,7 +40,6 @@ export function AccountPage() {
   if (loading || !me) return <div className="mx-auto max-w-6xl px-5 py-20"><div className="h-40 animate-pulse rounded-3xl bg-white" /></div>
 
   const apps = SERVICES.filter((s) => s.app && s.id !== 'pro')
-  const isAdmin = me.roles.some((r) => ADMIN.includes(r))
   return (
     <section className="mx-auto max-w-6xl space-y-6 px-5 py-10">
       <div className="soft-card flex flex-wrap items-center gap-5 p-7 md:p-9">
@@ -59,7 +57,7 @@ export function AccountPage() {
       <div className="soft-card p-7 md:p-9">
         <h2 className="text-2xl font-semibold tracking-tight">Seus serviços</h2>
         <p className="text-sm text-neutral-600">Toque para abrir já conectado com esta conta.</p>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {apps.map((s) => { const Icon = s.icon; return (
             <button key={s.id} type="button" disabled={handoff.isPending} onClick={() => handoff.mutate(s.app!)}
               className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 text-left transition hover:border-ink/30 hover:bg-cream disabled:opacity-60">
@@ -68,10 +66,10 @@ export function AccountPage() {
             </button>) })}
         </div>
         {handoff.error && <p className="mt-2 text-sm text-alert">{(handoff.error as Error).message}</p>}
-        {isAdmin && <p className="mt-5 rounded-2xl bg-cream px-5 py-4 text-sm">Você tem acesso administrativo. Abra o <button type="button" className="font-bold underline" onClick={() => handoff.mutate('onibus')}>Ônibus da Quebrada conectado</button> e vá em <b>/admin</b> para o painel.</p>}
+        <AdminAccess className="mt-5 sm:max-w-sm" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="soft-card p-7">
           <h2 className="flex items-center gap-2 text-xl font-semibold"><MonitorSmartphone className="h-5 w-5" aria-hidden />Aparelhos e sites conectados</h2>
           <p className="text-sm text-neutral-600">Cada login em um site ou aparelho aparece aqui. Encerre o que você não reconhece.</p>

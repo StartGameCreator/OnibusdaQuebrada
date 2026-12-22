@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation } from 'react-router'
 import { ArrowRight, Menu, X } from 'lucide-react'
+import { AdminAccess } from './AdminAccess'
 import { Logo, LogoMark } from './Logo'
 import { googleLoginUrl } from '@/services/api'
 import { useMe } from '@/services/session'
@@ -60,13 +61,14 @@ export function Header() {
         <div className={`fixed inset-0 z-50 lg:hidden ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
           <div className={`absolute inset-0 bg-ink/40 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`} onClick={() => setOpen(false)} />
           <div role="dialog" aria-modal="true" aria-label="Menu" inert={!open ? true : undefined}
-            className={`absolute inset-y-0 right-0 flex w-[86vw] max-w-sm flex-col bg-cream shadow-2xl transition-transform duration-300 ease-out ${open ? 'translate-x-0' : 'translate-x-full'}`}>
+            className={`absolute inset-y-0 right-0 flex w-[86vw] max-w-sm flex-col overflow-y-auto bg-cream shadow-2xl transition-transform duration-300 ease-out ${open ? 'translate-x-0' : 'translate-x-full'}`}>
             <div className="flex items-center justify-between px-5 py-5"><span className="flex items-center gap-2 font-bold"><LogoMark size={40} /> Daquebrada</span>
               <button type="button" onClick={() => setOpen(false)} aria-label="Fechar menu" className="rounded-full p-2 hover:bg-black/5"><X className="h-6 w-6" /></button></div>
+            <AdminAccess className="px-5 pb-4" />
             <nav className="flex flex-col px-3" aria-label="Menu">
               {LINKS.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => `rounded-2xl px-4 py-3.5 text-lg ${isActive ? 'bg-white font-semibold shadow-sm' : 'text-neutral-700'}`}>{l.label}</NavLink>)}
             </nav>
-            <div className="mt-auto p-5">{logged
+            <div className="mt-auto px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{logged
               ? <Link to="/conta" className="btn-dark w-full rounded-full">Minha conta</Link>
               : <a href={googleLoginUrl()} className="btn-dark w-full rounded-full">Entrar com Google</a>}</div>
           </div>

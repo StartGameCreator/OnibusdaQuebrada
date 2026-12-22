@@ -8,10 +8,14 @@ export function useMe() {
   return { me: q.data?.data ?? null, loading: !!token && q.isLoading, logged: !!token }
 }
 
-/** Login central: pede ao backend um código de uso único e abre o site já conectado. */
+/** Papéis com acesso ao /admin: iguais ao ADMIN_ROLES do frontend (tests/adminAccess.test.ts confere). */
+const ADMIN_ROLES = ['super_admin', 'regional_admin', 'transport_company', 'fleet_manager', 'inspector', 'commercial_manager', 'moderator', 'radio_admin', 'news_editor', 'news_reporter', 'culture_advisor', 'woodwork_admin']
+export const isStaff = (me: Me | null) => !!me && me.roles.some((r) => ADMIN_ROLES.includes(r))
+
+/** Login central: pede ao backend um código de uso único e abre o site já conectado ('painel' abre o painel de controle, no Ônibus). */
 export function useHandoff() {
   return useMutation({
-    mutationFn: (app: string) => api<{ url: string }>('/auth/handoff', { method: 'POST', body: { app } }),
+    mutationFn: (app: string) => api<{ url: string }>('/auth/handoff', { method: 'POST', body: app === 'painel' ? { app: 'onibus', to: 'painel' } : { app } }),
     onSuccess: ({ url }) => { window.location.assign(url) },
   })
 }

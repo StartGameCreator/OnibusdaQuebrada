@@ -23,6 +23,7 @@ const items = [
   { to: '/admin/ocorrencias', label: 'Ocorrências', icon: TriangleAlert },
   { to: '/admin/radio', label: 'Rádio web', icon: Radio, end: true },
   { to: '/admin/radio/motor', label: 'Rádio: AzuraCast e salas', icon: Radio },
+  { to: '/admin/radio/servicos', label: 'Rádio: relatórios e serviços', icon: Radio },
   { to: '/admin/radio/audiencia', label: 'Rádio: audiência', icon: Headphones },
   { to: '/admin/noticias', label: 'Notícias: redação', icon: Newspaper },
   { to: '/admin/reunioes', label: 'Reuniões (Google Meet)', icon: Video },

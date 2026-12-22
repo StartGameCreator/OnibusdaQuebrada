@@ -7,6 +7,7 @@ import { Markdown } from '@/modules/news/Markdown'
 import { NewsAssistant } from './NewsAssistant'
 import { VideoPlayer } from '@/modules/news/VideoPlayer'
 import { parseVideo, videoInfo, type VideoInfo } from '@/modules/news/videoEmbed'
+import { useTab } from '@/modules/admin/useTab'
 
 interface Row { id: number; slug: string; portal?: string; state_uf?: string | null; title: string; status: string; is_featured: boolean; is_breaking: boolean; category: { name: string; color: string } | null; author: string | null; published_at: string | null; updated_at: string }
 interface Category { id: number; slug: string; portal: 'noticias' | 'politica'; name: string; description: string | null; color: string; sort: number; is_active: boolean }
@@ -40,7 +41,7 @@ const GEMINI_MSG: Record<string, [string, boolean]> = {
 }
 
 export function NewsAdminPage() {
-  const [tab, setTab] = useState<'materias' | 'editorias' | 'pautas'>('materias')
+  const [tab, setTab] = useTab<'materias' | 'editorias' | 'pautas'>('materias', ['materias', 'editorias', 'pautas'])
   const [editing, setEditing] = useState<number | 'new' | null>(null)
   const [seed, setSeed] = useState<{ topic: string; tipId?: number } | null>(null)
   const [gemini] = useState(() => new URLSearchParams(window.location.search).get('gemini'))

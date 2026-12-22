@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Activity, AlertOctagon, CheckCircle2, ChevronDown, CircleHelp, Container, Cpu, Database, Play, FileText, HardDrive, Info, ListChecks, MemoryStick, RefreshCw, RotateCcw, Search, Server, Trash2, TriangleAlert } from 'lucide-react'
 import { api } from '@/services/api'
 import { ErrorState, Loading, PageHeader } from '@/components/States'
+import { useTab } from '@/modules/admin/useTab'
 
 type St = 'ok' | 'warning' | 'critical' | 'unknown' | 'info'
 interface Check { key: string; group: 'server' | 'services' | 'containers' | 'app' | 'radio' | 'integrations'; label: string; status: St; value: string; detail: string }
@@ -74,7 +75,7 @@ export function StatusBadge({ s, big = false }: { s: St; big?: boolean }) {
 
 /** Saúde do Sistema: VPS, serviços, containers, disco, memória, CPU, aplicação, logs (Laravel, containers e sistema), fila e eventos (superadmin). */
 export function SystemHealthPage() {
-  const [tab, setTab] = useState<Tab>('Visão geral')
+  const [tab, setTab] = useTab<Tab>('Visão geral', TABS)
   const [logFile, setLogFile] = useState('')
   const q = useQuery({ queryKey: ['system-health'], queryFn: () => api<{ data: Overview }>('/admin/system-health'), refetchInterval: 20_000 })
   const o = q.data?.data

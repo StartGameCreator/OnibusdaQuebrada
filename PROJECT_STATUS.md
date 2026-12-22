@@ -2,6 +2,8 @@
 
 Atualizado em 22/12/2026.
 
+> **22/12/2026 — painel de controle único (ADR-091):** `/admin` abre num painel com todos os setores do ecossistema, busca por função e as filas que esperam a equipe (`GET /admin/pending`, só contagens e só do que a pessoa pode tratar). O menu virou um menu por setor (gaveta no celular) e cada aba tem endereço próprio (`?aba=`). Cada papel vê só os seus setores; as permissões do servidor não mudaram. Os indicadores do Ônibus ficam em `/admin/painel`. A Lojas da Quebrada entra por atalhos para o painel dela.
+
 > **22/12/2026 — círculo da página inicial com links:** no site central, as seis áreas em volta da logo agora são botões que abrem a página de cada área (`/servicos/<área>`). No celular o círculo continua oculto; os cartões das áreas já fazem esse papel.
 
 > **21/12/2026 — senha do superadmin:** o superadmin entra com e-mail e senha mesmo com o Google ligado (`/entrar` › Acesso da administração); as outras contas, só pelo Google. A senha é cadastrada por ele num link de uso único de 30 minutos (`php artisan auth:password-link email`), que também encerra as sessões abertas.

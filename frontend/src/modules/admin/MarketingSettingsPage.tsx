@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BarChart3, ExternalLink, Globe, Megaphone, PauseCircle, PlugZap, ShieldCheck } from 'lucide-react'
 import { api, ApiError } from '@/services/api'
 import { ErrorState, Loading, PageHeader } from '@/components/States'
+import { useTab } from '@/modules/admin/useTab'
 
 interface Field {
   key: string; label: string; env: string; secret: boolean; source: 'panel' | 'env' | 'none'; configured: boolean
@@ -27,7 +28,7 @@ export function MarketingSettingsPage() {
   const qc = useQueryClient()
   const q = useQuery({ queryKey: ['admin-marketing'], queryFn: () => api<{ data: Settings }>('/admin/marketing') })
   const [f, setF] = useState<Record<string, string>>({})
-  const [tab, setTab] = useState('google')
+  const [tab, setTab] = useTab<string>('google')
   const [sites, setSites] = useState<string[] | null>(null)
   const [tests, setTests] = useState<Record<string, { ok: boolean; message: string }>>({})
   const save = useMutation({

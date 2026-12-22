@@ -5,6 +5,7 @@ import { api, ApiError } from '@/services/api'
 import { MapPicker } from '@/components/MapPicker'
 import { Empty, Loading } from '@/components/States'
 import type { Municipality } from '@/types/api'
+import { useTab } from '@/modules/admin/useTab'
 
 interface TerminalRow { id: number; name: string; lat: number; lng: number; source: string; validation_status: string; municipality: { name: string } | null }
 interface StopRow { id: number; name: string; code: string | null; lat: number; lng: number; source: string; validation_status: string }
@@ -14,7 +15,7 @@ type Tab = 'terminais' | 'pontos' | 'sequencia'
 
 /** Cadastro de terminais/rodoviárias, pontos e sequência de paradas por sentido. Fonte oficial obrigatória. */
 export function StopsTerminalsPage() {
-  const [tab, setTab] = useState<Tab>('terminais')
+  const [tab, setTab] = useTab<Tab>('terminais', ['terminais', 'pontos', 'sequencia'])
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold">Terminais e pontos</h1>

@@ -8,6 +8,7 @@ import { ErrorState, Loading, PageHeader } from '@/components/States'
 import { DF_CENTER, mapStyle } from '@/modules/maps/mapStyle'
 import { ECOSYSTEM } from '@/ecosystem'
 import { useAuthStore } from '@/stores/authStore'
+import { useTab } from '@/modules/admin/useTab'
 
 type Counts = Record<'pending' | 'approved' | 'online' | 'busy' | 'vehicles_pending' | 'docs_pending' | 'rides_today' | 'completed_today' | 'active_rides', number>
 interface Row { id: number; display_name: string; status: string; is_online: boolean; email: string | null; city: string | null; rating: number; rides_done: number; updated_at: string }
@@ -45,7 +46,7 @@ async function openDoc(id: number) {
 
 /** Painel → Motorista da Quebrada: aprovação de motoristas (documentos e veículos), radar ao vivo, corridas e promoções com lojistas. */
 export function MotoristaAdminPage() {
-  const [tab, setTab] = useState<'fila' | 'radar' | 'corridas' | 'promocoes'>('fila')
+  const [tab, setTab] = useTab<'fila' | 'radar' | 'corridas' | 'promocoes'>('fila', ['fila', 'radar', 'corridas', 'promocoes'])
   const ov = useQuery({ queryKey: ['admin-mdq'], queryFn: () => api<{ data: { counts: Counts; google: boolean } }>('/admin/motorista'), refetchInterval: 30_000 })
   const c = ov.data?.data.counts
   return (

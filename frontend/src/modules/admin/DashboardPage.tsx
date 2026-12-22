@@ -48,7 +48,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-extrabold">Painel administrativo</h1>
+        <h1 className="text-2xl font-extrabold">Indicadores do Ônibus</h1>
         <p className="text-sm text-neutral-500">Atualizado {new Date(q.data.generated_at).toLocaleTimeString('pt-BR')}</p>
       </header>
 

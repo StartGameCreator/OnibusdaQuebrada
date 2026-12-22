@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { createBrowserRouter, Link, Navigate } from 'react-router'
+import { createBrowserRouter, Link } from 'react-router'
 import { PassengerLayout } from '@/layouts/PassengerLayout'
 import { OperatorLayout } from '@/layouts/OperatorLayout'
 import { AdminLayout } from '@/layouts/AdminLayout'
@@ -17,11 +17,12 @@ import { AlertsPage } from '@/modules/alerts/AlertsPage'
 import { PrivacyPage, TermsPage } from '@/modules/legal/LegalPages'
 import { LoginPage } from '@/modules/auth/LoginPage'
 import { AuthCallbackPage } from '@/modules/auth/AuthCallbackPage'
-import { ADMIN_ROLES, OPERATOR_ROLES, hasRole, useAuthStore } from '@/stores/authStore'
+import { ADMIN_ROLES, OPERATOR_ROLES } from '@/stores/authStore'
 
 // Módulos pesados carregados sob demanda
 const LiveMapPage = lazy(() => import('@/modules/maps/LiveMapPage').then((m) => ({ default: m.LiveMapPage })))
 const OperationPage = lazy(() => import('@/modules/tracking/OperationPage').then((m) => ({ default: m.OperationPage })))
+const ControlCenterPage = lazy(() => import('@/modules/admin/ControlCenterPage').then((m) => ({ default: m.ControlCenterPage })))
 const DashboardPage = lazy(() => import('@/modules/admin/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const CompaniesPage = lazy(() => import('@/modules/admin/CompaniesPage').then((m) => ({ default: m.CompaniesPage })))
 const VehiclesPage = lazy(() => import('@/modules/admin/VehiclesPage').then((m) => ({ default: m.VehiclesPage })))
@@ -67,12 +68,6 @@ const MarketplacePage = lazy(() => import('@/modules/marketplace/MarketplacePage
 const LinesAdminPage = lazy(() => import('@/modules/admin/LinesAdminPage').then((m) => ({ default: m.LinesAdminPage })))
 
 const s = (node: ReactNode) => <Suspense fallback={<Loading />}>{node}</Suspense>
-
-/** Empresas/gestores/fiscais caem direto na Central de operação; administração vê o painel geral. */
-function AdminHome() {
-  const me = useAuthStore((st) => st.me)
-  return hasRole(me, 'super_admin', 'regional_admin', 'commercial_manager') ? s(<DashboardPage />) : <Navigate to="/admin/operacao" replace />
-}
 
 function NotFound() {
   return (
@@ -121,7 +116,7 @@ export const router = createBrowserRouter([
     path: 'admin',
     element: <RequireAuth roles={ADMIN_ROLES}><AdminLayout /></RequireAuth>,
     children: [
-      { index: true, element: <AdminHome /> },
+      { index: true, element: s(<ControlCenterPage />) },
       { path: 'painel', element: s(<DashboardPage />) },
       { path: 'operacao', element: s(<CompanyOperationsPage />) },
       { path: 'empresas', element: s(<CompaniesPage />) },

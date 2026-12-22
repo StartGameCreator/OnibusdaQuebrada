@@ -107,7 +107,7 @@ class BarbeirosPanelController extends Controller
             'municipality_id' => ['sometimes', 'nullable', 'integer', 'exists:municipalities,id'], 'neighborhood' => ['sometimes', 'nullable', 'string', 'max:120'],
             'address' => ['sometimes', 'nullable', 'string', 'max:200'], 'lat' => ['sometimes', 'nullable', 'numeric', 'between:-90,90'], 'lng' => ['sometimes', 'nullable', 'numeric', 'between:-180,180'],
             'whatsapp' => ['sometimes', 'nullable', 'string', 'max:20'], 'instagram' => ['sometimes', 'nullable', 'string', 'max:60'],
-            'hours' => ['sometimes', 'array'], 'booking' => ['sometimes', 'array'], 'queue_enabled' => ['sometimes', 'boolean']]);
+            'google_maps_url' => ['sometimes', 'nullable', 'string', 'max:300'], 'hours' => ['sometimes', 'array'], 'booking' => ['sometimes', 'array'], 'queue_enabled' => ['sometimes', 'boolean']]);
         $this->shops->update($m->shop, $d, $r->user()->id);
 
         return $this->overview($r, $shop);

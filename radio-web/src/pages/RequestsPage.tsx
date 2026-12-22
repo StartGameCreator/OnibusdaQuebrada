@@ -34,7 +34,7 @@ export function RequestsPage() {
         {!token && <p className="rounded-2xl bg-white/5 p-3 text-sm"><Link to="/entrar" className="font-bold text-brand underline">Entre com Google</Link> para fazer pedidos.</p>}
         <label className="relative block">
           <Search className="absolute left-3 top-3.5 text-neutral-500" size={18} aria-hidden="true" />
-          <input className="field pl-10 text-ink" placeholder="Buscar música ou artista" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input className="field pl-10" placeholder="Buscar música ou artista" value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
         {send.data && <p role="status" className="rounded-xl bg-live/20 p-3 text-sm">{send.data.message}</p>}
         {send.error && <p role="alert" className="rounded-xl bg-alert/20 p-3 text-sm">{(send.error as ApiError).message}</p>}

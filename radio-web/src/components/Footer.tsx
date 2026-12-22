@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { Logo } from './Logo'
 import { ECOSYSTEM } from '@/ecosystem'
+import { EcosystemGrid } from './EcosystemGrid'
 
 export function Footer() {
   return (
@@ -17,9 +18,9 @@ export function Footer() {
           <Link to="/programacao" className="block text-neutral-300 hover:text-brand">Programação</Link>
           <Link to="/regras" className="block text-neutral-300 hover:text-brand">Regras das salas</Link>
         </nav>
-        <nav aria-label="Ecossistema Daquebrada" className="space-y-1">
+        <nav aria-label="Ecossistema Daquebrada" className="space-y-2">
           <p className="font-bold">Daquebrada</p>
-          {[ECOSYSTEM.lojas, ECOSYSTEM.onibus, ECOSYSTEM.noticias, ECOSYSTEM.imoveis, ECOSYSTEM.gambiras, ECOSYSTEM.carangos, ECOSYSTEM.cultura, ECOSYSTEM.profissionais, ECOSYSTEM.cursos, ECOSYSTEM.eventos, ECOSYSTEM.politica, ECOSYSTEM.motorista, ECOSYSTEM.marceneiro, ECOSYSTEM.anuncie].map((e) => <a key={e.url} href={e.url} className="block text-neutral-300 hover:text-brand">{e.name}{e === ECOSYSTEM.lojas && <span className="ml-1 rounded bg-brand px-1 text-[10px] font-bold uppercase text-ink">Oficial</span>}</a>)}
+          <EcosystemGrid current="radio" />
         </nav>
         <div className="space-y-2">
           <p className="font-bold">Tem um negócio na quebrada?</p>

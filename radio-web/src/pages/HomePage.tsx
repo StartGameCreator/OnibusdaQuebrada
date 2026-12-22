@@ -18,7 +18,7 @@ export function HomePage() {
   const rooms = useQuery({ queryKey: ['rooms'], queryFn: () => api<{ data: Room[] }>('/radio-web/chat/rooms'), refetchInterval: 60_000 })
 
   if (isLoading) return <Loading />
-  if (!now) return <p className="surface m-4 p-6 text-center text-ink">A Rádio da Quebrada está sendo preparada. Volte em breve!</p>
+  if (!now) return <p className="surface m-4 p-6 text-center">A Rádio da Quebrada está sendo preparada. Volte em breve!</p>
   const song = now.now_playing
 
   return (

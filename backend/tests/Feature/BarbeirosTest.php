@@ -80,6 +80,33 @@ class BarbeirosTest extends TestCase
         $this->getJson(self::P.'/barbearias/corte-fino')->assertNotFound();          // rascunho não aparece
     }
 
+    public function test_google_maps_link_only_from_google_and_fills_location(): void
+    {
+        $this->shopReady();
+        Http::preventStrayRequests();
+        Http::fake(['https://maps.app.goo.gl/*' => Http::response('', 302, ['Location' => 'https://www.google.com/maps/place/Barbearia/@-15.80,-48.10,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x1!8m2!3d-15.8123456!4d-48.1234567'])]);
+
+        foreach (['http://maps.app.goo.gl/abc', 'https://maps.app.goo.gl.golpe.com/abc', 'https://example.com/maps', 'https://www.google.com/search?q=x', 'javascript:alert(1)'] as $bad) {
+            $this->patchJson(self::P."/painel/{$this->shop}", ['google_maps_url' => $bad])->assertStatus(422);
+        }
+
+        $this->patchJson(self::P."/painel/{$this->shop}", ['google_maps_url' => 'https://maps.app.goo.gl/AbC123'])->assertOk()
+            ->assertJsonPath('data.shop.google_maps_url', 'https://maps.app.goo.gl/AbC123');
+        $shop = $this->getJson(self::P."/barbearias/{$this->slug}")->assertOk();
+        $this->assertSame('https://maps.app.goo.gl/AbC123', $shop->json('data.google_maps_url'));
+        $this->assertEqualsWithDelta(-15.8123456, (float) $shop->json('data.lat'), 1e-6);
+        $this->assertEqualsWithDelta(-48.1234567, (float) $shop->json('data.lng'), 1e-6);
+
+        // Link completo já traz o ponto, sem abrir nada; redirecionamento para fora do Google é ignorado.
+        $this->patchJson(self::P."/painel/{$this->shop}", ['google_maps_url' => 'https://www.google.com/maps/@-15.7,-47.9,15z'])->assertOk()
+            ->assertJsonPath('data.shop.lat', fn ($v) => abs((float) $v + 15.7) < 1e-6);
+        Http::fake(['https://g.page/*' => Http::response('', 302, ['Location' => 'https://golpe.example/maps/@-1.0,-1.0'])]);
+        $this->patchJson(self::P."/painel/{$this->shop}", ['google_maps_url' => 'https://g.page/barbeariadoze'])->assertOk()
+            ->assertJsonPath('data.shop.lat', fn ($v) => abs((float) $v + 15.7) < 1e-6);
+
+        $this->patchJson(self::P."/painel/{$this->shop}", ['google_maps_url' => null])->assertOk()->assertJsonPath('data.shop.google_maps_url', null);
+    }
+
     public function test_booking_without_double_booking_and_customer_cancel(): void
     {
         $this->shopReady();

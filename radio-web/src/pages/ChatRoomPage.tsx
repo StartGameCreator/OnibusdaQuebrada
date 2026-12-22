@@ -137,7 +137,7 @@ export function ChatRoomPage() {
             {profile.muted_until && <p className="text-xs text-alert">Você está silenciado até {new Date(profile.muted_until).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.</p>}
             {send.error && <p role="alert" className="text-xs text-alert">{(send.error as ApiError).message}</p>}
             <div className="flex gap-2">
-              <input className="field text-ink" maxLength={500} placeholder={`Falar como ${profile.nickname}…`} value={text} onChange={(e) => setText(e.target.value)} aria-label="Mensagem" />
+              <input className="field" maxLength={500} placeholder={`Falar como ${profile.nickname}…`} value={text} onChange={(e) => setText(e.target.value)} aria-label="Mensagem" />
               <button className="btn-primary px-4" disabled={send.isPending || !text.trim()} aria-label="Enviar"><Send size={18} /></button>
             </div>
           </form>

@@ -91,7 +91,7 @@ function Inbox({ inbox, quickReplies, speedKmh }: { inbox: DriverInbox; quickRep
         ))}
       </div>
       <div className="mt-2 flex gap-2">
-        <input className="field min-h-12 flex-1 text-ink" maxLength={500} placeholder="Escrever (só parado)" value={body} onChange={(e) => setBody(e.target.value)} />
+        <input className="field min-h-12 flex-1" maxLength={500} placeholder="Escrever (só parado)" value={body} onChange={(e) => setBody(e.target.value)} />
         <button className="btn-primary" disabled={!body.trim() || send.isPending} onClick={() => send.mutate({ body, quick: false })} aria-label="Enviar"><Send size={18} /></button>
       </div>
       {send.error && <p role="alert" className="mt-1 text-sm text-alert">{(send.error as ApiError).message}</p>}

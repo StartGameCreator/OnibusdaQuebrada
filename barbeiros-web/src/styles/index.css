@@ -43,7 +43,7 @@
 @utility btn-line { @apply btn border border-current/25 hover:border-current/60; }
 @utility btn-sm { @apply min-h-9 px-3 text-xs; }
 @utility card { @apply border border-line bg-white; }
-@utility field { @apply w-full border border-line bg-white px-3 py-2.5 text-sm outline-none transition focus:border-ink; }
+@utility field { @apply w-full border border-line bg-white px-3 py-2.5 text-sm text-ink outline-none transition focus:border-ink; }
 @utility chip { @apply inline-flex min-h-9 shrink-0 items-center gap-1.5 border border-ink/15 bg-white px-3 text-xs font-semibold uppercase tracking-wide transition hover:border-ink/40; }
 @utility chip-on { @apply border-ink bg-ink text-cream; }
 

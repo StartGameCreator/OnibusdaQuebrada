@@ -12,6 +12,7 @@ use App\Domains\Barbearia\Models\Shop;
 use App\Domains\Barbearia\Models\ShopPhoto;
 use App\Domains\Barbearia\Models\ShopProduct;
 use App\Domains\Barbearia\Support\BbCatalog;
+use App\Domains\Barbearia\Support\GoogleMapsLink;
 use App\Domains\Identity\Models\User;
 use App\Domains\Tracking\Exceptions\TrackingException;
 use Illuminate\Http\UploadedFile;
@@ -66,6 +67,17 @@ class ShopService
         }
         if (array_key_exists('instagram', $d)) {
             $f['instagram'] = $d['instagram'] ? ltrim(trim($d['instagram']), '@') : null;
+        }
+        if (array_key_exists('google_maps_url', $d)) {
+            $link = $d['google_maps_url'] ? GoogleMapsLink::normalize((string) $d['google_maps_url']) : null;
+            if ($d['google_maps_url'] && ! $link) {
+                throw new TrackingException('bb_maps_link', 'Use o link de compartilhar do Google Maps ou do seu perfil no Google Meu Negócio (começa com https://maps.app.goo.gl ou https://www.google.com/maps).', 422);
+            }
+            $f['google_maps_url'] = $link;
+            // Link novo: a localização dele passa a valer (o dono não precisa digitar latitude e longitude).
+            if ($link && $link !== $shop->google_maps_url && ($c = GoogleMapsLink::locate($link))) {
+                [$f['lat'], $f['lng']] = $c;
+            }
         }
         if (array_key_exists('hours', $d)) {
             $f['hours'] = $this->week($d['hours']);

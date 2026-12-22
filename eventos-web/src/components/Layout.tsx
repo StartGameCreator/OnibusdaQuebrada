@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { Briefcase, Bus, Camera, GraduationCap, Menu, Music, Newspaper, Radio, Search, ShoppingBag, User, Landmark, CarTaxiFront, Hammer } from 'lucide-react'
+import { Camera, Menu, Search, User } from 'lucide-react'
 import { Logo } from './Logo'
 import { Drawer } from './Drawer'
-import { ECOSYSTEM } from '@/ecosystem'
+import { EcosystemGrid } from './EcosystemGrid'
 import { useAuthStore } from '@/stores/authStore'
 import { useMe } from '@/lib'
 import { MessengerDock } from '@/messenger/MessengerDock'
@@ -66,17 +66,7 @@ export function Layout() {
           </div>
           <div>
             <h2 className="mb-3 text-xs font-extrabold uppercase tracking-widest text-brand">Daquebrada</h2>
-            <ul className="space-y-2">
-              <li><a href={ECOSYSTEM.lojas.url} className="flex items-center gap-2 font-bold text-brand"><ShoppingBag size={16} /> {ECOSYSTEM.lojas.name}</a></li>
-              <li><a href={ECOSYSTEM.radio.url} className="flex items-center gap-2 hover:text-white"><Radio size={16} /> {ECOSYSTEM.radio.name}</a></li>
-              <li><a href={ECOSYSTEM.noticias.url} className="flex items-center gap-2 hover:text-white"><Newspaper size={16} /> {ECOSYSTEM.noticias.name}</a></li>
-              <li><a href={ECOSYSTEM.politica.url} className="flex items-center gap-2 hover:text-white"><Landmark size={16} /> {ECOSYSTEM.politica.name}</a></li>
-              <li><a href={ECOSYSTEM.motorista.url} className="flex items-center gap-2 hover:text-white"><CarTaxiFront size={16} /> {ECOSYSTEM.motorista.name}</a></li><li><a href={ECOSYSTEM.marceneiro.url} className="flex items-center gap-2 hover:text-white"><Hammer size={16} /> {ECOSYSTEM.marceneiro.name}</a></li>
-              <li><a href={ECOSYSTEM.cultura.url} className="flex items-center gap-2 hover:text-white"><Music size={16} /> {ECOSYSTEM.cultura.name}</a></li>
-              <li><a href={ECOSYSTEM.onibus.url} className="flex items-center gap-2 hover:text-white"><Bus size={16} /> {ECOSYSTEM.onibus.name}</a></li>
-              <li><a href={ECOSYSTEM.profissionais.url} className="flex items-center gap-2 hover:text-white"><Briefcase size={16} /> {ECOSYSTEM.profissionais.name}</a></li>
-              <li><a href={ECOSYSTEM.cursos.url} className="flex items-center gap-2 hover:text-white"><GraduationCap size={16} /> {ECOSYSTEM.cursos.name}</a></li>
-            </ul>
+            <EcosystemGrid current="eventos" />
           </div>
         </div>
         <p className="border-t border-white/10 py-4 text-center text-xs text-neutral-500">© {new Date().getFullYear()} Eventos da Quebrada · daquebrada.app.br · Fotos com crédito de quem fotografou.</p>

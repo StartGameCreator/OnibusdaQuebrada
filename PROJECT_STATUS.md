@@ -2,7 +2,7 @@
 
 Atualizado em 22/12/2026.
 
-> **22/12/2026 — painel de controle único (ADR-091):** `/admin` abre num painel com todos os setores do ecossistema, busca por função e as filas que esperam a equipe (`GET /admin/pending`, só contagens e só do que a pessoa pode tratar). O menu virou um menu por setor (gaveta no celular) e cada aba tem endereço próprio (`?aba=`). Cada papel vê só os seus setores; as permissões do servidor não mudaram. Os indicadores do Ônibus ficam em `/admin/painel`. A Lojas da Quebrada entra por atalhos para o painel dela.
+> **22/12/2026 — painel de controle único (ADR-091):** `/admin` abre num mosaico de ícones (4 por fila) com todos os setores do ecossistema, busca por função e o número de pendências em cada um; tocar no setor (`?setor=`) mostra as funções dele, também em mosaico (`GET /admin/pending`, só contagens e só do que a pessoa pode tratar). O menu virou um menu por setor (gaveta no celular) e cada aba tem endereço próprio (`?aba=`). Cada papel vê só os seus setores; as permissões do servidor não mudaram. Os indicadores do Ônibus ficam em `/admin/painel`. A Lojas da Quebrada entra por atalhos para o painel dela.
 
 > **22/12/2026 — círculo da página inicial com links:** no site central, as seis áreas em volta da logo agora são botões que abrem a página de cada área (`/servicos/<área>`). No celular o círculo continua oculto; os cartões das áreas já fazem esse papel.
 

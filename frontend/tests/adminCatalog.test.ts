@@ -24,6 +24,11 @@ describe('mapa do painel de controle', () => {
     }
   })
 
+  it('não repete setor e dá nome curto para o mosaico', () => {
+    expect(new Set(SECTORS.map((s) => s.key)).size).toBe(SECTORS.length)
+    for (const s of SECTORS) expect(s.short.length, s.key).toBeLessThanOrEqual(13)
+  })
+
   it('liga cada fila a um setor e a uma tela do mapa', () => {
     for (const [key, p] of Object.entries(PENDING)) {
       const [path, aba] = p.to.split('?aba=')

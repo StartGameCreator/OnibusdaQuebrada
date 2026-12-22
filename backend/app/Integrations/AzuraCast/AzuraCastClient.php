@@ -345,6 +345,46 @@ class AzuraCastClient
         return $this->send(fn () => $this->http()->delete('/station/'.$this->sid().'/'.$item.'/'.$id));
     }
 
+    // ── Fase 3: relatórios, webhooks, podcasts, SFTP, gravações e logs ──────
+
+    /**
+     * Chamada genérica a /station/{id}/{subpath}. O subcaminho é sempre montado no servidor
+     * (nunca vem do navegador) e só aceita letras, números, "-", "_" e "/".
+     */
+    public function station(string $method, string $subpath, array $data = [], int $timeout = 8): array
+    {
+        if (! preg_match('#^[a-z0-9_\-/]+$#', $subpath) || str_contains($subpath, '..')) {
+            throw new AzuraCastException('Caminho inválido.', 422, 'invalid_path');
+        }
+        $url = '/station/'.$this->sid().'/'.$subpath;
+
+        return $this->send(fn () => match (strtoupper($method)) {
+            'GET' => $this->http()->timeout($timeout)->get($url, $data),
+            'POST' => $this->http()->timeout($timeout)->post($url, $data),
+            'PUT' => $this->http()->timeout($timeout)->put($url, $data),
+            'DELETE' => $this->http()->timeout($timeout)->delete($url, $data),
+        });
+    }
+
+    /** GET de arquivo (gravação do locutor): devolve a resposta HTTP para repassar ao navegador. */
+    public function download(string $subpath): Response
+    {
+        if (! preg_match('#^[a-z0-9_\-/]+$#', $subpath) || str_contains($subpath, '..')) {
+            throw new AzuraCastException('Caminho inválido.', 422, 'invalid_path');
+        }
+        try {
+            $res = $this->http()->timeout(120)->withOptions(['stream' => true])->get('/station/'.$this->sid().'/'.$subpath);
+        } catch (Throwable $e) {
+            report($e);
+            throw new AzuraCastException('Não foi possível falar com o servidor da rádio (AzuraCast).', 502, 'azuracast_unreachable');
+        }
+        if ($res->failed()) {
+            throw new AzuraCastException($res->status() === 404 ? 'Gravação não encontrada.' : 'O AzuraCast recusou o download.', $res->status() === 404 ? 404 : 502);
+        }
+
+        return $res;
+    }
+
     /** POST /station/{station_id}/backend/{action} (Liquidsoap: skip, start, stop, restart…) */
     public function backend(string $action): array
     {

@@ -59,6 +59,7 @@ const MarketingSettingsPage = lazy(() => import('@/modules/admin/MarketingSettin
 const SystemHealthPage = lazy(() => import('@/modules/admin/SystemHealthPage').then((m) => ({ default: m.SystemHealthPage })))
 const RadioAudiencePage = lazy(() => import('@/modules/admin/RadioAudiencePage').then((m) => ({ default: m.RadioAudiencePage })))
 const RadioEnginePage = lazy(() => import('@/modules/admin/RadioEnginePage').then((m) => ({ default: m.RadioEnginePage })))
+const RadioServicesPage = lazy(() => import('@/modules/admin/RadioServicesPage').then((m) => ({ default: m.RadioServicesPage })))
 const CommercialAdminPage = lazy(() => import('@/modules/admin/CommercialAdminPage').then((m) => ({ default: m.CommercialAdminPage })))
 const MarketplaceAdminPage = lazy(() => import('@/modules/admin/MarketplaceAdminPage').then((m) => ({ default: m.MarketplaceAdminPage })))
 const AdvertiserPage = lazy(() => import('@/modules/advertising/AdvertiserPage').then((m) => ({ default: m.AdvertiserPage })))
@@ -132,6 +133,7 @@ export const router = createBrowserRouter([
       { path: 'importacoes', element: s(<ImportsPage />) },
       { path: 'radio', element: s(<RadioAdminPage />) },
       { path: 'radio/motor', element: s(<RadioEnginePage />) },
+      { path: 'radio/servicos', element: s(<RadioServicesPage />) },
       { path: 'radio/audiencia', element: s(<RadioAudiencePage />) },
       { path: 'saude', element: s(<SystemHealthPage />) },
       { path: 'logo', element: s(<BrandSettingsPage />) },

@@ -31,6 +31,8 @@ use App\Http\Controllers\Api\V1\Admin\ProsAdminController;
 use App\Http\Controllers\Api\V1\Admin\RadioAudienceController;
 use App\Http\Controllers\Api\V1\Admin\RadioAzuraCastController;
 use App\Http\Controllers\Api\V1\Admin\RadioLibraryController;
+use App\Http\Controllers\Api\V1\Admin\RadioReportsController;
+use App\Http\Controllers\Api\V1\Admin\RadioServicesController;
 use App\Http\Controllers\Api\V1\Admin\RadioStationsController;
 use App\Http\Controllers\Api\V1\Admin\RealEstateModerationController;
 use App\Http\Controllers\Api\V1\Admin\ScheduleController;
@@ -1691,6 +1693,33 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 Route::post('outputs/{kind}', [RadioLibraryController::class, 'saveOutput'])->whereIn('kind', ['mounts', 'remotes', 'hls'])->name('outputs.store');
                 Route::put('outputs/{kind}/{id}', [RadioLibraryController::class, 'saveOutput'])->whereIn('kind', ['mounts', 'remotes', 'hls'])->whereNumber('id')->name('outputs.update');
                 Route::delete('outputs/{kind}/{id}', [RadioLibraryController::class, 'destroyOutput'])->whereIn('kind', ['mounts', 'remotes', 'hls'])->whereNumber('id')->name('outputs.destroy');
+                // Fase 3: relatórios, logs, webhooks, podcasts, SFTP e gravações
+                Route::get('reports/history', [RadioReportsController::class, 'history'])->name('reports.history');
+                Route::get('reports/listeners', [RadioReportsController::class, 'listeners'])->name('reports.listeners');
+                Route::get('reports/overview/{report}', [RadioReportsController::class, 'overview'])->name('reports.overview');
+                Route::get('reports/requests', [RadioReportsController::class, 'requests'])->name('reports.requests.index');
+                Route::delete('reports/requests/{id}', [RadioReportsController::class, 'destroyRequest'])->whereNumber('id')->name('reports.requests.destroy');
+                Route::post('reports/requests/clear', [RadioReportsController::class, 'clearRequests'])->name('reports.requests.clear');
+                Route::get('logs', [RadioReportsController::class, 'logs'])->name('logs.index');
+                Route::get('logs/{key}', [RadioReportsController::class, 'log'])->name('logs.show');
+                Route::get('webhooks', [RadioServicesController::class, 'webhooks'])->name('webhooks.index');
+                Route::post('webhooks', [RadioServicesController::class, 'saveWebhook'])->name('webhooks.store');
+                Route::put('webhooks/{id}', [RadioServicesController::class, 'saveWebhook'])->whereNumber('id')->name('webhooks.update');
+                Route::put('webhooks/{id}/{action}', [RadioServicesController::class, 'webhookAction'])->whereNumber('id')->whereIn('action', ['toggle', 'test'])->name('webhooks.action');
+                Route::delete('webhooks/{id}', [RadioServicesController::class, 'destroyWebhook'])->whereNumber('id')->name('webhooks.destroy');
+                Route::get('podcasts', [RadioServicesController::class, 'podcasts'])->name('podcasts.index');
+                Route::post('podcasts', [RadioServicesController::class, 'savePodcast'])->name('podcasts.store');
+                Route::put('podcasts/{id}', [RadioServicesController::class, 'savePodcast'])->name('podcasts.update');
+                Route::delete('podcasts/{id}', [RadioServicesController::class, 'destroyPodcast'])->name('podcasts.destroy');
+                Route::get('podcasts/{id}/episodes', [RadioServicesController::class, 'episodes'])->name('podcasts.episodes.index');
+                Route::delete('podcasts/{id}/episodes/{episode}', [RadioServicesController::class, 'destroyEpisode'])->name('podcasts.episodes.destroy');
+                Route::get('sftp-users', [RadioServicesController::class, 'sftpUsers'])->name('sftp.index');
+                Route::post('sftp-users', [RadioServicesController::class, 'saveSftpUser'])->name('sftp.store');
+                Route::put('sftp-users/{id}', [RadioServicesController::class, 'saveSftpUser'])->whereNumber('id')->name('sftp.update');
+                Route::delete('sftp-users/{id}', [RadioServicesController::class, 'destroySftpUser'])->whereNumber('id')->name('sftp.destroy');
+                Route::get('broadcasts', [RadioServicesController::class, 'broadcasts'])->name('broadcasts.index');
+                Route::get('broadcasts/{streamer}/{broadcast}/download', [RadioServicesController::class, 'downloadBroadcast'])->whereNumber(['streamer', 'broadcast'])->name('broadcasts.download');
+                Route::delete('broadcasts/{streamer}/{broadcast}', [RadioServicesController::class, 'destroyBroadcast'])->whereNumber(['streamer', 'broadcast'])->name('broadcasts.destroy');
             });
             // Reuniões da redação (Google Meet via Google Agenda)
             Route::prefix('meetings')->name('meetings.')->group(function () {

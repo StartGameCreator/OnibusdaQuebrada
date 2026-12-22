@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pause, Play, RotateCw, SkipForward, Trash2, Upload } from 'lucide-react'
+import { Copy, Eraser, FolderPlus, ListOrdered, Pause, Pencil, Play, RotateCw, Shuffle, SkipForward, Trash2, Upload } from 'lucide-react'
 import { api, apiUpload, ApiError } from '@/services/api'
 import { Loading } from '@/components/States'
 import { RadioStationPicker } from './RadioStationPicker'
@@ -22,15 +22,15 @@ const err = (e: unknown) => (e ? <p role="alert" className="text-sm text-alert">
 
 /** Motor da rádio (AzuraCast): conexão e saúde, programação, locutores, músicas e salas de bate-papo. */
 export function RadioEnginePage() {
-  const [tab, setTab] = useState<'motor' | 'playlists' | 'locutores' | 'musicas' | 'salas'>('motor')
+  const [tab, setTab] = useState<'motor' | 'playlists' | 'locutores' | 'musicas' | 'fila' | 'saidas' | 'salas'>('motor')
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold">Rádio da Quebrada — motor e site</h1>
       <RadioStationPicker />
       <nav className="flex gap-2 overflow-x-auto" aria-label="Seções da rádio">
-        {(['motor', 'playlists', 'locutores', 'musicas', 'salas'] as const).map((t) => (
+        {(['motor', 'playlists', 'locutores', 'musicas', 'fila', 'saidas', 'salas'] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`chip ${tab === t ? 'chip-active' : ''}`}>
-            {{ motor: 'AzuraCast e saúde', playlists: 'Playlists e agenda', locutores: 'Locutores ao vivo', musicas: 'Músicas', salas: 'Salas de bate-papo' }[t]}
+            {{ motor: 'AzuraCast e saúde', playlists: 'Playlists e agenda', locutores: 'Locutores ao vivo', musicas: 'Músicas', fila: 'Fila', saidas: 'Saídas de áudio', salas: 'Salas de bate-papo' }[t]}
           </button>
         ))}
       </nav>
@@ -38,6 +38,8 @@ export function RadioEnginePage() {
       {tab === 'playlists' && <PlaylistsTab />}
       {tab === 'locutores' && <StreamersTab />}
       {tab === 'musicas' && <FilesTab />}
+      {tab === 'fila' && <QueueTab />}
+      {tab === 'saidas' && <OutputsTab />}
       {tab === 'salas' && <RoomsTab />}
     </div>
   )
@@ -253,6 +255,7 @@ function PlaylistsTab() {
               <button className={btn} onClick={() => toggle.mutate(p.id)}>{p.is_enabled ? 'Desativar' : 'Ativar'}</button>
               <button className={btn} onClick={() => { if (confirmDelete(p.name)) remove.mutate(p.id) }}><Trash2 size={14} /></button>
             </div>
+            <PlaylistTools p={p} onDone={refresh} />
           </li>
         ))}
       </ul>
@@ -280,6 +283,35 @@ function PlaylistsTab() {
           {editing && <button type="button" className={btn} onClick={() => { setEditing(null); setF(emptyPlaylist) }}>Cancelar</button>}
         </div>
       </form>
+    </div>
+  )
+}
+
+/** Clonar, embaralhar de novo, esvaziar e ver as próximas músicas da playlist. */
+function PlaylistTools({ p, onDone }: { p: Playlist; onDone: () => void }) {
+  const [showNext, setShowNext] = useState(false)
+  const base = `/admin/radio/azuracast/playlists/${p.id}`
+  const next = useQuery({ queryKey: ['radio', 'playlist-queue', p.id], queryFn: () => api<{ data: { song?: { text?: string }; text?: string }[] }>(withStation(`${base}/queue`)), enabled: showNext, retry: false })
+  const act = useMutation({
+    mutationFn: ({ path, method, body }: { path: string; method: 'POST' | 'PUT' | 'DELETE'; body?: object }) => api(withStation(`${base}${path}`), { method, body }),
+    onSuccess: onDone,
+  })
+  return (
+    <div className="mt-2 space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <button className={btn} disabled={act.isPending} onClick={() => { const name = prompt('Nome da cópia:', `${p.name} (cópia)`); if (name) act.mutate({ path: '/clone', method: 'POST', body: { name, clone: ['schedule', 'media'] } }) }}><Copy size={14} /> Clonar</button>
+        <button className={btn} disabled={act.isPending} onClick={() => act.mutate({ path: '/reshuffle', method: 'PUT' })}><Shuffle size={14} /> {p.order === 'sequential' ? 'Voltar ao começo' : 'Embaralhar de novo'}</button>
+        <button className={btn} disabled={act.isPending} onClick={() => { if (confirm(`Tirar todas as músicas de "${p.name}"? Os arquivos continuam na biblioteca.`)) act.mutate({ path: '/empty', method: 'DELETE' }) }}><Eraser size={14} /> Esvaziar</button>
+        <button className={btn} onClick={() => setShowNext(!showNext)}><ListOrdered size={14} /> Próximas</button>
+      </div>
+      {act.isSuccess && <p role="status" className="text-xs text-live">Feito.</p>}
+      {err(act.error)}
+      {showNext && (next.isLoading ? <Loading /> : next.error ? err(next.error) : (
+        <ol className="list-decimal pl-5 text-xs">
+          {(next.data?.data ?? []).slice(0, 15).map((x, i) => <li key={i}>{x.song?.text ?? x.text ?? '—'}</li>)}
+          {next.data?.data.length === 0 && <li className="list-none text-neutral-500">Sem próximas (playlist vazia ou não é embaralhada/sequencial).</li>}
+        </ol>
+      ))}
     </div>
   )
 }
@@ -340,50 +372,266 @@ function StreamersTab() {
 }
 
 /** Linha de GET /station/{id}/files/list (Api_FileList do AzuraCast 0.24): pasta é type === 'directory'. */
-interface MediaRow { path: string; path_short?: string; text?: string; type?: 'directory' | 'media' | 'cover_art' | 'unprocessable_file' | 'other'; media?: { title?: string; artist?: string; length_text?: string; playlists?: { name: string }[] } }
+interface MediaRow { path: string; path_short?: string; text?: string; type?: 'directory' | 'media' | 'cover_art' | 'unprocessable_file' | 'other'; media?: { id?: number; title?: string; artist?: string; length_text?: string; playlists?: { id: number; name: string }[] } }
+interface MediaDetail { id: number; path: string; title: string | null; artist: string | null; album: string | null; genre: string | null; isrc: string | null; lyrics: string | null; length_text?: string; playlists?: { id: number; name: string }[] }
+
+const BATCH: [string, string][] = [['playlist', 'Pôr nas playlists'], ['move', 'Mover para pasta'], ['queue', 'Pôr na fila'], ['immediate', 'Tocar agora'], ['reprocess', 'Reler dados do arquivo'], ['delete', 'Apagar']]
 
 function FilesTab() {
   const qc = useQueryClient()
   const [search, setSearch] = useState('')
   const [directory, setDirectory] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  const [sel, setSel] = useState<string[]>([])
+  const [editing, setEditing] = useState<number | null>(null)
+  const refresh = () => { setSel([]); qc.invalidateQueries({ queryKey: ['radio', 'files'] }) }
   const q = useQuery({
     queryKey: ['radio', 'files', directory, search],
     queryFn: () => api<{ data: MediaRow[] | { rows?: MediaRow[] } }>(withStation(`/admin/radio/azuracast/files?${new URLSearchParams({ ...(directory ? { directory } : {}), ...(search ? { search } : {}) })}`)),
     retry: false,
   })
+  const playlists = useQuery({ queryKey: ['radio', 'playlists'], queryFn: () => api<{ data: Playlist[] }>(withStation('/admin/radio/azuracast/playlists')), retry: false })
   const upload = useMutation({
     mutationFn: () => { const form = new FormData(); form.append('file', file!); if (directory) form.append('directory', directory); return apiUpload(withStation('/admin/radio/azuracast/files'), form) },
-    onSuccess: () => { setFile(null); qc.invalidateQueries({ queryKey: ['radio', 'files'] }) },
+    onSuccess: () => { setFile(null); refresh() },
   })
+  const mkdir = useMutation({ mutationFn: (name: string) => api(withStation('/admin/radio/azuracast/folders'), { method: 'POST', body: { name, current_directory: directory } }), onSuccess: refresh })
+  const rename = useMutation({ mutationFn: (v: { file: string; new_path: string }) => api(withStation('/admin/radio/azuracast/files-rename'), { method: 'PUT', body: v }), onSuccess: refresh })
+  const batch = useMutation({ mutationFn: (body: object) => api<{ data: { errors?: string[] } }>(withStation('/admin/radio/azuracast/files-batch'), { method: 'PUT', body }), onSuccess: refresh })
+  const [doAct, setDoAct] = useState('playlist')
+  const [target, setTarget] = useState('')
+  const [pls, setPls] = useState<number[]>([])
+
   const raw = q.data?.data
   const rows: MediaRow[] = Array.isArray(raw) ? raw : raw?.rows ?? []
+  const parent = directory.includes('/') ? directory.slice(0, directory.lastIndexOf('/')) : ''
+  const runBatch = () => {
+    const files = rows.filter((r) => sel.includes(r.path) && r.type !== 'directory').map((r) => r.path)
+    const dirs = rows.filter((r) => sel.includes(r.path) && r.type === 'directory').map((r) => r.path)
+    if (doAct === 'delete' && !confirm(`Apagar ${sel.length} item(ns) do AzuraCast? Pastas vão com tudo dentro. Não dá para desfazer.`)) return
+    batch.mutate({ do: doAct, files, dirs, current_directory: directory, ...(doAct === 'move' ? { directory: target } : {}), ...(doAct === 'playlist' ? { playlists: pls } : {}) })
+  }
 
   return (
     <div className="space-y-3">
       <form onSubmit={(e: FormEvent) => { e.preventDefault(); if (file) upload.mutate() }} className="surface flex flex-wrap items-end gap-2 p-3">
-        <label className="label flex-1">Enviar música (MP3, AAC, OGG, FLAC, WAV — até 50 MB)<input className="mt-1 block" type="file" accept="audio/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+        <label className="label flex-1">Enviar música para {directory ? `“${directory}”` : 'a pasta principal'} (MP3, AAC, OGG, FLAC, WAV — até 50 MB)<input className="mt-1 block" type="file" accept="audio/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
         <button className="btn-primary min-h-10" disabled={!file || upload.isPending}><Upload size={16} /> {upload.isPending ? 'Enviando…' : 'Enviar'}</button>
         <p className="w-full text-xs text-neutral-500">Envie só músicas com direito de execução (licença ECAD ou autorização do artista). Para lotes grandes, use o SFTP do AzuraCast.</p>
         {err(upload.error)}
       </form>
-      <div className="flex gap-2">
-        <input className="field" placeholder="Pasta (ex.: rap-nacional)" value={directory} onChange={(e) => setDirectory(e.target.value)} />
-        <input className="field" placeholder="Buscar título ou artista" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm">📁 /{directory}</span>
+        {directory && <button className={btn} onClick={() => { setDirectory(parent); setSel([]) }}>⬑ Voltar</button>}
+        <button className={btn} onClick={() => { const n = prompt('Nome da nova pasta:'); if (n) mkdir.mutate(n) }}><FolderPlus size={14} /> Nova pasta</button>
+        <input className="field min-h-10 flex-1" placeholder="Buscar título ou artista" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
+      {err(mkdir.error ?? rename.error)}
+
+      {sel.length > 0 && (
+        <div className="surface space-y-2 p-3 text-sm">
+          <p><b>{sel.length}</b> selecionado(s)</p>
+          <div className="flex flex-wrap gap-2">
+            <select className="field min-h-10 w-auto" value={doAct} onChange={(e) => setDoAct(e.target.value)}>{BATCH.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            {doAct === 'move' && <input className="field min-h-10 flex-1" placeholder="Pasta de destino (vazio = principal)" value={target} onChange={(e) => setTarget(e.target.value)} />}
+            <button className={doAct === 'delete' ? 'btn min-h-10 bg-alert px-3 text-white' : 'btn-primary min-h-10'} disabled={batch.isPending || (doAct === 'playlist' && pls.length === 0)} onClick={runBatch}>Aplicar</button>
+            <button className={btn} onClick={() => setSel([])}>Limpar seleção</button>
+          </div>
+          {doAct === 'playlist' && (
+            <div className="flex flex-wrap gap-1">
+              {playlists.data?.data.map((p) => <button key={p.id} type="button" onClick={() => setPls(pls.includes(p.id) ? pls.filter((x) => x !== p.id) : [...pls, p.id])} className={`chip ${pls.includes(p.id) ? 'chip-active' : ''}`}>{p.name}</button>)}
+              <p className="w-full text-xs text-neutral-500">As músicas ficam só nas playlists marcadas (as desmarcadas saem).</p>
+            </div>
+          )}
+          {err(batch.error)}
+          {batch.data?.data.errors?.length ? <p className="text-xs text-alert">{batch.data.data.errors.join(' · ')}</p> : batch.isSuccess && <p className="text-xs text-live">Feito.</p>}
+        </div>
+      )}
+
       {q.isLoading ? <Loading /> : q.error ? <p className="text-sm">{(q.error as ApiError).message}</p> : (
-        <ul className="divide-y divide-black/5 text-sm">
+        <ul className="divide-y divide-black/5 text-sm dark:divide-white/10">
           {rows.length === 0 && <li className="py-2 text-neutral-500">Nada nesta pasta.</li>}
           {rows.map((r) => (
-            <li key={r.path} className="flex items-center justify-between gap-2 py-2">
-              {r.type === 'directory' ? <button className="font-semibold underline" onClick={() => setDirectory(r.path)}>📁 {r.path_short ?? r.path}</button> : (
-                <span><b>{r.media?.title ?? r.text ?? r.path_short ?? r.path}</b> <span className="text-xs text-neutral-500">{r.media?.artist} {r.media?.length_text && `· ${r.media.length_text}`}</span>
-                  {!!r.media?.playlists?.length && <span className="block text-xs">{r.media.playlists.map((p) => p.name).join(', ')}</span>}</span>
-              )}
+            <li key={r.path} className="py-2">
+              <div className="flex items-center gap-2">
+                <input type="checkbox" aria-label="Selecionar" checked={sel.includes(r.path)} onChange={(e) => setSel(e.target.checked ? [...sel, r.path] : sel.filter((x) => x !== r.path))} />
+                {r.type === 'directory' ? <button className="flex-1 text-left font-semibold underline" onClick={() => { setDirectory(r.path); setSel([]) }}>📁 {r.path_short ?? r.path}</button> : (
+                  <span className="min-w-0 flex-1"><b>{r.media?.title ?? r.text ?? r.path_short ?? r.path}</b> <span className="text-xs text-neutral-500">{r.media?.artist} {r.media?.length_text && `· ${r.media.length_text}`}</span>
+                    {!!r.media?.playlists?.length && <span className="block text-xs">{r.media.playlists.map((p) => p.name).join(', ')}</span>}</span>
+                )}
+                <button className="btn-ghost min-h-9 px-2" aria-label="Renomear" onClick={() => { const n = prompt('Novo caminho (pasta/nome):', r.path); if (n && n !== r.path) rename.mutate({ file: r.path, new_path: n }) }}><Pencil size={14} /></button>
+                {r.media?.id && <button className={btn} onClick={() => setEditing(editing === r.media!.id! ? null : r.media!.id!)}>Dados</button>}
+              </div>
+              {editing && r.media?.id === editing && <MediaEditor id={editing} playlists={playlists.data?.data ?? []} onDone={() => { setEditing(null); refresh() }} />}
             </li>
           ))}
         </ul>
       )}
+    </div>
+  )
+}
+
+/** Título, artista, álbum, gênero, ISRC, letra e playlists de uma música. */
+function MediaEditor({ id, playlists, onDone }: { id: number; playlists: Playlist[]; onDone: () => void }) {
+  const q = useQuery({ queryKey: ['radio', 'file', id], queryFn: () => api<{ data: MediaDetail }>(withStation(`/admin/radio/azuracast/files/${id}`)), retry: false })
+  const [f, setF] = useState<MediaDetail | null>(null)
+  useEffect(() => { if (q.data) setF(q.data.data) }, [q.data])
+  const save = useMutation({
+    mutationFn: () => api(withStation(`/admin/radio/azuracast/files/${id}`), { method: 'PUT', body: { title: f!.title, artist: f!.artist, album: f!.album, genre: f!.genre, isrc: f!.isrc, lyrics: f!.lyrics, playlists: (f!.playlists ?? []).map((p) => p.id) } }),
+    onSuccess: onDone,
+  })
+  const remove = useMutation({ mutationFn: () => api(withStation(`/admin/radio/azuracast/files/${id}`), { method: 'DELETE' }), onSuccess: onDone })
+  if (q.error) return err(q.error)
+  if (!f) return <Loading />
+  const ids = (f.playlists ?? []).map((p) => p.id)
+  const txt = (k: 'title' | 'artist' | 'album' | 'genre' | 'isrc', label: string) => <label className="label">{label}<input className="field" value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>
+  return (
+    <form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate() }} className="mt-2 space-y-2 rounded-xl border border-black/10 p-3 dark:border-white/15">
+      <div className="grid gap-2 sm:grid-cols-2">{txt('title', 'Título')}{txt('artist', 'Artista')}{txt('album', 'Álbum')}{txt('genre', 'Gênero')}{txt('isrc', 'ISRC')}</div>
+      <label className="label">Letra<textarea className="field min-h-24 py-2" value={f.lyrics ?? ''} onChange={(e) => setF({ ...f, lyrics: e.target.value })} /></label>
+      <div className="flex flex-wrap gap-1">
+        {playlists.map((p) => <button key={p.id} type="button" onClick={() => setF({ ...f, playlists: ids.includes(p.id) ? (f.playlists ?? []).filter((x) => x.id !== p.id) : [...(f.playlists ?? []), { id: p.id, name: p.name }] })} className={`chip ${ids.includes(p.id) ? 'chip-active' : ''}`}>{p.name}</button>)}
+      </div>
+      {err(save.error ?? remove.error)}
+      <div className="flex gap-2">
+        <button className="btn-primary flex-1" disabled={save.isPending}>Salvar dados</button>
+        <button type="button" className="btn min-h-10 bg-alert px-3 text-white" disabled={remove.isPending} onClick={() => { if (confirmDelete(f.title || f.path)) remove.mutate() }}><Trash2 size={14} /></button>
+      </div>
+    </form>
+  )
+}
+
+/** Fila de reprodução: próximas músicas que o AutoDJ já escolheu. */
+function QueueTab() {
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['radio', 'queue'], queryFn: () => api<{ data: { id: number; song?: { text?: string }; playlist?: string | null; is_request?: boolean; played_at?: number; cued_at?: number }[] }>(withStation('/admin/radio/azuracast/queue')), refetchInterval: 20_000, retry: false })
+  const remove = useMutation({ mutationFn: (id: number) => api(withStation(`/admin/radio/azuracast/queue/${id}`), { method: 'DELETE' }), onSuccess: () => qc.invalidateQueries({ queryKey: ['radio', 'queue'] }) })
+  if (q.isLoading) return <Loading />
+  if (q.error) return <p className="surface p-4 text-sm">{(q.error as ApiError).message}</p>
+  return (
+    <section className="surface space-y-2 p-4">
+      <h2 className="font-bold">Próximas a tocar</h2>
+      <p className="text-xs text-neutral-500">Para pôr uma música na fila ou tocar agora, selecione na aba Músicas.</p>
+      <ol className="divide-y divide-black/5 text-sm dark:divide-white/10">
+        {q.data?.data.length === 0 && <li className="py-2 text-neutral-500">Fila vazia.</li>}
+        {q.data?.data.map((x, i) => (
+          <li key={x.id} className="flex items-center justify-between gap-2 py-2">
+            <span>{i + 1}. <b>{x.song?.text ?? '—'}</b> <span className="text-xs text-neutral-500">{x.is_request ? 'pedido' : x.playlist ?? ''}{x.played_at ? ` · ${new Date(x.played_at * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span></span>
+            <button className="btn-ghost min-h-9 px-2 text-alert" aria-label="Tirar da fila" disabled={remove.isPending} onClick={() => remove.mutate(x.id)}><Trash2 size={14} /></button>
+          </li>
+        ))}
+      </ol>
+      {err(remove.error)}
+    </section>
+  )
+}
+
+type OutKind = 'mounts' | 'remotes' | 'hls'
+interface OutRow { id: number; name?: string; display_name?: string | null; type?: string; url?: string; mount?: string | null; format?: string; bitrate?: number; autodj_format?: string | null; autodj_bitrate?: number | null; is_default?: boolean; is_public?: boolean; enable_autodj?: boolean; has_password?: boolean; listeners_total?: number; source_port?: number | null; source_mount?: string | null; source_username?: string | null; fallback_mount?: string | null; is_visible_on_public_pages?: boolean }
+const OUT_INFO: Record<OutKind, [string, string]> = {
+  mounts: ['Pontos de transmissão', 'Endereços de áudio do Icecast desta rádio (ex.: /radio.mp3 em 128 kbps e /movel.aac em 48 kbps para celular).'],
+  remotes: ['Retransmissões', 'Envia a programação para outro servidor (Icecast/Shoutcast) ou puxa de lá. Senhas ficam só no AzuraCast e nunca voltam para esta tela.'],
+  hls: ['Qualidades HLS', 'Qualidades do áudio em HLS (precisa ligar HLS no perfil da estação). Bom para celular com sinal fraco.'],
+}
+const EMPTY_OUT: Record<OutKind, Record<string, string | number | boolean>> = {
+  mounts: { name: '/movel.aac', display_name: '', is_default: false, is_public: true, enable_autodj: true, autodj_format: 'aac', autodj_bitrate: 64, fallback_mount: '', is_visible_on_public_pages: true },
+  remotes: { display_name: '', type: 'icecast', url: '', mount: '', enable_autodj: true, autodj_format: 'mp3', autodj_bitrate: 128, source_port: '', source_mount: '', source_username: '', source_password: '', admin_password: '', is_visible_on_public_pages: false },
+  hls: { name: 'baixa', format: 'aac_he_v2', bitrate: 48 },
+}
+
+/** Pontos de transmissão (mounts), retransmissões (remotes) e qualidades HLS. */
+function OutputsTab() {
+  const [kind, setKind] = useState<OutKind>('mounts')
+  return (
+    <div className="space-y-3">
+      <nav className="flex gap-2" aria-label="Saídas de áudio">
+        {(Object.keys(OUT_INFO) as OutKind[]).map((k) => <button key={k} onClick={() => setKind(k)} className={`chip ${kind === k ? 'chip-active' : ''}`}>{OUT_INFO[k][0]}</button>)}
+      </nav>
+      <OutputList key={kind} kind={kind} />
+    </div>
+  )
+}
+
+function OutputList({ kind }: { kind: OutKind }) {
+  const qc = useQueryClient()
+  const path = `/admin/radio/azuracast/outputs/${kind}`
+  const q = useQuery({ queryKey: ['radio', 'outputs', kind], queryFn: () => api<{ data: OutRow[] }>(withStation(path)), retry: false })
+  const [editing, setEditing] = useState<number | null>(null)
+  const [f, setF] = useState(EMPTY_OUT[kind])
+  const refresh = () => qc.invalidateQueries({ queryKey: ['radio', 'outputs', kind] })
+  const save = useMutation({
+    mutationFn: () => {
+      const body = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v === '' ? null : v]))
+      return editing ? api(withStation(`${path}/${editing}`), { method: 'PUT', body }) : api(withStation(path), { method: 'POST', body })
+    },
+    onSuccess: () => { setEditing(null); setF(EMPTY_OUT[kind]); refresh() },
+  })
+  const remove = useMutation({ mutationFn: (id: number) => api(withStation(`${path}/${id}`), { method: 'DELETE' }), onSuccess: refresh })
+  if (q.isLoading) return <Loading />
+  if (q.error) return <p className="surface p-4 text-sm">{(q.error as ApiError).message}</p>
+
+  const input = (k: string, label: string, type = 'text') => (
+    <label className="label">{label}<input className="field" type={type} value={String(f[k] ?? '')} onChange={(e) => setF({ ...f, [k]: type === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value })} /></label>
+  )
+  const check = (k: string, label: string) => <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} /> {label}</label>
+  const select = (k: string, label: string, opts: (string | number)[]) => (
+    <label className="label">{label}<select className="field" value={String(f[k] ?? '')} onChange={(e) => setF({ ...f, [k]: typeof opts[0] === 'number' ? Number(e.target.value) : e.target.value })}>{opts.map((o) => <option key={o} value={o}>{o}</option>)}</select></label>
+  )
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <ul className="space-y-2">
+        <li className="text-xs text-neutral-500">{OUT_INFO[kind][1]}</li>
+        {q.data?.data.length === 0 && <li className="surface p-4 text-sm">Nenhum cadastrado.</li>}
+        {q.data?.data.map((r) => (
+          <li key={r.id} className="surface flex items-start justify-between gap-2 p-3 text-sm">
+            <span>
+              <b>{r.display_name || r.name || r.url}</b>
+              <span className="block text-xs text-neutral-500">
+                {kind === 'hls' ? `${r.format} · ${r.bitrate} kbps` : `${r.type ?? ''} ${r.url ?? r.name ?? ''} ${r.enable_autodj ? `· ${r.autodj_format} ${r.autodj_bitrate} kbps` : ''}`}
+                {r.is_default && ' · padrão'}{r.listeners_total != null && ` · ${r.listeners_total} ouvintes`}{r.has_password && ' · senha salva'}
+              </span>
+            </span>
+            <span className="flex gap-1">
+              <button className={btn} onClick={() => { setEditing(r.id); setF({ ...EMPTY_OUT[kind], ...Object.fromEntries(Object.entries(r).filter(([k, v]) => k in EMPTY_OUT[kind] && v !== null)), ...(kind === 'remotes' ? { source_password: '', admin_password: '' } : {}) }) }}>Editar</button>
+              <button className={btn} aria-label="Excluir" onClick={() => { if (confirmDelete(r.display_name || r.name || String(r.id))) remove.mutate(r.id) }}><Trash2 size={14} /></button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate() }} className="surface space-y-3 p-4">
+        <h2 className="font-bold">{editing ? 'Editar' : 'Novo'}: {OUT_INFO[kind][0].toLowerCase()}</h2>
+        {kind === 'mounts' && <>
+          {input('name', 'Endereço (começa com /)')}{input('display_name', 'Nome de exibição')}
+          {check('enable_autodj', 'Tocar a programação automática aqui')}
+          <div className="grid grid-cols-2 gap-2">{select('autodj_format', 'Formato', ['mp3', 'aac', 'ogg', 'opus', 'flac'])}{select('autodj_bitrate', 'Qualidade (kbps)', [32, 48, 64, 96, 128, 160, 192, 256, 320])}</div>
+          {input('fallback_mount', 'Ponto reserva (opcional, ex.: /radio.mp3)')}
+          {check('is_default', 'Ponto padrão (usado no player)')}{check('is_public', 'Listar em diretórios públicos de rádio')}{check('is_visible_on_public_pages', 'Mostrar na página pública do AzuraCast')}
+        </>}
+        {kind === 'remotes' && <>
+          {input('display_name', 'Nome')}{select('type', 'Tipo de servidor', ['icecast', 'shoutcast2', 'shoutcast1', 'azurarelay'])}
+          {input('url', 'Endereço do servidor (https://…)', 'url')}{input('mount', 'Ponto de escuta no servidor remoto (ex.: /radio.mp3)')}
+          {check('enable_autodj', 'Enviar a programação para lá')}
+          {f.enable_autodj && <>
+            <div className="grid grid-cols-2 gap-2">{select('autodj_format', 'Formato', ['mp3', 'aac', 'ogg', 'opus', 'flac'])}{select('autodj_bitrate', 'Qualidade (kbps)', [32, 48, 64, 96, 128, 160, 192, 256, 320])}</div>
+            <div className="grid grid-cols-2 gap-2">{input('source_port', 'Porta de envio', 'number')}{input('source_mount', 'Ponto de envio')}</div>
+            {input('source_username', 'Usuário de envio')}
+            <label className="label">Senha de envio<input className="field" type="password" autoComplete="new-password" placeholder={editing ? 'Deixe em branco para manter' : ''} value={String(f.source_password ?? '')} onChange={(e) => setF({ ...f, source_password: e.target.value })} /></label>
+          </>}
+          <label className="label">Senha de administrador do servidor remoto (opcional, para contar ouvintes)<input className="field" type="password" autoComplete="new-password" placeholder={editing ? 'Deixe em branco para manter' : ''} value={String(f.admin_password ?? '')} onChange={(e) => setF({ ...f, admin_password: e.target.value })} /></label>
+          {check('is_visible_on_public_pages', 'Mostrar na página pública do AzuraCast')}
+        </>}
+        {kind === 'hls' && <>
+          {input('name', 'Nome (letras, números, - e _)')}
+          <div className="grid grid-cols-2 gap-2">{select('format', 'Formato', ['aac', 'aac_he', 'aac_he_v2'])}{select('bitrate', 'Qualidade (kbps)', [32, 48, 64, 96, 128, 192, 256])}</div>
+        </>}
+        <p className="text-xs text-neutral-500">Mudanças aqui valem depois de reiniciar a estação (aba AzuraCast e saúde).</p>
+        {err(save.error ?? remove.error)}
+        <div className="flex gap-2">
+          <button className="btn-primary flex-1" disabled={save.isPending}>Salvar</button>
+          {editing && <button type="button" className={btn} onClick={() => { setEditing(null); setF(EMPTY_OUT[kind]) }}>Cancelar</button>}
+        </div>
+      </form>
     </div>
   )
 }

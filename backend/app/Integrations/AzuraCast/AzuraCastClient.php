@@ -24,6 +24,21 @@ class AzuraCastClient
 
     public const FRONTEND_ACTIONS = ['start', 'stop', 'restart'];
 
+    /** Ações em lote da biblioteca (PUT files/batch) liberadas no painel. */
+    public const BATCH_ACTIONS = ['delete', 'move', 'playlist', 'queue', 'immediate', 'reprocess'];
+
+    /** Dados de uma música que o painel pode editar. */
+    public const MEDIA_FIELDS = ['title', 'artist', 'album', 'genre', 'isrc', 'lyrics'];
+
+    /** Saídas de áudio: [rota da lista, rota do item] na API do AzuraCast. */
+    public const OUTPUTS = ['mounts' => ['mounts', 'mount'], 'remotes' => ['remotes', 'remote'], 'hls' => ['hls_streams', 'hls_stream']];
+
+    public const STREAM_FORMATS = ['mp3', 'ogg', 'aac', 'opus', 'flac'];
+
+    public const REMOTE_TYPES = ['shoutcast1', 'shoutcast2', 'icecast', 'azurarelay'];
+
+    public const HLS_FORMATS = ['aac', 'aac_he', 'aac_he_v2'];
+
     /** Fuso das estações do ecossistema (a agenda do painel é em horário de Brasília). */
     public const TIMEZONE = 'America/Sao_Paulo';
 
@@ -226,6 +241,108 @@ class AzuraCastClient
             'path' => $path,
             'file' => base64_encode($contents),
         ]));
+    }
+
+    // ── Fase 2: playlists, biblioteca, fila e saídas de áudio ────────────────
+
+    /** POST /station/{id}/playlist/{id}/clone {name, clone: schedule|media} */
+    public function clonePlaylist(int $id, string $name, array $parts): array
+    {
+        return $this->send(fn () => $this->http()->post('/station/'.$this->sid().'/playlist/'.$id.'/clone', ['name' => $name, 'clone' => array_values($parts)]));
+    }
+
+    /** PUT /station/{id}/playlist/{id}/reshuffle — embaralha de novo / volta ao começo */
+    public function reshufflePlaylist(int $id): array
+    {
+        return $this->send(fn () => $this->http()->put('/station/'.$this->sid().'/playlist/'.$id.'/reshuffle'));
+    }
+
+    /** DELETE /station/{id}/playlist/{id}/empty — tira todas as músicas da playlist (os arquivos ficam) */
+    public function emptyPlaylist(int $id): array
+    {
+        return $this->send(fn () => $this->http()->delete('/station/'.$this->sid().'/playlist/'.$id.'/empty'));
+    }
+
+    /** GET /station/{id}/playlist/{id}/queue — próximas músicas da playlist */
+    public function playlistQueue(int $id): array
+    {
+        return $this->send(fn () => $this->http()->get('/station/'.$this->sid().'/playlist/'.$id.'/queue'));
+    }
+
+    /** DELETE /station/{id}/queue/{id} — tira um item da fila de reprodução */
+    public function deleteQueueItem(int $id): array
+    {
+        return $this->send(fn () => $this->http()->delete('/station/'.$this->sid().'/queue/'.$id));
+    }
+
+    /** GET /station/{id}/file/{id} */
+    public function file(int $id): array
+    {
+        return $this->send(fn () => $this->http()->get('/station/'.$this->sid().'/file/'.$id));
+    }
+
+    /** PUT /station/{id}/file/{id} — só os campos de MEDIA_FIELDS (+ playlists por id) */
+    public function updateFile(int $id, array $data): array
+    {
+        return $this->send(fn () => $this->http()->put('/station/'.$this->sid().'/file/'.$id, array_intersect_key($data, array_flip([...self::MEDIA_FIELDS, 'playlists']))));
+    }
+
+    /** DELETE /station/{id}/file/{id} */
+    public function deleteFile(int $id): array
+    {
+        return $this->send(fn () => $this->http()->delete('/station/'.$this->sid().'/file/'.$id));
+    }
+
+    /**
+     * PUT /station/{id}/files/batch {do, files[], dirs[], currentDirectory, directory?, playlists[]?}
+     * Ações permitidas em BATCH_ACTIONS.
+     */
+    public function batch(string $do, array $files, array $dirs, string $currentDirectory, array $extra = []): array
+    {
+        if (! in_array($do, self::BATCH_ACTIONS, true)) {
+            throw new AzuraCastException('Ação inválida.', 422, 'invalid_action');
+        }
+
+        return $this->send(fn () => $this->http()->timeout(60)->put('/station/'.$this->sid().'/files/batch', [
+            'do' => $do, 'files' => array_values($files), 'dirs' => array_values($dirs), 'currentDirectory' => $currentDirectory,
+            ...array_intersect_key($extra, array_flip(['directory', 'playlists', 'new_playlist_name'])),
+        ]));
+    }
+
+    /** POST /station/{id}/files/mkdir {currentDirectory, name} */
+    public function mkdir(string $currentDirectory, string $name): array
+    {
+        return $this->send(fn () => $this->http()->post('/station/'.$this->sid().'/files/mkdir', ['currentDirectory' => $currentDirectory, 'name' => $name]));
+    }
+
+    /** PUT /station/{id}/files/rename {file, newPath} */
+    public function rename(string $file, string $newPath): array
+    {
+        return $this->send(fn () => $this->http()->put('/station/'.$this->sid().'/files/rename', ['file' => $file, 'newPath' => $newPath]));
+    }
+
+    /** Saídas de áudio: mounts (pontos de transmissão), remotes (retransmissões) e hls_streams. */
+    public function outputs(string $kind): array
+    {
+        [$list] = self::OUTPUTS[$kind] ?? throw new AzuraCastException('Tipo inválido.', 422, 'invalid_kind');
+
+        return $this->send(fn () => $this->http()->get('/station/'.$this->sid().'/'.$list));
+    }
+
+    public function saveOutput(string $kind, ?int $id, array $data): array
+    {
+        [$list, $item] = self::OUTPUTS[$kind] ?? throw new AzuraCastException('Tipo inválido.', 422, 'invalid_kind');
+
+        return $this->send(fn () => $id
+            ? $this->http()->put('/station/'.$this->sid().'/'.$item.'/'.$id, $data)
+            : $this->http()->post('/station/'.$this->sid().'/'.$list, $data));
+    }
+
+    public function deleteOutput(string $kind, int $id): array
+    {
+        [, $item] = self::OUTPUTS[$kind] ?? throw new AzuraCastException('Tipo inválido.', 422, 'invalid_kind');
+
+        return $this->send(fn () => $this->http()->delete('/station/'.$this->sid().'/'.$item.'/'.$id));
     }
 
     /** POST /station/{station_id}/backend/{action} (Liquidsoap: skip, start, stop, restart…) */

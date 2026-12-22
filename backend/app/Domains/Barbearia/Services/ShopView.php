@@ -52,7 +52,7 @@ final class ShopView
 
         return self::card($s) + [
             'about' => $s->about, 'address' => $s->address, 'lat' => $s->lat, 'lng' => $s->lng, 'whatsapp' => $s->whatsapp, 'instagram' => $s->instagram,
-            'status' => $s->status, 'hours' => $s->hours,
+            'google_maps_url' => $s->google_maps_url, 'status' => $s->status, 'hours' => $s->hours,
             'photos' => $s->photos->map(fn ($p) => ['id' => $p->id, 'url' => BbMedia::url($p->path, $p->widths, 1080), 'thumb' => BbMedia::url($p->path, $p->widths, 480),
                 'placeholder' => $p->placeholder])->values(),
             'team' => $team->map(fn (Member $m) => ['id' => $m->id, 'name' => $m->display_name, 'bio' => $m->bio, 'photo' => BbMedia::single($m->photo_path),

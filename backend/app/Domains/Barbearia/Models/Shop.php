@@ -12,7 +12,7 @@ class Shop extends Model
 {
     protected $table = 'bb_shops';
 
-    protected $fillable = ['owner_user_id', 'slug', 'name', 'about', 'status', 'municipality_id', 'neighborhood', 'address', 'lat', 'lng', 'whatsapp', 'instagram', 'hours', 'booking', 'queue_enabled', 'queue_open', 'logo_path', 'cover_path', 'rating_avg', 'rating_count', 'suspended_reason', 'published_at'];
+    protected $fillable = ['owner_user_id', 'slug', 'name', 'about', 'status', 'municipality_id', 'neighborhood', 'address', 'lat', 'lng', 'whatsapp', 'instagram', 'google_maps_url', 'hours', 'booking', 'queue_enabled', 'queue_open', 'logo_path', 'cover_path', 'rating_avg', 'rating_count', 'suspended_reason', 'published_at'];
 
     protected function casts(): array
     {

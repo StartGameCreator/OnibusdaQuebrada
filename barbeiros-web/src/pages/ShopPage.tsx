@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AtSign, BellRing, CalendarPlus, Clock, MapPin, MessageCircle, Users } from 'lucide-react'
+import { AtSign, BellRing, CalendarPlus, Clock, MapPin, MessageCircle, Navigation, Users } from 'lucide-react'
 import { api, googleLoginUrl } from '@/services/api'
 import { DAYS, ago, brl, mins } from '@/services/format'
 import { useMe } from '@/services/session'
@@ -9,6 +9,9 @@ import type { Post, ShopFull } from '@/services/types'
 import { PostTile } from '@/components/Cards'
 import { PostViewer, ReportButton } from '@/components/PostViewer'
 import { Avatar, ErrorNote, Modal, Spinner, Stars } from '@/components/Ui'
+
+// O mapa só é baixado quando a barbearia tem localização.
+const ShopMap = lazy(() => import('@/components/ShopMap').then((m) => ({ default: m.ShopMap })))
 
 export function ShopPage() {
   const { slug } = useParams()
@@ -116,10 +119,18 @@ export function ShopPage() {
             <ul className="mt-3 space-y-1.5 text-sm">{DAYS.map(([k, l]) => { const h = s.hours[k] ?? []; return (
               <li key={k} className="flex justify-between"><span>{l}</span><span className={h.length ? 'font-medium' : 'text-neutral-400'}>{h.length ? h.map((x) => x.join('–')).join(', ') : 'Fechado'}</span></li>) })}</ul>
           </div>
+          {(s.lat != null && s.lng != null) || s.google_maps_url ? (
+            <div className="card overflow-hidden">
+              {s.lat != null && s.lng != null && <Suspense fallback={<div className="h-56 bg-cream" />}><ShopMap lat={Number(s.lat)} lng={Number(s.lng)} name={s.name} /></Suspense>}
+              <div className="flex flex-wrap gap-2 p-4">
+                {s.lat != null && s.lng != null && <a href={`https://www.google.com/maps/dir/?api=1&destination=${Number(s.lat)},${Number(s.lng)}`} target="_blank" rel="noopener noreferrer nofollow" className="btn-ink btn-sm flex-1"><Navigation className="h-4 w-4" />Como chegar</a>}
+                {s.google_maps_url && <a href={s.google_maps_url} target="_blank" rel="noopener noreferrer nofollow" className="btn-line btn-sm flex-1"><MapPin className="h-4 w-4" />Ver no Google</a>}
+              </div>
+            </div>
+          ) : null}
           <div className="card space-y-2 p-5 text-sm">
             {s.whatsapp && <a href={`https://wa.me/${s.whatsapp.startsWith('55') ? s.whatsapp : `55${s.whatsapp}`}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 hover:underline"><MessageCircle className="h-4 w-4" />WhatsApp da barbearia</a>}
             {s.instagram && <a href={`https://instagram.com/${s.instagram}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 hover:underline"><AtSign className="h-4 w-4" />@{s.instagram}</a>}
-            {s.lat != null && s.lng != null && <a href={`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 hover:underline"><MapPin className="h-4 w-4" />Como chegar</a>}
             <p className="pt-2 text-xs text-neutral-500">Cancelamento pelo site até {s.booking.cancel_window_hours} h antes.{s.booking.deposit && ` Esta barbearia cobra sinal online (${s.booking.deposit.mode === 'full' ? 'valor total' : `${s.booking.deposit.bp / 100}%`}) para confirmar o horário.`}</p>
           </div>
           <div className="bg-ink p-5 text-cream">

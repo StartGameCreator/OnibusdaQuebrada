@@ -7,7 +7,7 @@ export interface TeamMember { id: number; name: string; bio: string | null; phot
 export interface Review { id: number; rating: number; comment: string | null; reply: string | null; at: string; author: { name: string; avatar_url: string | null }; hidden?: boolean; barber?: string | null }
 export type Week = Record<string, [string, string][]>
 export interface ShopFull extends ShopCard {
-  about: string | null; address: string | null; lat: number | null; lng: number | null; whatsapp: string | null; instagram: string | null; status: string
+  about: string | null; address: string | null; lat: number | null; lng: number | null; whatsapp: string | null; instagram: string | null; google_maps_url: string | null; status: string
   hours: Week; photos: { id: number; url: string; thumb: string; placeholder: string | null }[]; team: TeamMember[]; services: Service[]
   booking: { max_days: number; cancel_window_hours: number; deposit: { mode: string; bp: number; timeout_min: number } | null }
   queue: { enabled: boolean; open: boolean; waiting: number | null }; reviews: Review[]; rating_dist: Record<string, number>

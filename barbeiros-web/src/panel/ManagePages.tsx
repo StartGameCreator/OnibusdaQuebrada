@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Camera, Mail, Pencil, Plus, Send, Trash2, Upload } from 'lucide-react'
 import { api, upload } from '@/services/api'
 import { DAYS, ago, brl, mins, money, moneyInput, pct } from '@/services/format'
-import type { Review, Service, Week } from '@/services/types'
+import type { Review, Service, ShopFull, Week } from '@/services/types'
 import { Avatar, Empty, ErrorNote, Modal, Spinner, Stars } from '@/components/Ui'
 import { can, usePanel } from './PanelLayout'
 
@@ -332,17 +332,20 @@ export function ShowcasePage() {
   const qc = useQueryClient()
   const s = o.shop
   const br = s.booking_rules
-  const [f, setF] = useState({ name: s.name, about: s.about ?? '', neighborhood: s.neighborhood ?? '', address: s.address ?? '', whatsapp: s.whatsapp ?? '', instagram: s.instagram ?? '',
+  const [f, setF] = useState({ name: s.name, about: s.about ?? '', neighborhood: s.neighborhood ?? '', address: s.address ?? '', whatsapp: s.whatsapp ?? '', instagram: s.instagram ?? '', google_maps_url: s.google_maps_url ?? '',
     municipality_id: s.municipality_id ? String(s.municipality_id) : '', lat: s.lat != null ? String(s.lat) : '', lng: s.lng != null ? String(s.lng) : '' })
   const [hours, setHours] = useState<Week>(s.hours)
   const [rules, setRules] = useState({ step_min: String(br.step_min), min_advance_min: String(br.min_advance_min), max_days: String(br.max_days), cancel_window_hours: String(br.cancel_window_hours),
     deposit_mode: String(br.deposit_mode), deposit_bp: String(Number(br.deposit_bp) / 100), queue_enabled: s.queue_enabled })
   const cities = useQuery({ queryKey: ['bb-cities'], queryFn: () => api<{ data: { id: number; name: string; uf: string }[] }>('/municipalities', { auth: false }), staleTime: 3_600_000 })
   const done = () => refresh(qc, 'bb-panel')
-  const save = useMutation({ mutationFn: () => api(`/barbeiros/painel/${s.id}`, { method: 'PATCH', body: {
-    ...f, municipality_id: f.municipality_id ? Number(f.municipality_id) : null, lat: f.lat ? Number(f.lat) : null, lng: f.lng ? Number(f.lng) : null, hours,
+  const save = useMutation({ mutationFn: () => api<{ data: { shop: ShopFull } }>(`/barbeiros/painel/${s.id}`, { method: 'PATCH', body: {
+    ...f, municipality_id: f.municipality_id ? Number(f.municipality_id) : null, lat: f.lat ? Number(f.lat) : null, lng: f.lng ? Number(f.lng) : null,
+    google_maps_url: f.google_maps_url.trim() || null, hours,
     booking: { step_min: Number(rules.step_min), min_advance_min: Number(rules.min_advance_min), max_days: Number(rules.max_days), cancel_window_hours: Number(rules.cancel_window_hours),
-      deposit_mode: rules.deposit_mode, deposit_bp: Math.round(Number(rules.deposit_bp) * 100) }, queue_enabled: rules.queue_enabled } }), onSuccess: done })
+      deposit_mode: rules.deposit_mode, deposit_bp: Math.round(Number(rules.deposit_bp) * 100) }, queue_enabled: rules.queue_enabled } }),
+    // O servidor lê a localização do link do Google: mostra a latitude e a longitude que ficaram valendo.
+    onSuccess: (r) => { const n = r.data.shop; setF((x) => ({ ...x, lat: n.lat != null ? String(n.lat) : '', lng: n.lng != null ? String(n.lng) : '' })); done() } })
   const publish = useMutation({ mutationFn: (on: boolean) => api(`/barbeiros/painel/${s.id}/publicar`, { method: 'POST', body: { on } }), onSuccess: done })
   const img = useMutation({ mutationFn: ([role, file]: [string, File]) => { const fd = new FormData(); fd.append('photo', file); return upload(role === 'foto' ? `/barbeiros/painel/${s.id}/fotos` : `/barbeiros/painel/${s.id}/imagem/${role}`, fd) }, onSuccess: done })
   const delPhoto = useMutation({ mutationFn: (pid: number) => api(`/barbeiros/painel/${s.id}/fotos/${pid}`, { method: 'DELETE' }), onSuccess: done })
@@ -366,6 +369,8 @@ export function ShowcasePage() {
             <label className="text-sm font-semibold">Cidade<select value={f.municipality_id} onChange={(e) => setF({ ...f, municipality_id: e.target.value })} className="field mt-1"><option value="">Escolha</option>{cities.data?.data.map((c) => <option key={c.id} value={c.id}>{c.name} — {c.uf}</option>)}</select></label>
             <label className="text-sm font-semibold">Bairro<input value={f.neighborhood} onChange={(e) => setF({ ...f, neighborhood: e.target.value })} maxLength={120} className="field mt-1" /></label></div>
           <label className="block text-sm font-semibold">Endereço<input value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} maxLength={200} className="field mt-1" /></label>
+          <label className="block text-sm font-semibold">Link do Google Meu Negócio<input value={f.google_maps_url} onChange={(e) => setF({ ...f, google_maps_url: e.target.value })} maxLength={300} inputMode="url" className="field mt-1" placeholder="https://maps.app.goo.gl/..." /></label>
+          <p className="text-xs text-neutral-500">No Google Maps, abra a sua barbearia, toque em Compartilhar e copie o link. Ao salvar, a localização do mapa é preenchida sozinha e o cliente vê o mapa e o botão "Ver no Google".</p>
           <div className="flex flex-wrap items-end gap-2"><label className="text-sm font-semibold">Latitude<input value={f.lat} onChange={(e) => setF({ ...f, lat: e.target.value })} className="field mt-1 w-36" /></label><label className="text-sm font-semibold">Longitude<input value={f.lng} onChange={(e) => setF({ ...f, lng: e.target.value })} className="field mt-1 w-36" /></label>
             <button type="button" className="btn-line btn-sm" onClick={locate}>Usar onde estou</button></div>
           <p className="text-xs text-neutral-500">Com a localização, a barbearia aparece em "perto de mim" e ganha o botão "Como chegar". Use quando estiver dentro da barbearia.</p>

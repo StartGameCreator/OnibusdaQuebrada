@@ -37,21 +37,24 @@ export function LinesPage() {
 
   return (
     <>
-      <PageHeader title="Linhas e horários" subtitle="DF e Entorno" />
-      <div className="space-y-2 px-4">
-        <AdSlot placement="schedule_banner" />
-        <label className="relative block">
-          <span className="sr-only">Buscar linha</span>
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
-          <input className="field pl-10" placeholder="Número ou nome da linha" value={q} onChange={(e) => setQ(e.target.value)} inputMode="search" />
-        </label>
-        <select className="field" value={municipality} onChange={(e) => setMunicipality(e.target.value)} aria-label="Município">
-          <option value="">Todos os municípios</option>
-          {municipalities.data?.data.map((m) => (
-            <option key={m.id} value={m.id}>{m.name} ({m.uf})</option>
-          ))}
-        </select>
+      {/* Título, busca e município ficam fixos; só a lista rola. Fundo opaco para as linhas não aparecerem por trás. */}
+      <div className="sticky top-0 z-20 bg-mist pb-3 pt-[env(safe-area-inset-top)] dark:bg-ink">
+        <PageHeader title="Linhas e horários" subtitle="DF e Entorno" />
+        <div className="space-y-2 px-4">
+          <label className="relative block">
+            <span className="sr-only">Buscar linha</span>
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
+            <input className="field pl-10" placeholder="Número ou nome da linha" value={q} onChange={(e) => { setQ(e.target.value); window.scrollTo(0, 0) }} inputMode="search" />
+          </label>
+          <select className="field" value={municipality} onChange={(e) => { setMunicipality(e.target.value); window.scrollTo(0, 0) }} aria-label="Município">
+            <option value="">Todos os municípios</option>
+            {municipalities.data?.data.map((m) => (
+              <option key={m.id} value={m.id}>{m.name} ({m.uf})</option>
+            ))}
+          </select>
+        </div>
       </div>
+      <AdSlot placement="schedule_banner" className="mx-4 mb-3" />
 
       {lines.isLoading && <Loading />}
       {lines.error && <ErrorState error={lines.error} />}
@@ -61,7 +64,7 @@ export function LinesPage() {
         </Empty>
       )}
 
-      <ul className="mt-3 space-y-2 px-4">
+      <ul className="space-y-2 px-4">
         {list?.map((l) => (
           <li key={l.id}>
             <Link to={`/linhas/${l.id}`} className="surface flex items-center gap-3 p-3">

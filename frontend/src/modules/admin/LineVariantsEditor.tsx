@@ -9,7 +9,10 @@ import type { LineDetail } from '@/types/api'
 import { DF_CENTER, mapStyle } from '@/modules/maps/mapStyle'
 import { boundsOf, stopFeatures, type LngLat } from '@/modules/maps/route'
 
-type Variant = Omit<LineDetail['variants'][number], 'next_departures' | 'schedules' | 'stops'> & { stops: Array<{ id: number; name: string; lat: number; lng: number }> }
+type Variant = Omit<LineDetail['variants'][number], 'next_departures' | 'schedules' | 'stops'> & {
+  stops: Array<{ id: number; name: string; lat: number; lng: number }>; route_trips: number | null; route_updated_at: string | null
+}
+interface Generated { status: 'updated' | 'unchanged' | 'protected' | 'not_enough'; trips: number; needed: number }
 
 /** Ida e volta de uma linha, com o trajeto desenhado no mapa. Fica dentro de cada linha do painel. */
 export function LineVariantsEditor({ line }: { line: { id: number; validation_status: string } }) {
@@ -42,7 +45,7 @@ function Variants({ line }: { line: { id: number; validation_status: string } })
         <button role="tab" aria-selected={!current} onClick={() => setSelected('new')} className={`btn min-h-10 px-3 text-sm ${!current ? 'bg-brand text-ink' : 'bg-black/5 dark:bg-white/10'}`}>Novo sentido</button>
       </div>
       <VariantForm
-        key={current?.id ?? 'new'} lineId={line.id} variant={current} validated={line.validation_status === 'validated'}
+        key={current ? `${current.id}-${current.route_updated_at}` : 'new'} lineId={line.id} variant={current} validated={line.validation_status === 'validated'}
         nextDirection={variants.some((v) => v.direction === 0) ? 1 : 0} onSaved={setSelected}
       />
     </div>
@@ -79,6 +82,10 @@ function VariantForm({ lineId, variant, validated, nextDirection, onSaved }: {
       onSaved(res.data.id)
     },
   })
+  const generate = useMutation({
+    mutationFn: () => api<{ data: Generated }>(`/admin/variants/${variant!.id}/route`, { method: 'POST' }),
+    onSuccess: (res) => { if (res.data.status === 'updated') return qc.invalidateQueries({ queryKey: ['admin', 'line', lineId] }) },
+  })
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate() }
 
   return (
@@ -103,13 +110,31 @@ function VariantForm({ lineId, variant, validated, nextDirection, onSaved }: {
           <button type="button" className="btn-ghost min-h-10 px-3" disabled={!route.length} onClick={() => changeRoute(() => [])}><Eraser size={16} /> Limpar trajeto</button>
           <span className="text-neutral-500">{route.length} ponto(s)</span>
         </div>
-        <p className="text-xs text-neutral-500">Toque no mapa seguindo as ruas, na ordem em que o ônibus passa. Aproxime o mapa e marque cada curva: os pontos são ligados em linha reta. Siga a fonte oficial da linha.</p>
+        {variant && <RouteOrigin variant={variant} pending={generate.isPending} result={generate.data?.data} error={generate.error as ApiError | null} onGenerate={() => generate.mutate()} />}
+        <p className="text-xs text-neutral-500">Para corrigir à mão, toque no mapa seguindo as ruas, na ordem em que o ônibus passa. Aproxime o mapa e marque cada curva: os pontos são ligados em linha reta. Siga a fonte oficial da linha.</p>
         {validated && routeChanged && <p className="text-xs text-delayed">Ao salvar um trajeto diferente, a linha volta para "Aguardando validação".</p>}
       </div>
       {save.error && <p role="alert" className="text-sm text-alert sm:col-span-2">{(save.error as ApiError).message}</p>}
       {save.isSuccess && !routeChanged && <p role="status" className="text-sm text-live sm:col-span-2">Salvo.</p>}
       <button className="btn-primary sm:col-span-2" disabled={save.isPending || (routeChanged && route.length === 1)}>{variant ? 'Salvar sentido' : 'Cadastrar sentido'}</button>
     </form>
+  )
+}
+
+function RouteOrigin({ variant, pending, result, error, onGenerate }: { variant: Variant; pending: boolean; result?: Generated; error: ApiError | null; onGenerate: () => void }) {
+  const tracked = variant.route_source === 'tracking'
+  return (
+    <div className="space-y-2 rounded-xl bg-black/5 p-3 text-sm dark:bg-white/10">
+      <p>
+        {!variant.route && 'Sem trajeto. Ele é gerado sozinho, toda madrugada, quando pelo menos 3 viagens passam pelo mesmo caminho.'}
+        {variant.route && tracked && `Gerado pelo rastreio: ${variant.route_trips} viagens${variant.route_updated_at ? `, em ${new Date(variant.route_updated_at).toLocaleDateString('pt-BR')}` : ''}.`}
+        {variant.route && !tracked && 'Trajeto cadastrado pela equipe ou importado. O rastreio não altera; para gerar de novo, limpe o trajeto e salve.'}
+      </p>
+      {(!variant.route || tracked) && <button type="button" className="btn-ghost min-h-10 px-3" disabled={pending} onClick={onGenerate}>{pending ? 'Gerando…' : 'Gerar pelo rastreio agora'}</button>}
+      {result?.status === 'not_enough' && <p role="status" className="text-delayed">Ainda não dá para gerar: {result.trips} viagem(ns) aproveitável(is) nos últimos 30 dias; são precisas {result.needed} pelo mesmo caminho.</p>}
+      {result?.status === 'unchanged' && <p role="status">O trajeto continua igual ao das últimas viagens.</p>}
+      {error && <p role="alert" className="text-alert">{error.message}</p>}
+    </div>
   )
 }
 

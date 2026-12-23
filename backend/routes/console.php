@@ -29,6 +29,7 @@ use App\Domains\Tracking\Contracts\LivePositionStore;
 use App\Domains\Tracking\Events\VehicleWentOffline;
 use App\Domains\Tracking\Models\VehiclePositionHistory;
 use App\Domains\Tracking\Services\OperationalSessionService;
+use App\Domains\Tracking\Services\RouteFromTracking;
 use App\Domains\Transit\Services\StopDemandService;
 use App\Domains\Trip\Services\OnboardService;
 use Carbon\CarbonImmutable;
@@ -48,6 +49,9 @@ Schedule::call(function (LivePositionStore $live) {
 // Encerra sessões sem sinal (motorista esqueceu de encerrar / celular desligou)
 Schedule::call(fn (OperationalSessionService $s) => $s->expireIdle())
     ->everyFiveMinutes()->name('tracking:expire-idle-sessions')->withoutOverlapping();
+
+// Trajeto das linhas gerado pelas viagens reais, antes da limpeza do histórico
+Schedule::call(fn (RouteFromTracking $r) => $r->run())->dailyAt('02:30')->name('tracking:line-routes')->withoutOverlapping();
 
 // Retenção LGPD do histórico de posições
 Schedule::call(function () {

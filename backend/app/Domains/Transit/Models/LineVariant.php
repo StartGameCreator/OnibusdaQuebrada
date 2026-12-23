@@ -13,13 +13,14 @@ class LineVariant extends Model
     protected $fillable = [
         'transit_line_id', 'direction', 'origin', 'destination', 'headsign',
         'origin_terminal_id', 'destination_terminal_id', 'route_geojson', 'itinerary_text',
+        'route_source', 'route_trips', 'route_updated_at',
     ];
 
     protected $hidden = ['route_geojson'];
 
     protected function casts(): array
     {
-        return ['direction' => 'integer', 'route_geojson' => 'array'];
+        return ['direction' => 'integer', 'route_geojson' => 'array', 'route_updated_at' => 'datetime'];
     }
 
     public function line(): BelongsTo

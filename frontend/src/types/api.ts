@@ -123,6 +123,7 @@ export interface LineDetail extends LineSummary {
       headsign: string | null
       itinerary_text: string | null
       route: { type: string; coordinates: [number, number][] } | null
+      route_source: string | null
       stops: StopInfo[]
       next_departures: string[]
       schedules: Array<{ calendar: string; departures: string[]; validation_status: string }>

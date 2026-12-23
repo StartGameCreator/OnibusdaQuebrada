@@ -70,6 +70,7 @@ class LineController extends Controller
                 'headsign' => $v->headsign,
                 'itinerary_text' => $v->itinerary_text,
                 'route' => $v->route_geojson,
+                'route_source' => $v->route_source,
                 'next_departures' => $next[$v->id] ?? [],
                 'stops' => $v->stops->map(fn ($s) => [
                     'id' => $s->id,

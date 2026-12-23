@@ -174,6 +174,7 @@ export function LiveMapPage() {
       <div className="surface absolute left-3 top-[4.25rem] px-3 py-2 text-xs">
         {lineId && line.data && <p className="font-semibold">Linha {line.data.data.code} {line.data.data.is_demo && <DemoBadge />}</p>}
         <p className="font-semibold">{vehicles.length} ônibus no mapa</p>
+        {variants?.some((v) => v.route && v.route_source === 'tracking') && <p className="text-neutral-500">Trajeto feito pelo rastreio dos ônibus</p>}
         {lineId && line.data && routeFeatures(variants ?? []).length === 0 && <p className="text-neutral-500">Trajeto ainda não cadastrado</p>}
         <p className="text-neutral-500">{realtime ? 'Atualização em tempo real' : 'Atualizando a cada 10 s'}</p>
         {error && <p className="text-alert">Falha ao carregar posições</p>}

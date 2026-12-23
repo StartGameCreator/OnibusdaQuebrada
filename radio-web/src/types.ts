@@ -4,7 +4,7 @@ export interface Song { title: string; artist: string; album?: string | null; ar
 export interface StudioVideo {
   provider: string
   label: string
-  kind: 'embed' | 'hls' | 'file' | 'link'
+  kind: 'embed' | 'hls' | 'file'
   embed_url: string | null
   watch_url: string | null
   thumbnail_url: string | null

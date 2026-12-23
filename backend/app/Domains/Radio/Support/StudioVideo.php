@@ -10,9 +10,7 @@ use App\Domains\Learning\Services\CourseVideo;
  * Aceita três tipos de fonte, sempre guardando só provedor + referência (nunca HTML colado):
  * - Live do canal do YouTube (youtube.com/channel/UC…/live): mostra sempre a transmissão atual do canal;
  * - Vídeo/live das plataformas da lista fechada do `CourseVideo` (YouTube, Vimeo, Facebook…);
- * - Transmissão própria em HTTPS (.m3u8 HLS, .mp4 ou .webm), tocada pela tag <video> do navegador;
- * - Live do TikTok (tiktok.com/@perfil/live): o TikTok não deixa embutir a live em outro site, então a janela
- *   mostra um cartão com o botão que abre a live no TikTok (nada de iframe nem de API não oficial).
+ * - Transmissão própria em HTTPS (.m3u8 HLS, .mp4 ou .webm), tocada pela tag <video> do navegador.
  *
  * O site mostra o vídeo sem som: o áudio do locutor já sai pelo player da rádio.
  */
@@ -41,11 +39,6 @@ final class StudioVideo
             }
         }
 
-        // Live do TikTok: tiktok.com/@perfil/live (perfil com 2 a 24 caracteres: letras, números, _ e .)
-        if ($host === 'tiktok.com' && preg_match('#^/@([A-Za-z0-9_.]{2,24})/live/?$#', $path, $m)) {
-            return ['provider' => 'tiktok_live', 'ref' => $m[1]];
-        }
-
         // Transmissão própria (HTTPS obrigatório: o site é HTTPS)
         if (strtolower((string) ($p['scheme'] ?? '')) === 'https' && $host !== '' && ! isset($p['user']) && ! isset($p['pass'])
             && preg_match('/\.(m3u8|mp4|webm)$/i', $path) && strlen($input) <= 500 && ! preg_match('/[\s<>"\']/', $input)) {
@@ -65,12 +58,6 @@ final class StudioVideo
                 'provider' => 'youtube_channel', 'label' => 'YouTube (ao vivo do canal)', 'kind' => 'embed',
                 'embed_url' => "https://www.youtube-nocookie.com/embed/live_stream?channel={$c}&autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1",
                 'watch_url' => "https://www.youtube.com/channel/{$c}/live", 'thumbnail_url' => null,
-            ];
-        }
-        if ($provider === 'tiktok_live') {
-            return [
-                'provider' => 'tiktok_live', 'label' => 'Ao vivo no TikTok (@'.$ref.')', 'kind' => 'link',
-                'embed_url' => null, 'watch_url' => 'https://www.tiktok.com/@'.rawurlencode($ref).'/live', 'thumbnail_url' => null,
             ];
         }
         if ($provider === 'stream') {
@@ -94,7 +81,6 @@ final class StudioVideo
     {
         return match ($provider) {
             'youtube_channel' => 'https://www.youtube.com/channel/'.$ref.'/live',
-            'tiktok_live' => 'https://www.tiktok.com/@'.$ref.'/live',
             'stream' => $ref,
             default => (string) (CourseVideo::toArray($provider, $ref)['watch_url'] ?? ''),
         };

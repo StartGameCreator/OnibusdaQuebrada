@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ExternalLink, Play, Radio, Video, VideoOff } from 'lucide-react'
+import { Play, Radio, Video, VideoOff } from 'lucide-react'
 import type { NowData, StudioVideo } from '@/types'
 
 /**
@@ -19,7 +19,6 @@ export function StudioCam({ now }: { now: NowData }) {
       <div className="relative mx-auto aspect-video w-full overflow-hidden bg-black lg:max-w-3xl lg:rounded-3xl lg:shadow-2xl lg:ring-1 lg:ring-white/10">
         {video?.kind === 'embed' && video.embed_url && <EmbedPlayer video={video} label={onAir} />}
         {video && (video.kind === 'hls' || video.kind === 'file') && video.src && <StreamPlayer video={video} />}
-        {video?.kind === 'link' && video.watch_url && <LiveLink video={video} logo={now.logo_url} />}
         {!video && <CameraOff name={now.name} logo={now.logo_url} />}
 
         {/* Selo do estúdio: sempre por cima, sem tapar os controles do player */}
@@ -111,20 +110,6 @@ function CameraOff({ name, logo }: { name: string; logo: string | null }) {
       <img src={logo ?? '/icons/icon-192.png'} alt="" className="size-16 rounded-2xl object-cover shadow-xl sm:size-24" />
       <p className="text-lg font-extrabold sm:text-2xl">{name}</p>
       <p className="max-w-sm text-xs text-neutral-300 sm:text-sm">A câmera do estúdio aparece aqui quando o locutor estiver no ar com vídeo.</p>
-    </div>
-  )
-}
-
-/** Live em plataforma que não deixa embutir (TikTok): cartão com botão que abre a live lá. */
-function LiveLink({ video, logo }: { video: StudioVideo; logo: string | null }) {
-  return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-hype/50 via-black to-wave/50 p-6 text-center text-white">
-      <img src={logo ?? '/icons/icon-192.png'} alt="" className="size-14 rounded-2xl object-cover shadow-xl sm:size-20" />
-      <p className="text-lg font-extrabold sm:text-2xl">{video.label}</p>
-      <a href={video.watch_url!} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-2 rounded-full bg-brand px-5 py-3 font-bold text-ink shadow-xl transition hover:scale-105">
-        Assistir no TikTok <ExternalLink size={16} />
-      </a>
-      <p className="max-w-sm text-[11px] text-neutral-300">O TikTok não deixa mostrar a live dentro de outros sites: ela abre no app ou no site do TikTok. O som da rádio continua aqui no player.</p>
     </div>
   )
 }

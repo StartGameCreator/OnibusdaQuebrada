@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class LineVariant extends Model
 {
+    /** Letreiro das linhas circulares, que têm um sentido só. */
+    public const CIRCULAR = 'Circular';
+
     protected $fillable = [
         'transit_line_id', 'direction', 'origin', 'destination', 'headsign',
         'origin_terminal_id', 'destination_terminal_id', 'route_geojson', 'itinerary_text',
@@ -54,6 +57,6 @@ class LineVariant extends Model
 
     public function directionLabel(): string
     {
-        return $this->direction === 0 ? 'Ida' : 'Volta';
+        return $this->headsign === self::CIRCULAR ? self::CIRCULAR : ($this->direction === 0 ? 'Ida' : 'Volta');
     }
 }

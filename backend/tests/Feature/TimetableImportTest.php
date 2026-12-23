@@ -33,7 +33,7 @@ class TimetableImportTest extends TestCase
 
     private function write(array $ida, string $code = 'T1'): void
     {
-        file_put_contents($this->file, json_encode(['source' => 'Teste', 'source_reference' => 'teste.xlsx', 'updated_at' => '2026-12-14',
+        file_put_contents($this->file, json_encode(['source' => 'Teste', 'source_reference' => 'teste.xlsx', 'updated_at' => '2026-12-14', 'fare_note' => 'Teste',
             'companies' => [['trade_name' => 'Viação Teste', 'legal_name' => 'Viação Teste LTDA', 'cnpj' => '11222333000181']],
             'lines' => [[
                 'company' => 'Viação Teste', 'code' => $code, 'name' => 'A/B', 'municipality' => 'novo-gama-go', 'origin' => 'A', 'destination' => 'B',

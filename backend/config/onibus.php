@@ -56,6 +56,12 @@ return [
         'session_idle_timeout_min' => 30,
     ],
 
+    // Dados abertos da SEMOB-DF: linhas internas do DF (SemobTimetable)
+    'semob' => [
+        'wfs_url' => env('SEMOB_WFS_URL', 'https://geoserver.semob.df.gov.br/geoserver/ows'),
+        'layers' => ['schedules' => 'semob:Horários das Linhas', 'lines' => 'semob:percuso das linhas'], // "percuso" é assim na SEMOB
+    ],
+
     // Trajeto da linha montado com as viagens reais (RouteFromTracking)
     'route_from_tracking' => [
         'min_trips' => 3,        // viagens que precisam concordar

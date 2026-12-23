@@ -26,7 +26,7 @@ class TransitLineController extends Controller
     public function index(Request $request): JsonResponse
     {
         $this->authorize('create', TransitLine::class);
-        $request->validate(['q' => ['nullable', 'string', 'max:60'], 'per_page' => ['nullable', 'integer', 'between:1,1000']]);
+        $request->validate(['q' => ['nullable', 'string', 'max:60'], 'per_page' => ['nullable', 'integer', 'between:1,3000']]);
         $q = trim((string) $request->query('q'));
 
         return response()->json(

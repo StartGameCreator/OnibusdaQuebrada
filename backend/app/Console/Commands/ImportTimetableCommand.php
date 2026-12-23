@@ -9,6 +9,8 @@ use RuntimeException;
 /** php artisan onibus:import-horarios [arquivo.json] */
 class ImportTimetableCommand extends Command
 {
+    use PrintsTimetableResult;
+
     protected $signature = 'onibus:import-horarios
         {path? : arquivo .json (padrão: database/data/horarios-entorno.json)}';
 
@@ -23,12 +25,7 @@ class ImportTimetableCommand extends Command
 
             return self::FAILURE;
         }
-        $labels = ['companies_new' => 'Empresas novas', 'lines_new' => 'Linhas novas', 'lines_updated' => 'Linhas atualizadas', 'schedules' => 'Partidas'];
-        $this->table(['Item', 'Quantidade'], collect($result['stats'])->map(fn ($v, $k) => [$labels[$k], $v])->values()->all());
-        foreach ($result['warnings'] as $w) {
-            $this->warn($w);
-        }
-        $this->info('Importação concluída. Os dados entram como "aguardando validação" até conferência no painel.');
+        $this->printResult($result);
 
         return self::SUCCESS;
     }

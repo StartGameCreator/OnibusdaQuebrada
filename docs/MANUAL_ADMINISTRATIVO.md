@@ -21,7 +21,7 @@ O painel fica em **/admin**. Todo acesso é verificado no servidor; empresas nã
 
 7. **Importar GTFS** (Painel → Importar GTFS ou `php artisan onibus:import-gtfs arquivo.zip --source=SEMOB-DF`): traz pontos, terminais, linhas, trajetos, sequência de paradas, calendários e horários. Tudo entra "aguardando validação". Reenviar o mesmo feed atualiza.
 8. **Terminais e pontos:** cadastro manual tocando no mapa; aba "Sequência de paradas" define a ordem dos pontos de cada sentido.
-9. **Horários das empresas:** `php artisan onibus:import-horarios` cadastra empresas, linhas, tarifas e horários da ANTT para o Entorno. A linha aparece ao passageiro com o aviso "aguardando validação": confira a grade e toque em **Validar** para tirar o aviso.
+9. **Horários das empresas:** `php artisan onibus:import-horarios` cadastra empresas, linhas, tarifas e horários da ANTT para o Entorno. A linha aparece ao passageiro com o aviso "aguardando validação": confira a grade e toque em **Validar** para tirar o aviso. As **linhas internas do DF** vêm de outro comando, `php artisan onibus:import-df`, que baixa da SEMOB e atualiza linhas, tarifas e horários internos do DF. Rode de novo quando a SEMOB trocar a tabela: horário vencido some do site sozinho.
 10. **Horários e feriados:** cole a grade ("05:10 05:40 …") por sentido e calendário, com a fonte; cadastre feriados distritais, municipais e móveis.
 11. **Rádio web:** URL oficial do streaming, API Now Playing do AzuraCast e grade de programação (perfil Administrador da rádio).
 12. **Convite:** cada empresa tem um código de convite (Empresas); os profissionais o informam no Perfil. Gere um novo se vazar.

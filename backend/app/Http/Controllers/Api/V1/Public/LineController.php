@@ -48,7 +48,9 @@ class LineController extends Controller
             'municipality:id,name',
             // sem ORDER BY o PostgreSQL devolve os sentidos em qualquer ordem (linha atualizada vai para o fim)
             'variants' => fn ($q) => $q->orderBy('direction')->orderBy('id'),
-            'variants.schedules' => fn ($q) => $q->orderBy('departure_time'),
+            // tabela com validade vencida não aparece ao passageiro
+            'variants.schedules' => fn ($q) => $q->whereHas('calendar', fn ($c) => $c->whereNull('ends_on')->orWhereDate('ends_on', '>=', now(ScheduleQuery::TZ)->toDateString()))
+                ->orderBy('departure_time'),
             'variants.schedules.calendar:id,code,name',
             'variants.stops',
         ]);

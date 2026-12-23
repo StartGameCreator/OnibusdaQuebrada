@@ -104,7 +104,7 @@ function PlaceEditor({ kind }: { kind: 'terminal' | 'stop' }) {
 
 function SequenceEditor() {
   const qc = useQueryClient()
-  const lines = useQuery({ queryKey: ['admin', 'lines', 'all'], queryFn: () => api<{ data: LineRow[] }>('/admin/lines?per_page=1000') })
+  const lines = useQuery({ queryKey: ['admin', 'lines', 'all'], queryFn: () => api<{ data: LineRow[] }>('/admin/lines?per_page=3000') })
   const [variantId, setVariantId] = useState<number | null>(null)
   const [search, setSearch] = useState('')
   const [sequence, setSequence] = useState<StopRow[] | null>(null)

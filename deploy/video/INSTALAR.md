@@ -23,6 +23,8 @@ Pré-requisito: OK do Jones para cada passo na VPS. Nada aqui mexe no AzuraCast,
    ```
    location /video/ {
        proxy_pass http://127.0.0.1:8888/;
+       # O MediaMTX redireciona para ?cookieCheck=1 com caminho sem /video: corrigir o endereço
+       proxy_redirect / https://radio.daquebrada.app.br/video/;
        proxy_http_version 1.1;
        proxy_buffering off;
        add_header Cache-Control "no-cache" always;
@@ -33,3 +35,5 @@ Pré-requisito: OK do Jones para cada passo na VPS. Nada aqui mexe no AzuraCast,
 6. Teste: OBS com o servidor e a chave do painel; conferir o vídeo no site e que uma chave errada é recusada.
 
 Desfazer: `docker rm -f daquebrada-video`, tirar o `location /video/` e as três variáveis do `.env`.
+
+Instalado em 23/12/2026: MediaMTX v1.23.0 (imagem `bluenviron/mediamtx:1`), container `daquebrada-video`. Cópias de antes em `/etc/daquebrada/env.bak-*` e `/etc/daquebrada/nginx-daquebrada.app.br.bak-*`.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { ENTRY_PATH } from '@/app/entry'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
 import { Loading } from '@/components/States'
@@ -18,7 +19,7 @@ export function AuthCallbackPage() {
     if (!code || done.current) return
     done.current = true
     // destino por nome, de lista fechada: nunca um endereço vindo da URL
-    const destination = params.get('ir') === 'painel' ? '/admin' : '/perfil'
+    const destination = params.get('ir') === 'painel' ? '/admin' : ENTRY_PATH
     // remove o código da barra de endereço/histórico
     window.history.replaceState(null, '', '/auth/retorno')
 

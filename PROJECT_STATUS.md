@@ -2,6 +2,8 @@
 
 Atualizado em 23/12/2026.
 
+> **23/12/2026 — o app do Ônibus abre nas linhas:** abrir o app pela raiz (ícone instalado, link ou site central) e entrar com a conta agora levam a `/linhas`. Antes, quem entrava, inclusive pelo "Entrar conectado" do site central, caía no Perfil. O Início e o Perfil continuam no menu de baixo, e o acesso da equipe ao painel não mudou.
+
 > **23/12/2026 — busca fixa em Linhas e horários:** em `/linhas`, o título, a busca e o filtro de município ficam fixos no topo e só a lista rola. O espaço de publicidade passou para baixo do filtro e rola com a lista. Mudar a busca ou o município volta ao início dos resultados.
 
 > **23/12/2026 — trajeto das linhas no mapa:** em `/admin/linhas`, cada linha ganhou "Sentidos e trajeto" (ida, volta e desenho do trajeto tocando no mapa); mudar o trajeto de uma linha validada pede nova validação. O mapa aberto por uma linha mostra o trajeto e as paradas. Continua no MapLibre/OpenStreetMap, sem Google. Corrigido também o mapa do passageiro, que ficava com altura zero (o CSS do MapLibre vencia o `absolute`). Nenhuma linha real cadastrada ainda.

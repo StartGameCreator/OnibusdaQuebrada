@@ -18,6 +18,7 @@ import { PrivacyPage, TermsPage } from '@/modules/legal/LegalPages'
 import { LoginPage } from '@/modules/auth/LoginPage'
 import { AuthCallbackPage } from '@/modules/auth/AuthCallbackPage'
 import { ADMIN_ROLES, OPERATOR_ROLES } from '@/stores/authStore'
+import { applyEntryRedirect } from './entry'
 
 // Módulos pesados carregados sob demanda
 const LiveMapPage = lazy(() => import('@/modules/maps/LiveMapPage').then((m) => ({ default: m.LiveMapPage })))
@@ -77,6 +78,9 @@ function NotFound() {
     </div>
   )
 }
+
+// Antes de criar o roteador, que lê o endereço atual
+applyEntryRedirect()
 
 export const router = createBrowserRouter([
   {

@@ -94,22 +94,35 @@ class GoogleGeoService
         $rl = round($lat, 4);
         $rg = round($lng, 4);
 
-        return Cache::remember("rides:rev:{$rl}:{$rg}", 86400, function () use ($key, $lat, $lng, $fallback) {
-            try {
-                $res = Http::timeout(6)->get('https://maps.googleapis.com/maps/api/geocode/json', ['latlng' => "{$lat},{$lng}", 'language' => 'pt-BR', 'region' => 'br', 'key' => $key]);
-                $first = $res->json('results.0');
-                if (! $res->ok() || ! $first) {
-                    return $fallback;
+        $ck = "rides:rev:{$rl}:{$rg}";
+        // Só a resposta do Google fica guardada: a alternativa não, para o endereço voltar assim que o Google responder.
+        $cached = Cache::get($ck);
+        if (($cached['source'] ?? null) === 'google') {
+            return $cached;
+        }
+        try {
+            $res = Http::timeout(6)->get('https://maps.googleapis.com/maps/api/geocode/json', ['latlng' => "{$lat},{$lng}", 'language' => 'pt-BR', 'region' => 'br', 'key' => $key]);
+            $first = $res->json('results.0');
+            if (! $res->ok() || ! $first) {
+                // Chave recusada vem com HTTP 200 e o motivo em "status" (ex.: REQUEST_DENIED)
+                if ($res->json('status') !== 'ZERO_RESULTS') {
+                    Log::warning('rides.google.reverse', ['status' => $res->status(), 'google_status' => $res->json('status')]);
                 }
-                $c = collect($first['address_components'] ?? []);
-                $get = fn (string $type) => $c->first(fn ($x) => in_array($type, $x['types'] ?? [], true))['short_name'] ?? null;
-                $short = trim(implode(', ', array_filter([trim(($get('route') ?? '').' '.($get('street_number') ?? '')), $get('sublocality_level_1') ?? $get('sublocality'), $get('administrative_area_level_2')])));
 
-                return ['lat' => $lat, 'lng' => $lng, 'address' => mb_substr($short ?: $first['formatted_address'], 0, 200), 'source' => 'google'];
-            } catch (Throwable) {
                 return $fallback;
             }
-        });
+            $c = collect($first['address_components'] ?? []);
+            $get = fn (string $type) => $c->first(fn ($x) => in_array($type, $x['types'] ?? [], true))['short_name'] ?? null;
+            $short = trim(implode(', ', array_filter([trim(($get('route') ?? '').' '.($get('street_number') ?? '')), $get('sublocality_level_1') ?? $get('sublocality'), $get('administrative_area_level_2')])));
+            $point = ['lat' => $lat, 'lng' => $lng, 'address' => mb_substr($short ?: $first['formatted_address'], 0, 200), 'source' => 'google'];
+            Cache::put($ck, $point, 86400);
+
+            return $point;
+        } catch (Throwable $e) {
+            Log::warning('rides.google.reverse', ['e' => $e::class]); // a mensagem traria a URL com a chave
+
+            return $fallback;
+        }
     }
 
     /**

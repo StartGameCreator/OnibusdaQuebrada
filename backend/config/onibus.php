@@ -326,6 +326,12 @@ return [
         'recover_after_minutes' => (int) env('RADIO_RECOVER_AFTER_MINUTES', 2),
         'recover_cooldown_minutes' => (int) env('RADIO_RECOVER_COOLDOWN_MINUTES', 10),
         'upload_max_mb' => (int) env('RADIO_UPLOAD_MAX_MB', 50),
+        // Câmera do locutor no servidor de vídeo próprio (MediaMTX, ADR-092). Vazio = desligado.
+        'video' => [
+            'rtmp_url' => env('RADIO_VIDEO_RTMP_URL', ''),      // ex.: rtmp://radio.daquebrada.app.br:1935/live
+            'hls_base' => env('RADIO_VIDEO_HLS_BASE', ''),      // ex.: https://radio.daquebrada.app.br/video/live
+            'auth_token' => env('RADIO_VIDEO_AUTH_TOKEN', ''),  // segredo que o MediaMTX manda ao validar a chave
+        ],
     ],
 
     // Messenger da Daquebrada: conversas 1:1 entre conexões aceitas (ver docs/MESSENGER.md)

@@ -144,3 +144,8 @@ Cobertura completa do PROMPT MASTER, item a item: `docs/AUDITORIA_MARCENEIROS.md
 | Cobrança de segundo nível | Pronta e liberada (ADR-070) | Quando decidir: Admin → Marceneiros → Cobranças — quem paga, preço, franquia e ligar. Recarga da carteira é lançada à mão depois de receber |
 | Antivírus, S3, TURN/chamadas, AdSense no Marceneiros | Código pronto, desligado (ADR-071) | Instalar/credenciar conforme CHECKLIST_VPS bloco 10; conferir em Admin → Marceneiros → Prontidão |
 | Cobrança online de planos e créditos de IA | Recarga de carteira e planos pelo site prontos (Mercado Pago da plataforma, ADR-071), desligados; créditos de IA dependem de conta de IA da plataforma | Decidir o provedor; consultar a documentação oficial de assinaturas antes de implementar |
+
+## Câmera do locutor (servidor de vídeo próprio, ADR-092)
+
+- [ ] Instalar o MediaMTX na VPS (`deploy/video/INSTALAR.md`), com OK do Jones; preencher `RADIO_VIDEO_*` no `.env`.
+- [ ] Testar com o OBS de verdade: chave certa publica, chave errada é recusada, vídeo aparece no site da rádio (Android, iPhone e computador).

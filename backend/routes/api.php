@@ -127,6 +127,7 @@ use App\Http\Controllers\Api\V1\Public\StopWaitController;
 use App\Http\Controllers\Api\V1\Public\TerminalController;
 use App\Http\Controllers\Api\V1\Public\VehicleCatalogController;
 use App\Http\Controllers\Api\V1\RadioController;
+use App\Http\Controllers\Api\V1\RadioVideoController;
 use App\Http\Controllers\Api\V1\RadioWeb\RadioChatController;
 use App\Http\Controllers\Api\V1\RadioWeb\RadioListenController;
 use App\Http\Controllers\Api\V1\RadioWeb\RadioOgController;
@@ -172,6 +173,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     // Site da rádio (radio.daquebrada.app.br): player, programação, pedidos e salas (leitura pública)
     Route::prefix('radio-web')->name('radio-web.')->middleware('throttle:radio-public')->group(function () {
         Route::get('stations', [RadioPublicController::class, 'stations'])->name('stations.index');
+        // Câmera do locutor: o MediaMTX confere aqui a chave de transmissão (ADR-092)
+        Route::post('video-auth', [RadioVideoController::class, 'auth'])->name('video.auth');
         Route::get('now', [RadioPublicController::class, 'now'])->name('now');
         Route::get('schedule', [RadioPublicController::class, 'schedule'])->name('schedule');
         Route::get('requests', [RadioPublicController::class, 'requestable'])->name('requests.index');
@@ -1539,6 +1542,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::put('radio', [RadioController::class, 'saveStation'])->name('radio.save');
             Route::get('radio/video', [RadioController::class, 'video'])->name('radio.video.show');
             Route::put('radio/video', [RadioController::class, 'saveVideo'])->name('radio.video.update');
+            Route::get('radio/video-server', [RadioVideoController::class, 'show'])->name('radio.video_server.show');
+            Route::post('radio/video-server/key', [RadioVideoController::class, 'rotate'])->name('radio.video_server.key.store');
+            Route::delete('radio/video-server/key', [RadioVideoController::class, 'revoke'])->name('radio.video_server.key.destroy');
             Route::get('radio/audience', [RadioAudienceController::class, 'show'])->name('radio.audience.show');
             // Cultura da Quebrada — moderação, assessoria e planos
             Route::get('cultura/reports', [CulturaAdminController::class, 'reports'])->name('cultura.reports.index');

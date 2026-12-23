@@ -1,0 +1,42 @@
+# Servidor de vídeo da câmera do locutor (ADR-092) — MediaMTX em container próprio na VPS.
+# Recebe RTMP do OBS em live/<slug-da-rádio> e entrega HLS, servido pelo nginx do host em
+# https://radio.daquebrada.app.br/video/live/<slug>/index.m3u8.
+# Só repassa o vídeo (sem recodificar), para não pesar no processador.
+#
+# O endereço de validação com o segredo NÃO fica aqui: vai na variável MTX_AUTHHTTPADDRESS do container
+# (https://api.daquebrada.app.br/api/v1/radio-web/video-auth?token=<RADIO_VIDEO_AUTH_TOKEN>).
+
+logLevel: info
+logDestinations: [stdout]
+
+# Tudo que não é usado fica desligado
+api: no
+metrics: no
+pprof: no
+playback: no
+rtsp: no
+webrtc: no
+srt: no
+
+rtmp: yes
+rtmpAddress: :1935
+
+hls: yes
+hlsAddress: :8888
+hlsVariant: fmp4
+hlsSegmentCount: 7
+hlsSegmentDuration: 2s
+hlsAlwaysRemux: no
+
+# Publicar exige a chave da rádio (conferida pela API); assistir é público
+authMethod: http
+authHTTPAddress: http://127.0.0.1:1/desligado
+authHTTPExclude:
+  - action: read
+
+pathDefaults:
+  record: no
+  maxReaders: 300
+
+paths:
+  "~^live/[a-z0-9-]{1,80}$": {}

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link2, Plus, Radio, Star, Trash2 } from 'lucide-react'
+import { Copy, KeyRound, Link2, Plus, Radio, Star, Trash2, Video } from 'lucide-react'
 import { api, ApiError } from '@/services/api'
 import { Loading } from '@/components/States'
 import { RadioStationPicker, useAdminStations } from './RadioStationPicker'
@@ -29,6 +29,7 @@ export function RadioAdminPage() {
           <StationForm key={current.id} st={current} total={list.length} />
           <AzuraCastLink key={`az-${current.id}`} st={current} />
           <StudioVideoForm key={`v-${current.id}`} />
+          <OwnCamera key={`c-${current.id}`} />
           <Programs st={current} />
         </>
       )}
@@ -243,5 +244,77 @@ function StudioVideoForm() {
       {save.isSuccess && <p role="status" className="text-sm text-live">Câmera salva.</p>}
       <button className="btn-primary w-full" disabled={save.isPending}>Salvar câmera</button>
     </form>
+  )
+}
+
+interface VideoServer { configured: boolean; has_key: boolean; key_set_at: string | null; rtmp_server: string | null; stream_name: string; hls_url: string | null; stream_key?: string }
+
+/** Câmera própria (servidor de vídeo da Daquebrada, sem YouTube): chave de transmissão e dados para o OBS. */
+function OwnCamera() {
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['radio', 'video-server'], queryFn: () => api<{ data: VideoServer }>(withStation('/admin/radio/video-server')) })
+  const [shown, setShown] = useState<string | null>(null)
+  const [copied, setCopied] = useState<string | null>(null)
+  const rotate = useMutation({
+    mutationFn: () => api<{ data: VideoServer }>(withStation('/admin/radio/video-server/key'), { method: 'POST' }),
+    onSuccess: (r) => { setShown(r.data.stream_key ?? null); qc.setQueryData(['radio', 'video-server'], { data: { ...r.data, stream_key: undefined } }) },
+  })
+  const revoke = useMutation({
+    mutationFn: () => api<{ data: VideoServer }>(withStation('/admin/radio/video-server/key'), { method: 'DELETE' }),
+    onSuccess: (r) => { setShown(null); qc.setQueryData(['radio', 'video-server'], r) },
+  })
+  const use = useMutation({
+    mutationFn: () => api(withStation('/admin/radio/video'), { method: 'PUT', body: { enabled: true, url: q.data?.data.hls_url, title: 'Estúdio ao vivo' } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['radio', 'video'] }),
+  })
+  const copy = (label: string, text: string) => { void navigator.clipboard?.writeText(text).then(() => { setCopied(label); setTimeout(() => setCopied(null), 2000) }) }
+  if (q.isLoading) return <Loading />
+  if (q.error) return err(q.error)
+  const d = q.data!.data
+  const Row = ({ label, value }: { label: string; value: string }) => (
+    <div className="flex items-center gap-2">
+      <span className="w-28 shrink-0 text-xs text-neutral-500">{label}</span>
+      <code className="min-w-0 flex-1 truncate rounded bg-black/5 px-2 py-1 text-xs dark:bg-white/10">{value}</code>
+      <button type="button" className="btn-ghost min-h-9 px-2" aria-label={`Copiar ${label}`} onClick={() => copy(label, value)}><Copy size={14} /></button>
+      {copied === label && <span className="text-xs text-live">copiado</span>}
+    </div>
+  )
+
+  return (
+    <section className="surface space-y-3 p-4">
+      <h2 className="flex items-center gap-2 font-bold"><Video size={18} /> Câmera própria (sem YouTube)</h2>
+      <p className="text-xs text-neutral-500">O locutor transmite do OBS direto para o servidor de vídeo da Daquebrada, e o site da rádio mostra a imagem sem passar pelo YouTube. O som continua saindo pelo AzuraCast.</p>
+      {!d.configured ? (
+        <p className="rounded-xl bg-black/5 p-3 text-sm dark:bg-white/10">O servidor de vídeo ainda não foi ligado na VPS. Quando ele estiver no ar, a chave e os dados do OBS aparecem aqui.</p>
+      ) : (
+        <>
+          <Row label="Servidor (OBS)" value={d.rtmp_server ?? ''} />
+          {shown ? <Row label="Chave (OBS)" value={shown} /> : (
+            <p className="text-sm">{d.has_key ? <>Chave ativa desde {d.key_set_at ? new Date(d.key_set_at).toLocaleString('pt-BR') : '—'}. Por segurança, ela só aparece quando é gerada.</> : 'Nenhuma chave ainda: gere uma para o locutor transmitir.'}</p>
+          )}
+          {shown && <p role="status" className="text-xs font-semibold text-alert">Copie a chave agora: ela não aparece de novo. Quem tiver a chave consegue transmitir nesta rádio.</p>}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn min-h-10 bg-mist px-3 text-sm dark:bg-neutral-700" disabled={rotate.isPending}
+              onClick={() => { if (!d.has_key || confirm('Gerar uma chave nova? A atual para de funcionar na hora.')) rotate.mutate() }}>
+              <KeyRound size={14} /> {d.has_key ? 'Trocar a chave' : 'Gerar chave'}
+            </button>
+            {d.has_key && <button type="button" className="btn min-h-10 bg-mist px-3 text-sm dark:bg-neutral-700" disabled={revoke.isPending} onClick={() => { if (confirm('Desligar a chave? Ninguém transmite até gerar outra.')) revoke.mutate() }}>Desligar a chave</button>}
+            <button type="button" className="btn-primary min-h-10 px-3 text-sm" disabled={use.isPending || !d.hls_url} onClick={() => use.mutate()}>Mostrar esta câmera no site</button>
+          </div>
+          {use.isSuccess && <p role="status" className="text-sm text-live">Pronto: a janela do estúdio usa a câmera própria.</p>}
+          {err(rotate.error ?? revoke.error ?? use.error)}
+          <details className="text-xs text-neutral-500">
+            <summary className="cursor-pointer font-semibold">Como configurar o OBS</summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>Em Configurações → Transmissão, escolha o serviço "Personalizado".</li>
+              <li>Cole o Servidor e a Chave acima.</li>
+              <li>Em Saída: codificador x264 ou do hardware, taxa de bits de vídeo até 2500 kbps, intervalo de quadro-chave 2 s.</li>
+              <li>Em Vídeo: 1280×720 e 30 quadros por segundo.</li>
+              <li>Clique em "Iniciar transmissão". A imagem aparece no site em alguns segundos, sem som (o áudio vem do player da rádio).</li>
+            </ol>
+          </details>
+        </>
+      )}
+    </section>
   )
 }

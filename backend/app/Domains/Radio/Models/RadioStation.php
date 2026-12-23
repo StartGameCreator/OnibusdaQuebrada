@@ -18,7 +18,7 @@ class RadioStation extends Model
         'video_enabled', 'video_provider', 'video_ref', 'video_title',
     ];
 
-    protected $hidden = ['azuracast_api_key'];
+    protected $hidden = ['azuracast_api_key', 'video_key_hash'];
 
     protected function casts(): array
     {
@@ -32,6 +32,7 @@ class RadioStation extends Model
             'health_checked_at' => 'datetime',
             'offline_since' => 'datetime',
             'last_recovery_at' => 'datetime',
+            'video_key_set_at' => 'datetime',
         ];
     }
 

@@ -2,6 +2,8 @@
 
 Atualizado em 23/12/2026.
 
+> **23/12/2026 — busca fixa em Linhas e horários:** em `/linhas`, o título, a busca e o filtro de município ficam fixos no topo e só a lista rola. O espaço de publicidade passou para baixo do filtro e rola com a lista. Mudar a busca ou o município volta ao início dos resultados.
+
 > **23/12/2026 — trajeto das linhas no mapa:** em `/admin/linhas`, cada linha ganhou "Sentidos e trajeto" (ida, volta e desenho do trajeto tocando no mapa); mudar o trajeto de uma linha validada pede nova validação. O mapa aberto por uma linha mostra o trajeto e as paradas. Continua no MapLibre/OpenStreetMap, sem Google. Corrigido também o mapa do passageiro, que ficava com altura zero (o CSS do MapLibre vencia o `absolute`). Nenhuma linha real cadastrada ainda.
 
 > **23/12/2026 — linhas internas do DF (ADR-094):** `php artisan onibus:import-df` baixa da SEMOB-DF (GeoServer público) as linhas, tarifas e horários internos do DF e importa, sem trajeto. Com os arquivos de 23/12/2026: 922 linhas e 42.889 partidas. Horário com fim de validade some do site no dia seguinte ao vencimento, e linha circular aparece como "Circular". Operador pessoa física entra sem o nome.

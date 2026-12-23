@@ -204,15 +204,6 @@ class RadioWebTest extends TestCase
         $this->putJson('/api/v1/admin/radio/video', ['enabled' => true, 'url' => 'https://camera.radio.test/hls/estudio.m3u8'])->assertOk();
         $this->getJson('/api/v1/radio-web/now')->assertJsonPath('data.video.kind', 'hls')->assertJsonPath('data.video.src', 'https://camera.radio.test/hls/estudio.m3u8');
 
-        // Live do TikTok: o TikTok não permite embutir a live, então vira cartão com link (sem iframe)
-        $this->putJson('/api/v1/admin/radio/video', ['enabled' => true, 'url' => 'https://www.tiktok.com/@radio.quebrada/live?lang=pt-BR'])->assertOk()
-            ->assertJsonPath('data.url', 'https://www.tiktok.com/@radio.quebrada/live');
-        $this->getJson('/api/v1/radio-web/now')->assertJsonPath('data.video.kind', 'link')
-            ->assertJsonPath('data.video.embed_url', null)
-            ->assertJsonPath('data.video.watch_url', 'https://www.tiktok.com/@radio.quebrada/live');
-        $this->putJson('/api/v1/admin/radio/video', ['enabled' => true, 'url' => 'https://www.tiktok.com/@a"b/live'])->assertUnprocessable();
-        $this->putJson('/api/v1/admin/radio/video', ['enabled' => true, 'url' => 'https://evil.test/@radio/live'])->assertUnprocessable();
-
         // Desligada: some do site, mas o link fica guardado no painel
         $this->putJson('/api/v1/admin/radio/video', ['enabled' => false, 'url' => 'https://camera.radio.test/hls/estudio.m3u8'])->assertOk();
         $this->getJson('/api/v1/radio-web/now')->assertJsonPath('data.video', null);

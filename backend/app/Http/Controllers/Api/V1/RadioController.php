@@ -102,7 +102,7 @@ class RadioController extends Controller
         $url = trim((string) ($data['url'] ?? ''));
         $parsed = $url === '' ? null : StudioVideo::parse($url);
         if ($url !== '' && ! $parsed) {
-            throw ValidationException::withMessages(['url' => 'Link não reconhecido. Use a live do YouTube (link do vídeo ou do canal), a live do TikTok (tiktok.com/@perfil/live), Vimeo, Facebook ou uma transmissão própria em HTTPS (.m3u8, .mp4 ou .webm).']);
+            throw ValidationException::withMessages(['url' => 'Link não reconhecido. Use a live do YouTube (link do vídeo ou do canal), Vimeo, Facebook ou uma transmissão própria em HTTPS (.m3u8, .mp4 ou .webm).']);
         }
         if ($data['enabled'] && ! $parsed) {
             throw ValidationException::withMessages(['url' => 'Informe o link do vídeo para ligar a câmera.']);

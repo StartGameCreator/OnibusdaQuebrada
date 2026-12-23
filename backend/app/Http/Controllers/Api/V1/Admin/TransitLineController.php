@@ -6,9 +6,11 @@ use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Transit\Models\LineVariant;
 use App\Domains\Transit\Models\TransitLine;
 use App\Http\Controllers\Controller;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Unique;
 
 /**
  * Cadastro manual de linhas. Todo registro exige `source`: dados oficiais não são inventados,
@@ -59,13 +61,11 @@ class TransitLineController extends Controller
             'direction' => ['required', Rule::in([0, 1])],
             'origin' => ['required', 'string', 'max:255'],
             'destination' => ['required', 'string', 'max:255'],
-            'headsign' => ['nullable', 'string', 'max:255'],
+            'headsign' => ['nullable', 'string', 'max:255', $this->uniqueHeadsign($line->id, (int) $request->input('direction'))],
             'origin_terminal_id' => ['nullable', 'exists:terminals,id'],
             'destination_terminal_id' => ['nullable', 'exists:terminals,id'],
             'itinerary_text' => ['nullable', 'string', 'max:5000'],
-            'route_geojson' => ['nullable', 'array'],
-            'route_geojson.type' => ['required_with:route_geojson', Rule::in(['LineString', 'MultiLineString'])],
-            'route_geojson.coordinates' => ['required_with:route_geojson', 'array', 'min:2'],
+            ...$this->routeRules(),
         ]);
 
         $variant = $line->variants()->create($data);
@@ -78,14 +78,46 @@ class TransitLineController extends Controller
     public function updateVariant(Request $request, LineVariant $variant): JsonResponse
     {
         $this->authorize('update', $variant->line);
-        $variant->update($request->validate([
+        $variant->fill($request->validate([
             'origin' => ['sometimes', 'string', 'max:255'],
             'destination' => ['sometimes', 'string', 'max:255'],
-            'headsign' => ['nullable', 'string', 'max:255'],
+            'headsign' => ['nullable', 'string', 'max:255', $this->uniqueHeadsign($variant->transit_line_id, $variant->direction)->ignore($variant->id)],
             'itinerary_text' => ['nullable', 'string', 'max:5000'],
+            ...$this->routeRules(),
         ]));
+        $changed = array_keys($variant->getDirty());
+        $variant->save();
+        // Trajeto mudou: a conferência anterior não vale mais para ele.
+        if (in_array('route_geojson', $changed, true) && $variant->line->validation_status === 'validated') {
+            $variant->line->update(['validation_status' => 'pending']);
+        }
+        $this->audit->log('transit.variant.updated', $variant, ['fields' => $changed]);
 
-        return response()->json(['data' => $variant]);
+        return response()->json(['data' => $variant->withoutRelations()]);
+    }
+
+    private function uniqueHeadsign(int $lineId, int $direction): Unique
+    {
+        return Rule::unique('line_variants', 'headsign')
+            ->where('transit_line_id', $lineId)->where('direction', $direction);
+    }
+
+    /** Trajeto: uma linha contínua de pontos [longitude, latitude]; a previsão de chegada depende desse formato. */
+    private function routeRules(): array
+    {
+        return [
+            'route_geojson' => ['nullable', 'array:type,coordinates'],
+            'route_geojson.type' => ['required_with:route_geojson', Rule::in(['LineString'])],
+            'route_geojson.coordinates' => ['required_with:route_geojson', 'array', 'list', 'min:2', 'max:20000', function (string $attribute, mixed $value, Closure $fail) {
+                foreach (is_array($value) ? $value : [] as $p) {
+                    if (! is_array($p) || ! array_is_list($p) || count($p) !== 2 || ! is_numeric($p[0]) || ! is_numeric($p[1]) || abs($p[0]) > 180 || abs($p[1]) > 90) {
+                        $fail('O trajeto tem um ponto inválido.');
+
+                        return;
+                    }
+                }
+            }],
+        ];
     }
 
     private function validated(Request $request, ?TransitLine $line = null): array

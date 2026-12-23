@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '@/services/api'
 import { DemoBadge } from '@/components/Badges'
+import { LineVariantsEditor } from './LineVariantsEditor'
 import { Empty, ErrorState, Loading } from '@/components/States'
 
 interface LineRow {
@@ -40,7 +41,7 @@ export function LinesAdminPage() {
       <NewLineForm />
       {q.isLoading && <Loading />}
       {q.error && <ErrorState error={q.error} />}
-      {q.data?.data.length === 0 && <Empty title="Nenhuma linha cadastrada">Importação GTFS chega na Fase 2.</Empty>}
+      {q.data?.data.length === 0 && <Empty title="Nenhuma linha cadastrada">Cadastre uma linha acima ou use Importar GTFS.</Empty>}
       <ul className="space-y-2">
         {q.data?.data.map((l) => (
           <li key={l.id} className="surface flex flex-wrap items-center justify-between gap-2 p-3">
@@ -56,6 +57,7 @@ export function LinesAdminPage() {
                 <button className="btn min-h-9 bg-alert px-3 text-sm text-white" onClick={() => validate.mutate({ line: l, status: 'rejected' })}>Rejeitar</button>
               </span>
             )}
+            <LineVariantsEditor line={l} />
           </li>
         ))}
       </ul>

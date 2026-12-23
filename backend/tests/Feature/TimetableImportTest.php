@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
-/** Horários publicados pela empresa (onibus:import-horarios). */
+/** Horários oficiais da ANTT (onibus:import-horarios). */
 class TimetableImportTest extends TestCase
 {
     use RefreshDatabase;
@@ -31,29 +31,33 @@ class TimetableImportTest extends TestCase
         parent::tearDown();
     }
 
-    private function write(array $ida, int $confirmed = 1): void
+    private function write(array $ida, string $code = 'T1'): void
     {
-        file_put_contents($this->file, json_encode(['source' => 'Teste', 'source_url' => 'https://exemplo.test', 'collected_at' => '2026-12-23', 'company' => 'Viação Teste', 'lines' => [[
-            'code' => 'T1', 'name' => 'A/B', 'municipality' => 'novo-gama-go', 'origin' => 'A', 'destination' => 'B', 'fare' => 'R$ 5,00',
-            'url' => 'https://exemplo.test/T1', 'confirmed' => $confirmed, 'departures' => ['ida' => $ida, 'volta' => ['DOM' => ['07:00']]],
-        ]]]));
+        file_put_contents($this->file, json_encode(['source' => 'Teste', 'source_reference' => 'teste.xlsx', 'updated_at' => '2026-12-14',
+            'companies' => [['trade_name' => 'Viação Teste', 'legal_name' => 'Viação Teste LTDA', 'cnpj' => '11222333000181']],
+            'lines' => [[
+                'company' => 'Viação Teste', 'code' => $code, 'name' => 'A/B', 'municipality' => 'novo-gama-go', 'origin' => 'A', 'destination' => 'B',
+                'fare' => 'R$ 5,00', 'departures' => ['ida' => $ida, 'volta' => ['DOM' => ['07:00']]],
+            ]]]));
     }
 
     public function test_real_file_imports_everything_as_pending_and_can_run_again(): void
     {
-        $doc = json_decode(file_get_contents(database_path('data/horarios-utb.json')), true);
+        $doc = json_decode(file_get_contents(database_path('data/horarios-entorno.json')), true);
         $count = fn (array $l) => array_sum(array_map(fn ($days) => array_sum(array_map(fn ($c, $t) => count($t) * ($c === 'DOM' ? 2 : 1), array_keys($days), $days)), $l['departures']));
 
         $this->artisan('onibus:import-horarios')->assertSuccessful();
         $ids = Schedule::orderBy('id')->pluck('id')->all();
         $this->assertSame(count($doc['lines']), TransitLine::count());
         $this->assertSame(array_sum(array_map($count, $doc['lines'])), count($ids)); // domingo vale também para feriado
-        $this->assertSame(count(array_filter($doc['lines'], fn ($l) => $l['confirmed'] > 0)), TransitLine::where('is_active', true)->count());
-        $this->assertSame(0, TransitLine::where('validation_status', '!=', 'pending')->count());
+        $this->assertSame(0, TransitLine::where('is_active', false)->orWhere('validation_status', '!=', 'pending')->orWhereNull('company_id')->count());
+        $this->assertSame(count($doc['companies']), Company::count());
 
-        // Partida só de sexta fica no calendário de sexta
-        $friday = ServiceCalendar::where('code', 'SEX')->value('id');
-        $this->assertTrue(TransitLine::where('code', '2012')->first()->variants->flatMap->schedules->contains(fn ($s) => $s->service_calendar_id === $friday && str_starts_with($s->departure_time, '17:30')));
+        // Hora digitada "09;30" na planilha, só aos domingos
+        $line = TransitLine::where('code', '3004')->first();
+        $this->assertStringStartsWith('R$ 10,75', $line->fare_info);
+        $sunday = ServiceCalendar::where('code', 'DOM')->value('id');
+        $this->assertTrue($line->variants->firstWhere('direction', 1)->schedules->contains(fn ($s) => $s->service_calendar_id === $sunday && str_starts_with($s->departure_time, '09:30')));
 
         $this->artisan('onibus:import-horarios')->assertSuccessful();
         $this->assertSame($ids, Schedule::orderBy('id')->pluck('id')->all());
@@ -61,27 +65,43 @@ class TimetableImportTest extends TestCase
 
     public function test_reimport_keeps_validation_until_the_timetable_changes(): void
     {
-        $company = Company::factory()->create(['trade_name' => 'Viação Teste']);
-        $this->write(['DU' => ['05:00', '06:00']], confirmed: 0);
+        $company = Company::factory()->create(['trade_name' => 'Outro nome', 'cnpj' => '11222333000181']);
+        $this->write(['DU' => ['05:00', '06:00']]);
         $this->artisan('onibus:import-horarios', ['path' => $this->file])->assertSuccessful();
         $line = TransitLine::first();
         $this->assertSame($company->id, $line->company_id);
-        $this->assertFalse($line->is_active);
-        $this->getJson("/api/v1/lines/{$line->id}")->assertNotFound();
+        $this->assertSame('Outro nome', $company->fresh()->trade_name);
+        $this->getJson("/api/v1/lines/{$line->id}")->assertOk();
 
         Sanctum::actingAs(User::factory()->withRole('regional_admin')->create());
         $this->getJson("/api/v1/admin/lines/{$line->id}")->assertOk()->assertJsonPath('data.variants.1.origin', 'B');
-        $this->putJson("/api/v1/admin/lines/{$line->id}", ['code' => 'T1', 'name' => 'A/B', 'service_type' => 'metropolitan', 'source' => 'Teste', 'validation_status' => 'validated', 'is_active' => true])->assertOk();
+        $this->putJson("/api/v1/admin/lines/{$line->id}", ['code' => 'T1', 'name' => 'A/B', 'service_type' => 'metropolitan', 'source' => 'Teste', 'validation_status' => 'validated', 'is_active' => false])->assertOk();
         $this->assertSame(0, Schedule::where('validation_status', 'pending')->count());
 
         $this->artisan('onibus:import-horarios', ['path' => $this->file])->assertSuccessful();
         $this->assertSame('validated', $line->fresh()->validation_status);
 
-        $this->write(['DU' => ['05:00', '06:30']], confirmed: 0);
+        $this->write(['DU' => ['05:00', '06:30']]);
         $this->artisan('onibus:import-horarios', ['path' => $this->file])->assertSuccessful();
         $this->assertSame('pending', $line->fresh()->validation_status);
-        $this->assertTrue($line->fresh()->is_active);
+        $this->assertFalse($line->fresh()->is_active);
         $this->assertSame(['05:00', '06:30'], $line->variants()->where('direction', 0)->first()->schedules()->orderBy('departure_time')->get()->map(fn ($s) => substr($s->departure_time, 0, 5))->all());
+    }
+
+    public function test_manual_line_is_kept_and_line_gone_from_the_table_is_reported(): void
+    {
+        $company = Company::factory()->create(['cnpj' => '11222333000181']);
+        $manual = TransitLine::factory()->create(['company_id' => $company->id, 'code' => 'T1', 'name' => 'Feita à mão', 'source' => 'manual', 'is_demo' => false]);
+        $this->write(['DU' => ['05:00']]);
+        $this->artisan('onibus:import-horarios', ['path' => $this->file])->expectsOutputToContain('Linha T1 já existe com outra fonte')->assertSuccessful();
+        $this->assertSame('Feita à mão', $manual->fresh()->name);
+        $this->assertSame(0, Schedule::count());
+
+        $this->write(['DU' => ['05:00']], 'T2');
+        $this->artisan('onibus:import-horarios', ['path' => $this->file])->assertSuccessful();
+        $this->write(['DU' => ['05:00']], 'T3');
+        $this->artisan('onibus:import-horarios', ['path' => $this->file])->expectsOutputToContain('T2')->assertSuccessful();
+        $this->assertTrue(TransitLine::where('code', 'T2')->first()->is_active);
     }
 
     public function test_bad_time_imports_nothing(): void

@@ -13,65 +13,68 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Importa a tabela de horários publicada por uma empresa (database/data/horarios-*.json): linhas, sentidos e partidas,
- * sem trajeto nem paradas. Tudo entra "aguardando validação". Linha sem nenhuma partida confirmada pelas viagens
- * reais da ANTT entra fora do ar; validar no painel coloca no ar. Reimportar atualiza (chave: source + número da
- * linha), só mexe no que mudou na tabela e nunca altera se a linha está no ar.
+ * Importa horários oficiais (database/data/horarios-*.json): empresas, linhas, sentidos, tarifas e partidas, sem
+ * trajeto nem paradas. Tudo entra no ar com o aviso "aguardando validação". Reimportar atualiza (chave: empresa +
+ * número da linha) e só mexe no que mudou na tabela: nunca altera se a linha está no ar nem linha cadastrada por
+ * outra fonte.
  */
 final class TimetableImporter
 {
-    /** Calendários do arquivo → códigos no banco. O site da empresa trata domingo e feriado como uma tabela só. */
-    private const CALENDARS = ['DU' => ['DU'], 'SAB' => ['SAB'], 'DOM' => ['DOM', 'FER'], 'SEGQUI' => ['SEGQUI'], 'SEX' => ['SEX']];
-
-    private const EXTRA_CALENDARS = [
-        'SEGQUI' => ['name' => 'Segunda a quinta', 'monday' => true, 'tuesday' => true, 'wednesday' => true, 'thursday' => true],
-        'SEX' => ['name' => 'Sextas-feiras', 'friday' => true],
-    ];
+    /** Dias do arquivo → calendários no banco. Em feriado vale a tabela de domingo, como em ScheduleQuery. */
+    private const CALENDARS = ['DU' => ['DU'], 'SAB' => ['SAB'], 'DOM' => ['DOM', 'FER']];
 
     /** @return array{stats: array<string, int>, warnings: list<string>} */
-    public function import(string $path, ?int $companyId = null): array
+    public function import(string $path): array
     {
         $doc = is_file($path) ? json_decode((string) file_get_contents($path), true) : null;
-        if (! is_array($doc) || empty($doc['source']) || empty($doc['source_url']) || empty($doc['collected_at']) || empty($doc['lines'])) {
-            throw new RuntimeException('Arquivo de horários inválido: faltam fonte, data de consulta ou linhas.');
+        foreach (['source', 'source_reference', 'updated_at', 'companies', 'lines'] as $key) {
+            if (empty($doc[$key])) {
+                throw new RuntimeException("Arquivo de horários inválido: falta {$key}.");
+            }
         }
 
-        return DB::transaction(fn () => $this->run($doc, $companyId));
+        return DB::transaction(fn () => $this->run($doc));
     }
 
-    private function run(array $doc, ?int $companyId): array
+    private function run(array $doc): array
     {
-        $stats = ['lines_new' => 0, 'lines_updated' => 0, 'lines_off_air' => 0, 'schedules' => 0];
+        $stats = ['companies_new' => 0, 'lines_new' => 0, 'lines_updated' => 0, 'schedules' => 0];
         $warnings = [];
         $calendars = $this->calendars();
         $municipalities = Municipality::pluck('id', 'slug');
-        $collected = Carbon::parse($doc['collected_at']);
-        $companyId ??= Company::where('trade_name', $doc['company'])->value('id');
-        if (! $companyId) {
-            $warnings[] = "Empresa {$doc['company']} não cadastrada: as linhas entraram sem empresa. Cadastre a empresa e rode de novo.";
+        $updated = Carbon::parse($doc['updated_at']);
+        $companies = [];
+        foreach ($doc['companies'] as $c) {
+            $company = $this->company($c);
+            $companies[$c['trade_name']] = $company->id;
+            $stats['companies_new'] += (int) $company->wasRecentlyCreated;
         }
 
+        $seen = [];
         foreach ($doc['lines'] as $l) {
-            $line = TransitLine::withTrashed()->where('source', $doc['source'])->where('source_reference', $l['code'])->first();
+            $companyId = $companies[$l['company']] ?? throw new RuntimeException("Linha {$l['code']}: empresa {$l['company']} não está no arquivo.");
+            $line = TransitLine::withTrashed()->where('company_id', $companyId)->where('code', $l['code'])->where('is_demo', false)->first();
             if ($line?->trashed()) {
                 $warnings[] = "Linha {$l['code']} foi excluída no painel: não importada.";
 
                 continue;
             }
+            if ($line && $line->source !== $doc['source']) {
+                $warnings[] = "Linha {$l['code']} já existe com outra fonte ({$line->source}): não alterada.";
+
+                continue;
+            }
             $isNew = ! $line;
-            $line ??= new TransitLine(['source' => $doc['source'], 'source_reference' => $l['code'], 'is_active' => $l['confirmed'] > 0, 'validation_status' => 'pending', 'is_demo' => false]);
+            $line ??= new TransitLine(['company_id' => $companyId, 'source' => $doc['source'], 'is_active' => true, 'validation_status' => 'pending', 'is_demo' => false]);
             $line->fill([
                 'code' => $l['code'], 'name' => $l['name'], 'service_type' => 'metropolitan',
-                'fare_info' => $l['fare'] ? "{$l['fare']} (site da empresa, consultado em {$collected->format('d/m/Y')})" : null,
-                'source_updated_at' => $collected,
+                'fare_info' => $l['fare'] ? "{$l['fare']} (ANTT, tabela de {$updated->format('d/m/Y')})" : null,
+                'source_reference' => $doc['source_reference'], 'source_updated_at' => $updated,
             ]);
-            $line->company_id ??= $companyId;
             $line->municipality_id ??= $municipalities[$l['municipality']] ?? null;
             $line->save();
+            $seen[] = $line->id;
             $stats[$isNew ? 'lines_new' : 'lines_updated']++;
-            if (! $line->is_active) {
-                $stats['lines_off_air']++;
-            }
 
             $changed = false;
             foreach (['ida' => 0, 'volta' => 1] as $key => $direction) {
@@ -84,7 +87,7 @@ final class TimetableImporter
                     [$from, $to] = $direction === 0 ? [$l['origin'], $l['destination']] : [$l['destination'], $l['origin']];
                     $variant = $line->variants()->create(['direction' => $direction, 'origin' => $from, 'destination' => $to]);
                 }
-                $changed = $this->sync($variant, $wanted, $doc['source'], $l['url'], $collected) || $changed;
+                $changed = $this->sync($variant, $wanted, $doc['source'], $doc['source_reference'], $updated) || $changed;
                 $stats['schedules'] += count($wanted);
             }
             if ($changed && ! $isNew && $line->validation_status === 'validated') {
@@ -92,15 +95,25 @@ final class TimetableImporter
             }
         }
 
+        $gone = TransitLine::where('source', $doc['source'])->where('is_active', true)->whereNotIn('id', $seen)->orderBy('code')->pluck('code');
+        if ($gone->isNotEmpty()) {
+            $warnings[] = 'Linhas no ar que saíram da tabela (confira e tire do ar no painel): '.$gone->implode(', ').'.';
+        }
+
         return ['stats' => $stats, 'warnings' => $warnings];
+    }
+
+    /** Acha pelo CNPJ ou pelo nome fantasia; só cria se não existir e nunca muda o que a equipe cadastrou. */
+    private function company(array $c): Company
+    {
+        return Company::where('is_demo', false)->where('cnpj', $c['cnpj'])->first()
+            ?? Company::where('is_demo', false)->where('trade_name', $c['trade_name'])->first()
+            ?? Company::create(['trade_name' => $c['trade_name'], 'legal_name' => $c['legal_name'], 'cnpj' => $c['cnpj'], 'operational_status' => 'active', 'is_demo' => false]);
     }
 
     /** @return array<string, int> */
     private function calendars(): array
     {
-        foreach (self::EXTRA_CALENDARS as $code => $attributes) {
-            ServiceCalendar::firstOrCreate(['code' => $code], $attributes);
-        }
         $ids = ServiceCalendar::pluck('id', 'code')->all();
         foreach (array_merge(...array_values(self::CALENDARS)) as $code) {
             if (! isset($ids[$code])) {
@@ -130,18 +143,18 @@ final class TimetableImporter
     }
 
     /** Troca só o que mudou nas partidas desta fonte; horário cadastrado à mão por outra fonte fica. */
-    private function sync(LineVariant $variant, array $wanted, string $source, string $url, Carbon $collected): bool
+    private function sync(LineVariant $variant, array $wanted, string $source, string $reference, Carbon $updated): bool
     {
         $current = $variant->schedules()->get()->keyBy(fn (Schedule $s) => $s->service_calendar_id.'|'.substr((string) $s->departure_time, 0, 8));
         $remove = $current->where('source', $source)->diffKeys($wanted)->pluck('id');
         $add = array_diff_key($wanted, $current->all());
 
         Schedule::whereIn('id', $remove)->delete();
-        $variant->schedules()->where('source', $source)->update(['source_updated_at' => $collected]);
+        $variant->schedules()->where('source', $source)->update(['source_updated_at' => $updated]);
         $now = now();
         Schedule::insert(array_map(fn (array $d) => [
             'line_variant_id' => $variant->id, 'service_calendar_id' => $d[0], 'departure_time' => $d[1],
-            'source' => $source, 'source_reference' => $url, 'source_updated_at' => $collected,
+            'source' => $source, 'source_reference' => $reference, 'source_updated_at' => $updated,
             'validation_status' => 'pending', 'is_demo' => false, 'created_at' => $now, 'updated_at' => $now,
         ], array_values($add)));
 

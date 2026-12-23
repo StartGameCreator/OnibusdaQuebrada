@@ -9,7 +9,7 @@ import type { LineDetail } from '@/types/api'
 import { DF_CENTER, mapStyle } from '@/modules/maps/mapStyle'
 import { boundsOf, stopFeatures, type LngLat } from '@/modules/maps/route'
 
-type Variant = LineDetail['variants'][number]
+type Variant = Omit<LineDetail['variants'][number], 'next_departures' | 'schedules' | 'stops'> & { stops: Array<{ id: number; name: string; lat: number; lng: number }> }
 
 /** Ida e volta de uma linha, com o trajeto desenhado no mapa. Fica dentro de cada linha do painel. */
 export function LineVariantsEditor({ line }: { line: { id: number; validation_status: string } }) {
@@ -23,7 +23,7 @@ export function LineVariantsEditor({ line }: { line: { id: number; validation_st
 }
 
 function Variants({ line }: { line: { id: number; validation_status: string } }) {
-  const q = useQuery({ queryKey: ['line', String(line.id)], queryFn: () => api<{ data: LineDetail }>(`/lines/${line.id}`) })
+  const q = useQuery({ queryKey: ['admin', 'line', line.id], queryFn: () => api<{ data: { variants: Variant[] } }>(`/admin/lines/${line.id}`) })
   const [selected, setSelected] = useState<number | 'new' | null>(null)
 
   if (q.isLoading) return <Loading />
@@ -75,7 +75,7 @@ function VariantForm({ lineId, variant, validated, nextDirection, onSaved }: {
     },
     onSuccess: async (res) => {
       setRouteChanged(false)
-      await Promise.all([qc.invalidateQueries({ queryKey: ['line', String(lineId)] }), qc.invalidateQueries({ queryKey: ['admin', 'lines'] })])
+      await Promise.all([qc.invalidateQueries({ queryKey: ['line', String(lineId)] }), qc.invalidateQueries({ queryKey: ['admin', 'line', lineId] }), qc.invalidateQueries({ queryKey: ['admin', 'lines'] })])
       onSaved(res.data.id)
     },
   })

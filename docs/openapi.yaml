@@ -218,6 +218,7 @@ paths:
     get: { tags: [Administração], security: [{ bearer: [] }], summary: Linhas (incl. pendentes de validação), responses: { '200': { description: OK } } }
     post: { tags: [Administração], security: [{ bearer: [] }], summary: Cadastra linha com fonte obrigatória, responses: { '201': { description: Criada } } }
   /admin/lines/{line}:
+    get: { tags: [Administração], security: [{ bearer: [] }], summary: "Sentidos, trajeto e paradas (também com a linha fora do ar)", parameters: [{ name: line, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: OK } } }
     put: { tags: [Administração], security: [{ bearer: [] }], summary: Atualiza/valida linha, parameters: [{ name: line, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: OK } } }
   /admin/lines/{line}/variants:
     post: { tags: [Administração], security: [{ bearer: [] }], summary: Cria sentido/itinerário, parameters: [{ name: line, in: path, required: true, schema: { type: integer } }], responses: { '201': { description: Criado } } }

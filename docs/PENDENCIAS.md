@@ -48,7 +48,8 @@
 | Tiles de mapa | Usando estilo demo do MapLibre | Escolher provedor de tiles para produção (o tile.openstreetmap.org não é para alto volume) |
 | OSRM | Não iniciado (Fase 2) | Servidor OSRM próprio ou provedor |
 | Dados SEMOB-DF / ANTT | **Importador GTFS pronto; nenhum feed importado** | Obter o GTFS oficial e rodar `php artisan onibus:import-gtfs` ou enviar em Painel → Importar GTFS; validar no painel |
-| Linhas do Entorno (DF–GO) | Painel pronto para sentidos e trajeto; nenhuma linha cadastrada | Escolher cidade e empresa; conferir linhas e quadro de horários vigentes nas planilhas da ANTT (Informações operacionais do Semiurbano). Os arquivos de trajeto da ANTT vistos em 23/12/2026 não incluem o Entorno: pedir o itinerário à empresa ou à ANTT |
+| Linhas do Entorno (DF–GO) | UTB: 265 linhas prontas para importar (`onibus:import-horarios`) | Validar com a UTB as 144 linhas fora do ar. Taguatur, Amazônia Inter, Central Expresso, Kandango/Catedral, Rota do Sol e Coletivo do Entorno: sem tabela oficial acessível; falta a planilha "Quadro de Horários" da ANTT ou a tabela da empresa. As viagens da ANTT (dados abertos) trazem a hora real de saída, não a programada: servem só para conferir |
+| Trajeto gerado pelo rastreio | Não existe: o histórico de posições é gravado (1 ponto a cada 30 s), mas nada monta o trajeto da linha | Serviço que monte o trajeto a partir de operações reais, com conferência no painel |
 | Identidade visual Marketplace | Site é SPA; só `theme-color #ffe600` visível | Acesso ao código/manual de marca para alinhar amarelo e tipografia |
 | Ícones PNG | Gerados por script a partir do SVG | Revisão por designer |
 | Web Push (VAPID) | Estrutura pronta (minishlink/web-push), sem chaves | Gerar chaves VAPID, HTTPS, testar em Android e iPhone (iOS só com app instalado, 16.4+) |

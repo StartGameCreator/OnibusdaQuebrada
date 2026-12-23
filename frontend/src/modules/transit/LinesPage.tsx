@@ -1,12 +1,14 @@
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ChevronRight, Search } from 'lucide-react'
 import { api } from '@/services/api'
 import { DemoBadge } from '@/components/Badges'
 import { Empty, ErrorState, Loading, PageHeader } from '@/components/States'
 import type { LineSummary, Municipality } from '@/types/api'
 import { AdSlot } from '@/modules/advertising/AdSlot'
+
+interface LinesResponse { data: LineSummary[]; meta: { total: number; current_page: number; last_page: number } }
 
 export function LinesPage() {
   const [q, setQ] = useState('')
@@ -19,15 +21,19 @@ export function LinesPage() {
     staleTime: 24 * 3600_000,
   })
 
-  const lines = useQuery({
+  const lines = useInfiniteQuery({
     queryKey: ['lines', term, municipality],
-    queryFn: () => {
-      const p = new URLSearchParams()
+    initialPageParam: 1,
+    getNextPageParam: (last: LinesResponse) => (last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined),
+    queryFn: ({ pageParam }) => {
+      const p = new URLSearchParams({ page: String(pageParam) })
       if (term) p.set('q', term)
       if (municipality) p.set('municipality_id', municipality)
-      return api<{ data: LineSummary[]; meta: { total: number } }>(`/lines?${p}`)
+      return api<LinesResponse>(`/lines?${p}`)
     },
   })
+
+  const list = lines.data?.pages.flatMap((p) => p.data)
 
   return (
     <>
@@ -49,14 +55,14 @@ export function LinesPage() {
 
       {lines.isLoading && <Loading />}
       {lines.error && <ErrorState error={lines.error} />}
-      {lines.data && lines.data.data.length === 0 && (
+      {list?.length === 0 && (
         <Empty title="Nenhuma linha encontrada">
           O catálogo é alimentado apenas por dados oficiais importados e validados. Novas linhas aparecem conforme as fontes forem integradas.
         </Empty>
       )}
 
       <ul className="mt-3 space-y-2 px-4">
-        {lines.data?.data.map((l) => (
+        {list?.map((l) => (
           <li key={l.id}>
             <Link to={`/linhas/${l.id}`} className="surface flex items-center gap-3 p-3">
               <span className="min-w-14 rounded-lg px-2 py-1.5 text-center text-sm font-bold" style={{ background: l.color ?? '#171717', color: l.color ? '#171717' : '#FFD500' }}>
@@ -74,6 +80,11 @@ export function LinesPage() {
           </li>
         ))}
       </ul>
+      {lines.hasNextPage && (
+        <div className="p-4">
+          <button className="btn-ghost w-full" disabled={lines.isFetchingNextPage} onClick={() => lines.fetchNextPage()}>{lines.isFetchingNextPage ? 'Carregando…' : 'Ver mais linhas'}</button>
+        </div>
+      )}
     </>
   )
 }

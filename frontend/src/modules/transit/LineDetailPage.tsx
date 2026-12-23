@@ -70,7 +70,7 @@ export function LineDetailPage() {
 
             {variant.next_departures.length > 0 && (
               <div className="mt-3 rounded-xl bg-brand/20 p-3">
-                <p className="text-xs font-semibold">Próximas partidas hoje</p>
+                <p className="text-xs font-semibold">Próximas partidas hoje{variant.schedules.some((s) => s.validation_status === 'pending') && ' (aguardando validação)'}</p>
                 <p className="mt-1 text-lg font-extrabold tabular-nums">{variant.next_departures.join(' · ')}</p>
               </div>
             )}

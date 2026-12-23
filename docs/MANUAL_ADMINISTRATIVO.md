@@ -21,9 +21,10 @@ O painel fica em **/admin**. Todo acesso é verificado no servidor; empresas nã
 
 7. **Importar GTFS** (Painel → Importar GTFS ou `php artisan onibus:import-gtfs arquivo.zip --source=SEMOB-DF`): traz pontos, terminais, linhas, trajetos, sequência de paradas, calendários e horários. Tudo entra "aguardando validação". Reenviar o mesmo feed atualiza.
 8. **Terminais e pontos:** cadastro manual tocando no mapa; aba "Sequência de paradas" define a ordem dos pontos de cada sentido.
-9. **Horários e feriados:** cole a grade ("05:10 05:40 …") por sentido e calendário, com a fonte; cadastre feriados distritais, municipais e móveis.
-10. **Rádio web:** URL oficial do streaming, API Now Playing do AzuraCast e grade de programação (perfil Administrador da rádio).
-11. **Convite:** cada empresa tem um código de convite (Empresas); os profissionais o informam no Perfil. Gere um novo se vazar.
+9. **Horários das empresas:** `php artisan onibus:import-horarios` cadastra linhas e horários publicados pela UTB. Linha "fora do ar" não aparece ao passageiro: confira a grade com a empresa e toque em **Validar** para colocar no ar.
+10. **Horários e feriados:** cole a grade ("05:10 05:40 …") por sentido e calendário, com a fonte; cadastre feriados distritais, municipais e móveis.
+11. **Rádio web:** URL oficial do streaming, API Now Playing do AzuraCast e grade de programação (perfil Administrador da rádio).
+12. **Convite:** cada empresa tem um código de convite (Empresas); os profissionais o informam no Perfil. Gere um novo se vazar.
 
 ## Regras de dados
 - **Nunca** cadastrar linha, itinerário ou horário sem fonte. Na dúvida, deixe pendente.

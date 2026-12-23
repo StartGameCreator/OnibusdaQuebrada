@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domains\Administration\Services\AuditLogger;
+use App\Domains\Schedule\Models\Schedule;
 use App\Domains\Transit\Models\LineVariant;
 use App\Domains\Transit\Models\TransitLine;
 use App\Http\Controllers\Controller;
@@ -24,13 +25,30 @@ class TransitLineController extends Controller
     public function index(Request $request): JsonResponse
     {
         $this->authorize('create', TransitLine::class);
+        $request->validate(['q' => ['nullable', 'string', 'max:60'], 'per_page' => ['nullable', 'integer', 'between:1,1000']]);
+        $q = trim((string) $request->query('q'));
 
         return response()->json(
             TransitLine::with(['company:id,trade_name', 'variants' => fn ($q) => $q->orderBy('direction')->orderBy('id')])
                 ->when($request->filled('validation_status'), fn ($q) => $q->where('validation_status', (string) $request->input('validation_status')))
-                ->orderBy('code')
-                ->paginate(50)
+                ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w->whereLikeText('code', $q.'%')->orWhereLikeText('name', '%'.$q.'%')))
+                ->orderBy('code')->orderBy('id')
+                ->paginate($request->integer('per_page') ?: 50)
         );
+    }
+
+    /** GET /api/v1/admin/lines/{line} — sentidos com trajeto e paradas, mesmo com a linha fora do ar */
+    public function show(TransitLine $line): JsonResponse
+    {
+        $this->authorize('update', $line);
+        $line->load(['variants' => fn ($q) => $q->orderBy('direction')->orderBy('id'), 'variants.stops']);
+
+        return response()->json(['data' => ['id' => $line->id, 'variants' => $line->variants->map(fn (LineVariant $v) => [
+            'id' => $v->id, 'direction' => $v->direction, 'direction_label' => $v->directionLabel(),
+            'origin' => $v->origin, 'destination' => $v->destination, 'headsign' => $v->headsign,
+            'itinerary_text' => $v->itinerary_text, 'route' => $v->route_geojson,
+            'stops' => $v->stops->map(fn ($s) => ['id' => $s->id, 'code' => $s->code, 'name' => $s->name, 'lat' => $s->lat, 'lng' => $s->lng]),
+        ])]]);
     }
 
     /** POST /api/v1/admin/lines */
@@ -48,6 +66,10 @@ class TransitLineController extends Controller
     {
         $this->authorize('update', $line);
         $line->update($this->validated($request, $line));
+        // Quem valida a linha conferiu também a grade dela
+        if ($request->input('validation_status') === 'validated') {
+            Schedule::whereIn('line_variant_id', $line->variants()->select('id'))->where('validation_status', 'pending')->update(['validation_status' => 'validated']);
+        }
         $this->audit->log('transit.line.updated', $line, ['validation_status' => $line->validation_status]);
 
         return response()->json(['data' => $line]);

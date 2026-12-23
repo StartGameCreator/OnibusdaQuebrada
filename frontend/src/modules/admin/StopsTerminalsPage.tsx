@@ -104,7 +104,7 @@ function PlaceEditor({ kind }: { kind: 'terminal' | 'stop' }) {
 
 function SequenceEditor() {
   const qc = useQueryClient()
-  const lines = useQuery({ queryKey: ['admin', 'lines'], queryFn: () => api<{ data: LineRow[] }>('/admin/lines') })
+  const lines = useQuery({ queryKey: ['admin', 'lines', 'all'], queryFn: () => api<{ data: LineRow[] }>('/admin/lines?per_page=1000') })
   const [variantId, setVariantId] = useState<number | null>(null)
   const [search, setSearch] = useState('')
   const [sequence, setSequence] = useState<StopRow[] | null>(null)
@@ -114,7 +114,7 @@ function SequenceEditor() {
     queryKey: ['admin', 'variant-stops', variantId],
     enabled: !!lineOfVariant,
     queryFn: async () => {
-      const d = await api<{ data: { variants: Array<{ id: number; stops: StopRow[] }> } }>(`/lines/${lineOfVariant!.id}`)
+      const d = await api<{ data: { variants: Array<{ id: number; stops: StopRow[] }> } }>(`/admin/lines/${lineOfVariant!.id}`)
       return d.data.variants.find((v) => v.id === variantId)?.stops ?? []
     },
   })

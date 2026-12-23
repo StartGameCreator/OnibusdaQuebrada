@@ -104,6 +104,14 @@ class TimetableImportTest extends TestCase
         $this->assertTrue(TransitLine::where('code', 'T2')->first()->is_active);
     }
 
+    public function test_line_page_lists_weekdays_before_weekend_whatever_the_first_departure(): void
+    {
+        $this->write(['DOM' => ['04:00'], 'SAB' => ['05:00'], 'DU' => ['06:00'], 'SSSSSNN|2099-12-27' => ['03:00']]);
+        $this->artisan('onibus:import-horarios', ['path' => $this->file])->assertSuccessful();
+        $schedules = $this->getJson('/api/v1/lines/'.TransitLine::first()->id)->assertOk()->json('data.variants.0.schedules');
+        $this->assertSame(['Dias úteis', 'Segunda a sexta, até 27/12/2099', 'Sábados', 'Domingos', 'Feriados'], array_column($schedules, 'calendar'));
+    }
+
     public function test_bad_time_imports_nothing(): void
     {
         $this->write(['DU' => ['05:00', '25:00']]);

@@ -51,7 +51,7 @@ class LineController extends Controller
             // tabela com validade vencida não aparece ao passageiro
             'variants.schedules' => fn ($q) => $q->whereHas('calendar', fn ($c) => $c->whereNull('ends_on')->orWhereDate('ends_on', '>=', now(ScheduleQuery::TZ)->toDateString()))
                 ->orderBy('departure_time'),
-            'variants.schedules.calendar:id,code,name',
+            'variants.schedules.calendar',
             'variants.stops',
         ]);
 
@@ -82,7 +82,7 @@ class LineController extends Controller
                     'is_accessible' => $s->is_accessible,
                     'waiting' => StopDemandService::present($counts[$s->id] ?? 0),
                 ])->values(),
-                'schedules' => $v->schedules->groupBy(fn ($s) => $s->calendar->code)->map(fn ($group) => [
+                'schedules' => $v->schedules->groupBy(fn ($s) => $s->calendar->code)->sortBy(fn ($group) => $group->first()->calendar->displayOrder())->map(fn ($group) => [
                     'calendar' => $group->first()->calendar->name,
                     'departures' => $group->map(fn ($s) => substr((string) $s->departure_time, 0, 5))->values(),
                     'validation_status' => $group->contains('validation_status', 'pending') ? 'pending' : 'validated',

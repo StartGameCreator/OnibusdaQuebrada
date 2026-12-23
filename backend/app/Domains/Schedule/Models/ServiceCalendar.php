@@ -25,6 +25,14 @@ class ServiceCalendar extends Model
         return $this->hasMany(Schedule::class);
     }
 
+    /** Ordem de exibição: pelo primeiro dia da semana em que roda; só feriado por último; com validade depois da fixa. */
+    public function displayOrder(): string
+    {
+        $first = array_search(true, array_map(fn (string $day) => (bool) $this->{$day}, self::DAYS), true);
+
+        return ($first === false ? count(self::DAYS) : $first).' '.($this->ends_on?->toDateString() ?? '').' '.$this->code;
+    }
+
     /** Indica se o calendário opera na data (feriados exigem informação externa). */
     public function runsOn(CarbonInterface $date, bool $isHoliday = false): bool
     {

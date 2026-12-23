@@ -3,6 +3,7 @@
   "source_reference": "Quadro de horários - 14-12-2026.xlsx",
   "fare_reference": "Relação de empresas, linhas e tarifas do semiurbano, atualizada em 14/12/2026",
   "updated_at": "2026-12-14",
+  "fare_note": "ANTT, tabela de 14/12/2026",
   "notes": "Só linhas entre o DF e o Entorno. Ficaram de fora partidas sem dia marcado na planilha e as 4 partidas da linha 7701 para Taguatinga (o número é da linha do Gama).",
   "companies": [
     {"trade_name": "UTB", "legal_name": "UNIÃO TRANSPORTE BRASÍLIA LTDA", "cnpj": "37098480000185"},

@@ -235,7 +235,7 @@ function StudioVideoForm() {
   return (
     <form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate() }} className="surface space-y-3 p-4">
       <h2 className="font-bold">Câmera do estúdio (vídeo do locutor)</h2>
-      <p className="text-xs text-neutral-500">Aparece no topo do site da rádio, sem som (o áudio vem do player). Aceita a live do YouTube (link do vídeo ou do canal: youtube.com/channel/UC…/live), Vimeo, Facebook ou uma transmissão própria em HTTPS (.m3u8, .mp4, .webm). Você pode colar o link ou o código &lt;iframe&gt;.</p>
+      <p className="text-xs text-neutral-500">Aparece no topo do site da rádio, sem som (o áudio vem do player). Aceita a live do YouTube (link do vídeo ou do canal: youtube.com/channel/UC…/live), Vimeo, Facebook, a live do TikTok (tiktok.com/@perfil/live, que abre no TikTok porque ele não deixa embutir) ou uma transmissão própria em HTTPS (.m3u8, .mp4, .webm). Você pode colar o link ou o código &lt;iframe&gt;.</p>
       <label className="label">Link do vídeo<input className="field" placeholder="https://www.youtube.com/channel/UC…/live" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} /></label>
       <label className="label">Título da janela (opcional)<input className="field" maxLength={80} placeholder="Estúdio ao vivo" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} /> Mostrar o vídeo no site</label>

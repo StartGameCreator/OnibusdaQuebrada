@@ -22,7 +22,7 @@ export function SchedulesAdminPage() {
 
 function ScheduleEditor() {
   const qc = useQueryClient()
-  const lines = useQuery({ queryKey: ['admin', 'lines'], queryFn: () => api<{ data: LineRow[] }>('/admin/lines') })
+  const lines = useQuery({ queryKey: ['admin', 'lines', 'all'], queryFn: () => api<{ data: LineRow[] }>('/admin/lines?per_page=1000') })
   const calendars = useQuery({ queryKey: ['admin', 'calendars'], queryFn: () => api<{ data: Calendar[] }>('/admin/calendars') })
   const [variantId, setVariantId] = useState('')
   const [calendarId, setCalendarId] = useState('')

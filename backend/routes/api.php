@@ -1520,6 +1520,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
             Route::get('lines', [TransitLineController::class, 'index'])->name('lines.index');
             Route::post('lines', [TransitLineController::class, 'store'])->name('lines.store');
+            Route::get('lines/{line}', [TransitLineController::class, 'show'])->name('lines.show');
             Route::put('lines/{line}', [TransitLineController::class, 'update'])->name('lines.update');
             Route::post('lines/{line}/variants', [TransitLineController::class, 'storeVariant'])->name('lines.variants.store');
             Route::put('variants/{variant}', [TransitLineController::class, 'updateVariant'])->name('variants.update');

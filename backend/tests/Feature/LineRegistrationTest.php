@@ -94,6 +94,40 @@ class LineRegistrationTest extends TestCase
         ])->assertCreated();
     }
 
+    public function test_route_edit_reaches_public_line_and_requires_new_validation(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $line = TransitLine::factory()->create(['validation_status' => 'validated', 'is_demo' => false]);
+        $variantId = $this->postJson("/api/v1/admin/lines/{$line->id}/variants", [
+            'direction' => 0, 'origin' => 'A', 'destination' => 'B', 'headsign' => 'Via Centro',
+        ])->assertCreated()->json('data.id');
+
+        // Mudar só o texto não derruba a validação
+        $this->putJson("/api/v1/admin/variants/{$variantId}", ['itinerary_text' => 'Rua 1'])->assertOk();
+        $this->assertSame('validated', $line->fresh()->validation_status);
+
+        $route = ['type' => 'LineString', 'coordinates' => [[-47.88, -15.79], [-47.87, -15.78]]];
+        $this->putJson("/api/v1/admin/variants/{$variantId}", ['route_geojson' => $route])->assertOk();
+        $this->assertSame('pending', $line->fresh()->validation_status);
+        $this->getJson("/api/v1/lines/{$line->id}")->assertOk()->assertJsonPath('data.variants.0.route', $route);
+    }
+
+    public function test_invalid_route_and_repeated_headsign_are_refused(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $line = TransitLine::factory()->create();
+        $url = "/api/v1/admin/lines/{$line->id}/variants";
+        $base = ['direction' => 0, 'origin' => 'A', 'destination' => 'B', 'headsign' => 'Via Centro'];
+        $this->postJson($url, $base)->assertCreated();
+        $this->postJson($url, $base)->assertUnprocessable()->assertJsonValidationErrors('headsign');
+        $this->postJson($url, [...$base, 'direction' => 1])->assertCreated();
+
+        foreach ([[[-47.88, -15.79]], [[-47.88, -95], [-47.87, -15.78]], [['x', 1], [2, 3]], [[-47.88], [-47.87, -15.78]]] as $coordinates) {
+            $this->postJson($url, [...$base, 'headsign' => null, 'route_geojson' => ['type' => 'LineString', 'coordinates' => $coordinates]])
+                ->assertUnprocessable()->assertJsonValidationErrors('route_geojson.coordinates');
+        }
+    }
+
     public function test_company_staff_and_passengers_cannot_register_lines(): void
     {
         foreach ([['transport_company', 'owner'], ['fleet_manager', 'fleet_manager'], ['driver', 'driver']] as [$role, $position]) {

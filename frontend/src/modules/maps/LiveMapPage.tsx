@@ -5,13 +5,14 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { Accessibility, X } from 'lucide-react'
 import { DemoBadge, FreshnessBadge } from '@/components/Badges'
 import { useNow } from '@/hooks/useNow'
-import type { LiveVehicle, Occurrence } from '@/types/api'
+import type { LineDetail, LiveVehicle, Occurrence } from '@/types/api'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/services/api'
 import { STATUS_COLOR } from '@/modules/occurrences/categories'
 import { useOccurrenceStream } from '@/modules/occurrences/useOccurrenceStream'
 import { classifyFreshness, FRESHNESS_COLOR, timeAgo } from './freshness'
 import { DF_CENTER, LABEL_FONT, mapStyle } from './mapStyle'
+import { routeBounds, routeFeatures, stopFeatures } from './route'
 import { useLiveVehicles } from './useLiveVehicles'
 import { FilterBar, useCompanyName, type FleetFilter } from '@/modules/fleet/FilterBar'
 import { OnboardButton } from '@/modules/fleet/OnboardButton'
@@ -45,6 +46,19 @@ export function LiveMapPage() {
     m.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }), 'top-right')
 
     m.on('load', () => {
+      // Trajeto e paradas da linha aberta (?linha=), por baixo dos ônibus
+      m.addSource('line-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+      m.addLayer({ id: 'line-route-border', type: 'line', source: 'line-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#171717', 'line-width': 8 } })
+      m.addLayer({ id: 'line-route', type: 'line', source: 'line-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFD500', 'line-width': 4 } })
+      m.addSource('line-stops', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+      m.addLayer({ id: 'line-stops', type: 'circle', source: 'line-stops', paint: { 'circle-color': '#FFFFFF', 'circle-radius': 6, 'circle-stroke-width': 3, 'circle-stroke-color': '#171717' } })
+      m.on('click', 'line-stops', (e) => {
+        // Ônibus em cima do ponto: o toque é do ônibus
+        if (m.queryRenderedFeatures(e.point, { layers: ['vehicle', 'clusters'] }).length) return
+        const name = e.features?.[0]?.properties?.name
+        if (name) new maplibregl.Popup({ closeButton: true }).setLngLat(e.lngLat).setText(`Parada: ${name}`).addTo(m)
+      })
+
       // Agrupamento de marcadores para suportar muitos veículos simultâneos
       m.addSource('vehicles', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 40, clusterMaxZoom: 13 })
       m.addLayer({
@@ -90,7 +104,7 @@ export function LiveMapPage() {
         const zoom = await (m.getSource('vehicles') as GeoJSONSource).getClusterExpansionZoom(f.properties.cluster_id)
         m.easeTo({ center: (f.geometry as GeoJSON.Point).coordinates as [number, number], zoom })
       })
-      for (const layer of ['vehicle', 'clusters']) {
+      for (const layer of ['vehicle', 'clusters', 'line-stops']) {
         m.on('mouseenter', layer, () => (m.getCanvas().style.cursor = 'pointer'))
         m.on('mouseleave', layer, () => (m.getCanvas().style.cursor = ''))
       }
@@ -132,16 +146,35 @@ export function LiveMapPage() {
     })
   }, [occurrences.data, ready])
 
+  // Trajeto da linha aberta
+  const line = useQuery({ queryKey: ['line', String(lineId)], enabled: !!lineId, queryFn: () => api<{ data: LineDetail }>(`/lines/${lineId}`) })
+  const variants = lineId ? line.data?.data.variants : undefined
+  const fitted = useRef<number | null>(null)
+  useEffect(() => {
+    const m = map.current
+    if (!ready || !m) return
+    const list = variants ?? []
+    ;(m.getSource('line-route') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: routeFeatures(list) })
+    ;(m.getSource('line-stops') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: stopFeatures(list) })
+    const bounds = routeBounds(list)
+    if (bounds && lineId && fitted.current !== lineId) {
+      fitted.current = lineId
+      m.fitBounds(bounds, { padding: { top: 140, bottom: 90, left: 50, right: 50 }, maxZoom: 15, duration: 0 })
+    }
+  }, [variants, ready, lineId])
+
   const selected = useMemo(() => vehicles.find((v) => v.vehicle_id === selectedId) ?? null, [vehicles, selectedId])
 
   return (
     <div className="relative h-[calc(100dvh-4.5rem)]">
-      <div ref={container} className="absolute inset-0" role="application" aria-label="Mapa de ônibus em tempo real" />
+      <div ref={container} className="h-full w-full" role="application" aria-label="Mapa de ônibus em tempo real" />
 
       <FilterBar value={filter} onChange={setFilter} className="absolute inset-x-3 top-3 z-10 pr-12" />
 
       <div className="surface absolute left-3 top-[4.25rem] px-3 py-2 text-xs">
+        {lineId && line.data && <p className="font-semibold">Linha {line.data.data.code} {line.data.data.is_demo && <DemoBadge />}</p>}
         <p className="font-semibold">{vehicles.length} ônibus no mapa</p>
+        {lineId && line.data && routeFeatures(variants ?? []).length === 0 && <p className="text-neutral-500">Trajeto ainda não cadastrado</p>}
         <p className="text-neutral-500">{realtime ? 'Atualização em tempo real' : 'Atualizando a cada 10 s'}</p>
         {error && <p className="text-alert">Falha ao carregar posições</p>}
       </div>

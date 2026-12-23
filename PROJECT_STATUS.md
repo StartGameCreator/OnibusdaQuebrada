@@ -1,6 +1,10 @@
 # PROJECT_STATUS — Ônibus da Quebrada
 
-Atualizado em 22/12/2026.
+Atualizado em 23/12/2026.
+
+> **23/12/2026 — trajeto das linhas no mapa:** em `/admin/linhas`, cada linha ganhou "Sentidos e trajeto" (ida, volta e desenho do trajeto tocando no mapa); mudar o trajeto de uma linha validada pede nova validação. O mapa aberto por uma linha mostra o trajeto e as paradas. Continua no MapLibre/OpenStreetMap, sem Google. Corrigido também o mapa do passageiro, que ficava com altura zero (o CSS do MapLibre vencia o `absolute`). Nenhuma linha real cadastrada ainda.
+
+> **23/12/2026 — horários oficiais do Entorno:** `php artisan onibus:import-horarios` cadastra 7 empresas, 507 linhas e 7.186 partidas do Quadro de Horários da ANTT de 14/12/2026, com as tarifas da ANTT da mesma data (`database/data/horarios-entorno.json`), sem trajeto. Tudo entra no ar com o aviso "aguardando validação". Reimportar só muda o que mudou na tabela. Validar a linha valida também os horários. Painel e lista pública de linhas ganharam páginas. O rastreio ainda não gera o trajeto sozinho.
 
 > **22/12/2026 — acesso ao painel pelo menu lateral (ADR-091):** botão de engrenagem "Configurações Administrativas" no menu que abre da esquerda, no Ônibus e em 12 sites, só para a equipe; dos outros sites abre o painel já conectado (`POST /auth/handoff` com `to=painel`). No site central, o botão fica no menu e em Minha conta. A lista "Seus serviços" de Minha conta virou mosaico de ícones, 4 por fila. Barbeiros ficou de fora: o menu abre da direita.
 >

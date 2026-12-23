@@ -12,14 +12,14 @@ import { AdSlot } from '@/modules/advertising/AdSlot'
 
 export function LineDetailPage() {
   const { id } = useParams()
-  const [dir, setDir] = useState(0)
+  const [variantId, setVariantId] = useState<number | null>(null)
   const q = useQuery({ queryKey: ['line', id], queryFn: () => api<{ data: LineDetail }>(`/lines/${id}`) })
 
   if (q.isLoading) return <Loading />
   if (q.error || !q.data) return <ErrorState error={q.error} />
 
   const line = q.data.data
-  const variant = line.variants.find((v) => v.direction === dir) ?? line.variants[0]
+  const variant = line.variants.find((v) => v.id === variantId) ?? line.variants[0]
 
   return (
     <article className="pb-6">
@@ -50,7 +50,7 @@ export function LineDetailPage() {
                 key={v.id}
                 role="tab"
                 aria-selected={variant?.id === v.id}
-                onClick={() => setDir(v.direction)}
+                onClick={() => setVariantId(v.id)}
                 className={`min-h-11 rounded-lg px-2 text-sm font-semibold ${variant?.id === v.id ? 'bg-white shadow dark:bg-neutral-800' : ''}`}
               >
                 {v.direction_label}: {v.destination}
@@ -60,7 +60,7 @@ export function LineDetailPage() {
         )}
 
         <Link to={`/mapa?linha=${line.id}`} className="btn-primary w-full">
-          <MapPinned size={18} /> Ver ônibus desta linha no mapa
+          <MapPinned size={18} /> Ver trajeto e ônibus no mapa
         </Link>
 
         {variant && (
@@ -70,7 +70,7 @@ export function LineDetailPage() {
 
             {variant.next_departures.length > 0 && (
               <div className="mt-3 rounded-xl bg-brand/20 p-3">
-                <p className="text-xs font-semibold">Próximas partidas hoje</p>
+                <p className="text-xs font-semibold">Próximas partidas hoje{variant.schedules.some((s) => s.validation_status === 'pending') && ' (aguardando validação)'}</p>
                 <p className="mt-1 text-lg font-extrabold tabular-nums">{variant.next_departures.join(' · ')}</p>
               </div>
             )}

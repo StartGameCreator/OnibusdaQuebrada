@@ -14,16 +14,17 @@ O painel fica em **/admin**. Todo acesso é verificado no servidor; empresas nã
 1. **Painel de controle** (`/admin`): abra pelo botão de engrenagem **Configurações Administrativas**, no menu que desliza da esquerda no Ônibus e nos sites (só aparece para quem é da equipe). a busca acha qualquer função pelo nome; o mosaico mostra os setores, e o número vermelho é o que está pendente em cada um. Toque no setor para ver as pendências e as funções dele. O menu lateral segue os mesmos setores. Cada pessoa vê só o que o seu perfil alcança.
 2. **Empresas → Vínculos**: aprove motoristas/cobradores somente após conferir a identidade e a matrícula. Aprovar concede o papel correspondente; revogar retira.
 3. **Veículos**: aprove veículos pedidos por motoristas (situação *Aguardando aprovação*). Placa duplicada é bloqueada automaticamente.
-4. **Linhas**: cadastre manualmente apenas com **fonte oficial** (ex.: SEMOB-DF, ANTT, operadora). Toda linha entra *Aguardando validação*; valide depois de conferir com a fonte.
+4. **Linhas**: cadastre manualmente apenas com **fonte oficial** (ex.: SEMOB-DF, ANTT, operadora). Toda linha entra *Aguardando validação*; valide depois de conferir com a fonte. Em **Sentidos e trajeto**, dentro da linha, cadastre a ida e a volta e desenhe o trajeto tocando no mapa, na ordem em que o ônibus passa. Mudar o trajeto de uma linha validada devolve a linha para *Aguardando validação*.
 
 5. **Ocorrências** (administradores, moderadores e fiscais): **Oficializar** transforma um relato em informação oficial (vermelho no mapa); **Resolvida** e **Descartar** retiram o alerta. Quem relatou só é visível aqui, nunca para o público.
-6. **Pontos de parada:** cadastrados pela API (`POST /admin/stops`, `PUT /admin/variants/{id}/stops`) com fonte oficial. Sem pontos cadastrados, a contagem de passageiros aguardando não aparece. Tela de edição: pendente.
+6. **Pontos de parada:** cadastrados em Terminais e pontos, com fonte oficial. Sem pontos cadastrados, a contagem de passageiros aguardando não aparece.
 
 7. **Importar GTFS** (Painel → Importar GTFS ou `php artisan onibus:import-gtfs arquivo.zip --source=SEMOB-DF`): traz pontos, terminais, linhas, trajetos, sequência de paradas, calendários e horários. Tudo entra "aguardando validação". Reenviar o mesmo feed atualiza.
 8. **Terminais e pontos:** cadastro manual tocando no mapa; aba "Sequência de paradas" define a ordem dos pontos de cada sentido.
-9. **Horários e feriados:** cole a grade ("05:10 05:40 …") por sentido e calendário, com a fonte; cadastre feriados distritais, municipais e móveis.
-10. **Rádio web:** URL oficial do streaming, API Now Playing do AzuraCast e grade de programação (perfil Administrador da rádio).
-11. **Convite:** cada empresa tem um código de convite (Empresas); os profissionais o informam no Perfil. Gere um novo se vazar.
+9. **Horários das empresas:** `php artisan onibus:import-horarios` cadastra empresas, linhas, tarifas e horários da ANTT para o Entorno. A linha aparece ao passageiro com o aviso "aguardando validação": confira a grade e toque em **Validar** para tirar o aviso.
+10. **Horários e feriados:** cole a grade ("05:10 05:40 …") por sentido e calendário, com a fonte; cadastre feriados distritais, municipais e móveis.
+11. **Rádio web:** URL oficial do streaming, API Now Playing do AzuraCast e grade de programação (perfil Administrador da rádio).
+12. **Convite:** cada empresa tem um código de convite (Empresas); os profissionais o informam no Perfil. Gere um novo se vazar.
 
 ## Regras de dados
 - **Nunca** cadastrar linha, itinerário ou horário sem fonte. Na dúvida, deixe pendente.

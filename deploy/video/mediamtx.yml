@@ -17,6 +17,7 @@ playback: no
 rtsp: no
 webrtc: no
 srt: no
+moq: no
 
 rtmp: yes
 rtmpAddress: :1935
@@ -28,7 +29,8 @@ hlsSegmentCount: 7
 hlsSegmentDuration: 2s
 hlsAlwaysRemux: no
 
-# Publicar exige a chave da rádio (conferida pela API); assistir é público
+# Publicar exige a chave da rádio (conferida pela API); assistir é público.
+# Na 1.23 o authHTTPExclude aparece como "deprecated": conferir o substituto antes de atualizar a versão.
 authMethod: http
 authHTTPAddress: http://127.0.0.1:1/desligado
 authHTTPExclude:

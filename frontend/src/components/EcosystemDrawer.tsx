@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { Link, NavLink } from 'react-router'
-import { AlertTriangle, Bell, Building2, Bus, Car, Download, ExternalLink, Home, Map, Megaphone, Music, Newspaper, Radio, Repeat2, Route, Settings, ShoppingBag, User, Wrench, X, GraduationCap, PartyPopper, Landmark, CarTaxiFront, Hammer } from 'lucide-react'
+import { AlertTriangle, Bell, Bus, Download, ExternalLink, Home, Map, Radio, Route, Settings, ShoppingBag, User, X } from 'lucide-react'
 import { LogoMark } from './Logo'
 import { ECOSYSTEM } from '@/ecosystem'
+import { EcosystemGrid } from './EcosystemGrid'
 import { useMe } from '@/modules/auth/useMe'
 import { ADMIN_ROLES, hasRole } from '@/stores/authStore'
 
@@ -16,17 +17,6 @@ const appLinks = [
   { to: '/radio', label: 'Rádio no app', icon: Radio },
   { to: '/perfil', label: 'Meu perfil', icon: User },
   { to: '/instalar', label: 'Instalar o app', icon: Download },
-]
-
-const others = [
-  { ...ECOSYSTEM.radio, icon: Radio },
-  { ...ECOSYSTEM.noticias, icon: Newspaper },
-  { ...ECOSYSTEM.imoveis, icon: Building2 },
-  { ...ECOSYSTEM.gambiras, icon: Repeat2 },
-  { ...ECOSYSTEM.carangos, icon: Car },
-  { ...ECOSYSTEM.cultura, icon: Music },
-  { ...ECOSYSTEM.profissionais, icon: Wrench }, { ...ECOSYSTEM.cursos, icon: GraduationCap }, { ...ECOSYSTEM.eventos, icon: PartyPopper }, { ...ECOSYSTEM.politica, icon: Landmark }, { ...ECOSYSTEM.motorista, icon: CarTaxiFront }, { ...ECOSYSTEM.marceneiro, icon: Hammer },
-  { ...ECOSYSTEM.anuncie, icon: Megaphone },
 ]
 
 /**
@@ -107,15 +97,9 @@ export function EcosystemDrawer({ open, onClose }: { open: boolean; onClose: () 
           ))}
         </nav>
 
-        <nav aria-label="Ecossistema Daquebrada" className="px-2">
-          <p className={heading}>Ecossistema Daquebrada</p>
-          {others.map(({ name, url, tagline, icon: Icon }) => (
-            <a key={url} href={url} rel="noopener" className={`${item} min-h-14 hover:bg-black/5 dark:hover:bg-white/10`}>
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand/30 dark:bg-white/10"><Icon size={18} /></span>
-              <span className="min-w-0 flex-1"><span className="block">{name}</span><span className="block truncate text-xs font-normal text-neutral-500">{tagline}</span></span>
-              <ExternalLink size={14} className="text-neutral-400" />
-            </a>
-          ))}
+        <nav aria-label="Ecossistema Daquebrada" className="mt-3 bg-ink px-2 pb-3 text-paper">
+          <p className={`${heading} text-neutral-400`}>Ecossistema Daquebrada</p>
+          <EcosystemGrid current="onibus" />
         </nav>
 
         <div className="mt-auto space-y-1 px-5 py-5 text-xs text-neutral-500">

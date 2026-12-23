@@ -1,15 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router'
-import { BookOpenCheck, Briefcase, Building2, Bus, Car, ExternalLink, GraduationCap, Home, LogIn, Megaphone, Music, Newspaper, Radio, Repeat2, ShieldCheck, ShoppingBag, X, PartyPopper, Landmark, CarTaxiFront, Hammer } from 'lucide-react'
+import { BookOpenCheck, GraduationCap, Home, LogIn, ShieldCheck, X } from 'lucide-react'
 import { LogoMark } from './Logo'
 import { AdminAccess } from './AdminAccess'
-import { ECOSYSTEM } from '@/ecosystem'
+import { EcosystemGrid } from './EcosystemGrid'
 import { useAreas } from '@/lib'
-
-const eco = [
-  { ...ECOSYSTEM.profissionais, icon: Briefcase }, { ...ECOSYSTEM.onibus, icon: Bus }, { ...ECOSYSTEM.radio, icon: Radio }, { ...ECOSYSTEM.noticias, icon: Newspaper },
-  { ...ECOSYSTEM.imoveis, icon: Building2 }, { ...ECOSYSTEM.gambiras, icon: Repeat2 }, { ...ECOSYSTEM.carangos, icon: Car }, { ...ECOSYSTEM.cultura, icon: Music }, { ...ECOSYSTEM.eventos, icon: PartyPopper }, { ...ECOSYSTEM.politica, icon: Landmark }, { ...ECOSYSTEM.motorista, icon: CarTaxiFront }, { ...ECOSYSTEM.marceneiro, icon: Hammer }, { ...ECOSYSTEM.anuncie, icon: Megaphone },
-]
 
 /** Menu lateral (abre da esquerda para a direita), igual aos outros sites da Daquebrada. */
 export function Drawer({ open, onClose, logged }: { open: boolean; onClose: () => void; logged: boolean }) {
@@ -54,9 +49,10 @@ export function Drawer({ open, onClose, logged }: { open: boolean; onClose: () =
           <NavLink to="/privacidade" onClick={onClose} className={cls}><ShieldCheck size={18} /> Privacidade</NavLink>
           {areas.length > 0 && <p className={heading}>Áreas</p>}
           {areas.map((a) => <NavLink key={a.slug} to={`/?area=${a.slug}`} onClick={onClose} className={`${item} hover:bg-black/5`}>{a.name}</NavLink>)}
-          <p className={heading}>Daquebrada</p>
-          <a href={ECOSYSTEM.lojas.url} className={`${item} bg-brand/30 font-extrabold`}><ShoppingBag size={18} /> {ECOSYSTEM.lojas.name}<span className="ml-auto rounded bg-ink px-1.5 text-[10px] font-black text-brand">{ECOSYSTEM.lojas.badge}</span></a>
-          {eco.map((s) => <a key={s.url} href={s.url} className={`${item} hover:bg-black/5`}><s.icon size={18} /> {s.name}<ExternalLink size={13} className="ml-auto text-neutral-400" /></a>)}
+        </nav>
+        <nav aria-label="Ecossistema Daquebrada" className="mt-3 bg-ink px-2 pb-3 text-paper">
+          <p className={`${heading} text-neutral-400`}>Ecossistema Daquebrada</p>
+          <EcosystemGrid current="cursos" />
         </nav>
         <div className="h-6" />
       </div>

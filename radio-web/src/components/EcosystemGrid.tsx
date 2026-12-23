@@ -2,9 +2,10 @@ import { Building2, Bus, CarFront, CarTaxiFront, GraduationCap, Hammer, Landmark
 import { ECOSYSTEM } from '@/ecosystem'
 
 /**
- * Mosaico de botões do ecossistema Daquebrada (4 por fila) para o rodapé e o menu escuros dos sites.
- * Arquivo idêntico em radio-web, news-web, politica-web, imoveis-web, gambiras-web, carangos-web,
- * cultura-web, profissionais-web, cursos-web, eventos-web e motorista-web.
+ * Mosaico de botões do ecossistema Daquebrada (4 por fila), sempre sobre fundo escuro: menu
+ * lateral de todos os sites e rodapé da maioria. Arquivo idêntico em frontend, radio-web, news-web,
+ * politica-web, imoveis-web, gambiras-web, carangos-web, cultura-web, profissionais-web,
+ * cursos-web, eventos-web, motorista-web e marceneiro-web.
  */
 type Key = keyof typeof ECOSYSTEM
 

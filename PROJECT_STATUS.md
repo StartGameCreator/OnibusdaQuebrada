@@ -2,7 +2,7 @@
 
 Atualizado em 23/12/2026.
 
-> **23/12/2026 — menu do Motorista em mosaico:** no menu lateral do `motorista-web`, o ecossistema aparece em ícones, 4 por fila, com o mesmo `EcosystemGrid` do rodapé dos outros sites (Lojas em primeiro, com destaque). Barbeiros, que faltava nesse menu, passou a aparecer. Os menus laterais dos outros sites continuam em lista.
+> **23/12/2026 — menus laterais em mosaico:** em todos os sites com menu lateral (Ônibus e 12 sites), o ecossistema aparece em ícones, 4 por fila, com o mesmo `EcosystemGrid` do rodapé. Lojas vem em primeiro, com destaque; no Ônibus, o cartão da Lojas no alto do menu continua. Barbeiros, que faltava nesses menus, passou a aparecer.
 
 > **23/12/2026 — o app do Ônibus abre nas linhas:** abrir o app pela raiz (ícone instalado, link ou site central) e entrar com a conta agora levam a `/linhas`. Antes, quem entrava, inclusive pelo "Entrar conectado" do site central, caía no Perfil. O Início e o Perfil continuam no menu de baixo, e o acesso da equipe ao painel não mudou.
 

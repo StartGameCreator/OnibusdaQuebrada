@@ -1,25 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
-import { Building2, Bus, Car, ChevronDown, Clock, ExternalLink, Home, Info, MapPin, Megaphone, Music, Newspaper, PlayCircle, Radio, Repeat2, Rss, Search, Send, ShoppingBag, Wrench, X, GraduationCap, PartyPopper, Landmark, CarTaxiFront, Hammer } from 'lucide-react'
+import { ChevronDown, Clock, Home, Info, MapPin, Newspaper, PlayCircle, Rss, Search, Send, X, Landmark } from 'lucide-react'
 import { LogoMark } from './Logo'
 import { AdminAccess } from './AdminAccess'
-import { ECOSYSTEM } from '@/ecosystem'
+import { EcosystemGrid } from './EcosystemGrid'
 import { placeLabel, placePath, usePlace } from '@/stores/regionStore'
 import { PlacePicker } from './PlacePicker'
 import { useUi } from '@/stores/uiStore'
 import type { Category } from '@/types'
-
-const eco = [
-  { ...ECOSYSTEM.politica, icon: Landmark }, { ...ECOSYSTEM.motorista, icon: CarTaxiFront }, { ...ECOSYSTEM.marceneiro, icon: Hammer },
-  { ...ECOSYSTEM.onibus, icon: Bus },
-  { ...ECOSYSTEM.radio, icon: Radio },
-  { ...ECOSYSTEM.imoveis, icon: Building2 },
-  { ...ECOSYSTEM.gambiras, icon: Repeat2 },
-  { ...ECOSYSTEM.carangos, icon: Car },
-  { ...ECOSYSTEM.cultura, icon: Music },
-  { ...ECOSYSTEM.profissionais, icon: Wrench }, { ...ECOSYSTEM.cursos, icon: GraduationCap }, { ...ECOSYSTEM.eventos, icon: PartyPopper },
-  { ...ECOSYSTEM.anuncie, icon: Megaphone },
-]
 
 /**
  * Menu lateral do portal (desliza da esquerda para a direita): busca, capa, últimas, vídeos,
@@ -123,21 +111,7 @@ export function Drawer({ open, onClose, categories }: { open: boolean; onClose: 
 
         <nav aria-label="Ecossistema Daquebrada" className="mt-2 bg-ink px-2 pb-3 text-paper">
           <p className={`${heading} text-neutral-400`}>Ecossistema Daquebrada</p>
-          <a href={ECOSYSTEM.lojas.url} rel="noopener" className="mx-1 mb-1 flex items-center gap-3 rounded-xl bg-brand p-3 text-ink hover:bg-brand-strong">
-            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-ink text-brand"><ShoppingBag size={20} /></span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2 font-extrabold">{ECOSYSTEM.lojas.name}<span className="rounded bg-ink px-1.5 text-[10px] uppercase text-brand">{ECOSYSTEM.lojas.badge}</span></span>
-              <span className="block text-xs">{ECOSYSTEM.lojas.tagline}</span>
-            </span>
-            <ExternalLink size={14} />
-          </a>
-          {eco.map(({ name, url, tagline, icon: Icon }) => (
-            <a key={url} href={url} className={`${item} min-h-14 hover:bg-white/10`} rel="noopener">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand text-ink"><Icon size={18} /></span>
-              <span className="min-w-0 flex-1"><span className="block">{name}</span><span className="block truncate text-xs font-normal text-neutral-400">{tagline}</span></span>
-              <ExternalLink size={14} className="text-neutral-500" />
-            </a>
-          ))}
+          <EcosystemGrid current="noticias" />
         </nav>
 
         <div className="space-y-2 px-5 py-5 text-sm text-neutral-500">

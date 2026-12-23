@@ -224,6 +224,8 @@ paths:
     post: { tags: [Administração], security: [{ bearer: [] }], summary: Cria sentido/itinerário, parameters: [{ name: line, in: path, required: true, schema: { type: integer } }], responses: { '201': { description: Criado } } }
   /admin/variants/{variant}:
     put: { tags: [Administração], security: [{ bearer: [] }], summary: Atualiza sentido, parameters: [{ name: variant, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: OK } } }
+  /admin/variants/{variant}/route:
+    post: { tags: [Administração], security: [{ bearer: [] }], summary: Gera o trajeto pelas viagens reais, parameters: [{ name: variant, in: path, required: true, schema: { type: integer } }], responses: { '200': { description: OK } } }
   /admin/calendars:
     get: { tags: [Administração], security: [{ bearer: [] }], summary: Calendários de serviço, responses: { '200': { description: OK } } }
   /admin/variants/{variant}/schedules:

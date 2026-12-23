@@ -49,7 +49,7 @@
 | OSRM | Não iniciado (Fase 2) | Servidor OSRM próprio ou provedor |
 | Dados SEMOB-DF / ANTT | **Importador GTFS pronto; nenhum feed importado** | Obter o GTFS oficial e rodar `php artisan onibus:import-gtfs` ou enviar em Painel → Importar GTFS; validar no painel |
 | Linhas do Entorno (DF–GO) | 507 linhas de 7 empresas prontas para importar (`onibus:import-horarios`), do Quadro de Horários da ANTT de 14/12/2026 | Rodar no servidor. Ficaram de fora: 74 partidas sem dia marcado na planilha (58 da Amazônia Inter), 4 partidas da 7701 para Taguatinga (número da linha do Gama) e 6 linhas só com tarifa, sem horário (7005, 7705, 7706, 7805, 6303, 6307). A ANTT não diz qual tabela vale em feriado: usamos a de domingo. Quando a ANTT publicar planilha nova, gerar o arquivo de novo |
-| Trajeto gerado pelo rastreio | Não existe: o histórico de posições é gravado (1 ponto a cada 30 s), mas nada monta o trajeto da linha | Serviço que monte o trajeto a partir de operações reais, com conferência no painel |
+| Trajeto gerado pelo rastreio (ADR-093) | Pronto e testado com viagens simuladas | `php artisan migrate` (000078); conferir o primeiro trajeto real no painel. Se todos os ônibus saírem da mesma garagem com a operação já iniciada, o caminho da garagem pode entrar no trajeto: iniciar a operação no terminal |
 | Identidade visual Marketplace | Site é SPA; só `theme-color #ffe600` visível | Acesso ao código/manual de marca para alinhar amarelo e tipografia |
 | Ícones PNG | Gerados por script a partir do SVG | Revisão por designer |
 | Web Push (VAPID) | Estrutura pronta (minishlink/web-push), sem chaves | Gerar chaves VAPID, HTTPS, testar em Android e iPhone (iOS só com app instalado, 16.4+) |

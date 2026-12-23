@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Schedule\Models\Schedule;
+use App\Domains\Tracking\Services\RouteFromTracking;
 use App\Domains\Transit\Models\LineVariant;
 use App\Domains\Transit\Models\TransitLine;
 use App\Http\Controllers\Controller;
@@ -47,6 +48,7 @@ class TransitLineController extends Controller
             'id' => $v->id, 'direction' => $v->direction, 'direction_label' => $v->directionLabel(),
             'origin' => $v->origin, 'destination' => $v->destination, 'headsign' => $v->headsign,
             'itinerary_text' => $v->itinerary_text, 'route' => $v->route_geojson,
+            'route_source' => $v->route_source, 'route_trips' => $v->route_trips, 'route_updated_at' => $v->route_updated_at?->toIso8601String(),
             'stops' => $v->stops->map(fn ($s) => ['id' => $s->id, 'code' => $s->code, 'name' => $s->name, 'lat' => $s->lat, 'lng' => $s->lng]),
         ])]]);
     }
@@ -90,7 +92,7 @@ class TransitLineController extends Controller
             ...$this->routeRules(),
         ]);
 
-        $variant = $line->variants()->create($data);
+        $variant = $line->variants()->create([...$data, ...$this->manualRoute($data)]);
         $this->audit->log('transit.variant.created', $variant);
 
         return response()->json(['data' => $variant], 201);
@@ -108,6 +110,9 @@ class TransitLineController extends Controller
             ...$this->routeRules(),
         ]));
         $changed = array_keys($variant->getDirty());
+        if (in_array('route_geojson', $changed, true)) {
+            $variant->fill($this->manualRoute($variant->getAttributes()));
+        }
         $variant->save();
         // Trajeto mudou: a conferência anterior não vale mais para ele.
         if (in_array('route_geojson', $changed, true) && $variant->line->validation_status === 'validated') {
@@ -116,6 +121,26 @@ class TransitLineController extends Controller
         $this->audit->log('transit.variant.updated', $variant, ['fields' => $changed]);
 
         return response()->json(['data' => $variant->withoutRelations()]);
+    }
+
+    /** POST /api/v1/admin/variants/{variant}/route — gera agora o trajeto pelas viagens reais */
+    public function generateRoute(LineVariant $variant, RouteFromTracking $routes): JsonResponse
+    {
+        $this->authorize('update', $variant->line);
+        $result = $routes->build($variant);
+        if ($result['status'] === 'updated') {
+            $this->audit->log('transit.variant.route_generated', $variant, ['trips' => $result['trips']]);
+        }
+
+        return response()->json(['data' => $result]);
+    }
+
+    /** Trajeto desenhado pela equipe não é trocado pelo rastreio; trajeto apagado volta a ser gerado. */
+    private function manualRoute(array $data): array
+    {
+        $has = ! empty($data['route_geojson']);
+
+        return ['route_source' => $has ? 'manual' : null, 'route_trips' => null, 'route_updated_at' => $has ? now() : null];
     }
 
     private function uniqueHeadsign(int $lineId, int $direction): Unique

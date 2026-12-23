@@ -1524,6 +1524,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::put('lines/{line}', [TransitLineController::class, 'update'])->name('lines.update');
             Route::post('lines/{line}/variants', [TransitLineController::class, 'storeVariant'])->name('lines.variants.store');
             Route::put('variants/{variant}', [TransitLineController::class, 'updateVariant'])->name('variants.update');
+            Route::post('variants/{variant}/route', [TransitLineController::class, 'generateRoute'])->middleware('throttle:20,1')->name('variants.route.generate');
 
             Route::get('calendars', [ScheduleController::class, 'calendars'])->name('calendars.index');
             Route::get('variants/{variant}/schedules', [ScheduleController::class, 'index'])->name('variants.schedules.index');

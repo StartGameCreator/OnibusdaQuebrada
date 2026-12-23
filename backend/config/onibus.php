@@ -56,6 +56,16 @@ return [
         'session_idle_timeout_min' => 30,
     ],
 
+    // Trajeto da linha montado com as viagens reais (RouteFromTracking)
+    'route_from_tracking' => [
+        'min_trips' => 3,        // viagens que precisam concordar
+        'max_trips' => 20,       // as mais recentes
+        'days' => 30,
+        'min_length_m' => 2000,
+        // Enquanto o sentido não tem trajeto, o histórico é gravado com mais detalhe (s), para as curvas saírem certas
+        'sample_seconds' => 10,
+    ],
+
     'stops' => [
         // Quanto tempo vale um "Estou no ponto" (minutos)
         'wait_ttl_min' => 20,

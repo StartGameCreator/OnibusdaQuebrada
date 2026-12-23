@@ -44,6 +44,9 @@ final class PositionIngestionService
             : null;
 
         $sampleEvery = (int) config('onibus.tracking.history_sample_seconds');
+        if (! $session->variant->route_geojson) {
+            $sampleEvery = min($sampleEvery, (int) config('onibus.route_from_tracking.sample_seconds'));
+        }
         $lastHistoryAt = $session->last_history_at ? CarbonImmutable::parse($session->last_history_at) : null;
 
         $accepted = 0;

@@ -176,6 +176,19 @@ class DriverService
         ]);
     }
 
+    /** Muda só o valor do km de uma tabela já preenchida. Corridas já pedidas mantêm o preço combinado. */
+    public function saveKmPrice(RideDriver $d, string $category, int $cents): RideTariff
+    {
+        $t = $d->tariffs()->where('category', $category)->where('active', true)->first()
+            ?? throw new TrackingException('no_tariff', 'Preencha primeiro a tabela de preço desta categoria.', 422);
+        if ($cents < 1 || $cents > RideCatalog::TARIFF_LIMITS['per_km_cents']) {
+            throw new TrackingException('tariff_limit', 'Confira o valor do km: está fora do normal.', 422);
+        }
+        $t->update(['per_km_cents' => $cents]);
+
+        return $t;
+    }
+
     /** O que falta para mandar para a equipe / ficar disponível. */
     public function checklist(RideDriver $d): array
     {

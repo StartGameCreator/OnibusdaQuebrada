@@ -27,7 +27,7 @@ class MotoristaRideController extends Controller
         ];
         if ($full) {
             $rules += [
-                'driver_id' => ['required', 'integer'], 'payment_method' => ['required', Rule::in(array_keys(RideCatalog::PAYMENTS))],
+                'driver_id' => ['required', 'integer'], 'payment_method' => ['required', Rule::in(array_keys(RideCatalog::PAYMENTS))], 'expected_cents' => ['nullable', 'integer', 'min:0'],
                 'origin_address' => ['required', 'string', 'max:200'], 'dest_address' => ['required', 'string', 'max:200'], 'notes' => ['nullable', 'string', 'max:300'],
                 'delivery' => ['nullable', 'array'], 'delivery.what' => ['nullable', 'string', 'max:200'], 'delivery.receiver_name' => ['nullable', 'string', 'max:80'],
                 'delivery.receiver_phone' => ['nullable', 'string', 'max:20'], 'delivery.size' => ['nullable', 'string', 'max:10'],

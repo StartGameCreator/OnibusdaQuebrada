@@ -86,6 +86,24 @@ class RideService
         ];
     }
 
+    /** Demanda perto do motorista disponível: só contagens reais, sem endereço nem identificação. */
+    public function demand(RideDriver $d, string $category): array
+    {
+        if (! $d->is_online || $d->live_lat === null || $d->live_lng === null) {
+            return ['available' => false, 'requests' => null, 'drivers' => null, 'radius_km' => null, 'minutes' => 60];
+        }
+        $radius = (float) config($category === 'freight' ? 'onibus.rides.freight_radius_km' : 'onibus.rides.search_radius_km');
+        $dLat = $radius / 111.0;
+        $dLng = $radius / (111.0 * max(0.2, cos(deg2rad($d->live_lat))));
+        $requests = Ride::where('category', $category)->where('created_at', '>=', now()->subHour())
+            ->whereBetween('origin_lat', [$d->live_lat - $dLat, $d->live_lat + $dLat])->whereBetween('origin_lng', [$d->live_lng - $dLng, $d->live_lng + $dLng])
+            ->get(['id', 'origin_lat', 'origin_lng'])
+            ->filter(fn (Ride $r) => RideCatalog::km($d->live_lat, $d->live_lng, (float) $r->origin_lat, (float) $r->origin_lng) <= $radius)->count();
+        $drivers = $this->nearby($d->live_lat, $d->live_lng, $category, $radius, 200)->where('id', '!=', $d->id)->count();
+
+        return ['available' => true, 'requests' => $requests, 'drivers' => $drivers, 'radius_km' => $radius, 'minutes' => 60];
+    }
+
     /** Cotação: rota + lista de motoristas com o preço de cada um. */
     public function quote(User $u, array $q): array
     {
@@ -108,7 +126,7 @@ class RideService
                 'price_cents' => $price, 'discount_cents' => $discount, 'final_cents' => $price - $discount, 'promo' => $promo ? ['id' => $promo->id, 'title' => $promo->title, 'merchant_name' => $promo->merchant_name] : null,
                 'live' => ['lat' => round($d->live_lat, 4), 'lng' => round($d->live_lng, 4)],
             ];
-        })->values();
+        })->sortBy([['final_cents', 'asc'], ['pickup_km', 'asc']])->values(); // menor preço primeiro; empate: o mais perto
 
         return [
             'category' => $cat, 'route' => $route, 'helpers' => $helpers,
@@ -168,6 +186,10 @@ class RideService
                 ?? throw new TrackingException('driver_category', 'Esse motorista não atende essa categoria agora.', 409);
             $price = RideCatalog::price($t->toArray(), $route['distance_m'], $route['duration_s'], $helpers);
             [$promo, $discount] = $this->promos->bestDiscount($d, $cat, $price, $city?->id, $city?->uf, $u->id);
+            // O motorista pode mudar o km a qualquer hora: nunca cobrar mais do que o passageiro viu
+            if (isset($q['expected_cents']) && $price - $discount > (int) $q['expected_cents']) {
+                throw new TrackingException('price_changed', 'O preço desse motorista mudou. Confira o novo valor e peça de novo.', 409);
+            }
             $delivery = null;
             if (! empty($q['delivery'])) {
                 $delivery = array_filter(['what' => mb_substr(trim((string) ($q['delivery']['what'] ?? '')), 0, 200),

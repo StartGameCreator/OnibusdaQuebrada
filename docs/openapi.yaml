@@ -1392,6 +1392,10 @@ paths:
     post: { tags: [Motorista], security: [{ bearer: [] }], summary: 'Envia documento (cnh, crlv, criminal, selfie) para o disco privado', responses: { '201': { description: OK } } }
   /motorista/painel/tarifas/{category}:
     put: { tags: [Motorista], security: [{ bearer: [] }], summary: 'Tabela de preço da categoria (centavos)', responses: { '200': { description: OK } } }
+  /motorista/painel/tarifas/{category}/km:
+    patch: { tags: [Motorista], security: [{ bearer: [] }], summary: 'Muda só o valor do km (per_km_cents), pelo botão deslizante', responses: { '200': { description: OK }, '422': { description: Sem tabela ou valor fora do limite } } }
+  /motorista/painel/demanda/{category}:
+    get: { tags: [Motorista], security: [{ bearer: [] }], summary: 'Contagem de corridas pedidas na última hora e de motoristas disponíveis perto (só para quem está disponível)', responses: { '200': { description: OK } } }
   /motorista/painel/tarifas/simular:
     post: { tags: [Motorista], security: [{ bearer: [] }], summary: 'Simula corridas de exemplo com a tabela', responses: { '200': { description: OK } } }
   /motorista/painel/enviar:

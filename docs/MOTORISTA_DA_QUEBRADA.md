@@ -9,7 +9,7 @@
 **Passageiro**
 1. Abre o site: o mapa mostra os motoristas disponíveis por perto (radar com posição aproximada, sem nome) e quantos há em cada categoria.
 2. Marca embarque e destino (busca do Google pelo backend, lugares recentes ou "marcar no mapa" arrastando o pino).
-3. Vê a lista de motoristas disponíveis com o **preço de cada um** (tabela própria), tempo até chegar, nota, veículo e formas de pagamento. Ordena por mais perto, mais barato ou melhor nota.
+3. Vê a lista de motoristas disponíveis com o **preço de cada um** (tabela própria), tempo até chegar, nota, veículo e formas de pagamento. A lista abre com o **menor preço primeiro** (empate: o mais perto) e pode ser ordenada por mais perto ou melhor nota; quem escolhe é o passageiro. Se o preço subir depois da cotação, o pedido é recusado e a tela mostra o novo valor.
 4. Escolhe o motorista e a forma de pagamento (dinheiro, Pix ou maquininha do motorista). Entregas e fretes pedem o que será levado, quem recebe e o tamanho; fretes podem ter ajudantes.
 5. O motorista tem 40 s para aceitar. Se recusar ou não responder, o passageiro escolhe outro.
 6. Acompanha o carro no mapa, confere a placa e diz o **PIN de 4 números** para a viagem começar. Chat da corrida, "Compartilhar viagem" (link para família, válido até 1 h depois do fim) e botão de emergência 190.
@@ -17,7 +17,7 @@
 
 **Motorista**
 1. Entra com a conta Google, preenche dados (cidade pelo IBGE), veículos (placa antiga ou Mercosul, categorias que atende) e envia CNH com EAR, CRLV de cada veículo, antecedentes e selfie com a CNH.
-2. Monta a tabela de preço por categoria (bandeirada, km, minuto, mínima e ajudante no frete) com simulação.
+2. Monta a tabela de preço por categoria (bandeirada, km, minuto, mínima e ajudante no frete) com simulação. Em **Dirigir agora**, um botão deslizante muda só o valor do km, com a contagem real de corridas pedidas na última hora e de motoristas disponíveis perto. Corrida já pedida mantém o preço.
 3. Escolhe formas de pagamento e a chave Pix. Pode ligar a conta Mercado Pago (estrutura para a próxima fase; nada é cobrado pelo app agora).
 4. Manda para a equipe. Aprovado, fica **Disponível** no painel "Dirigir": o site envia a posição a cada 10 s só com a tela aberta (tela fica acesa), recebe o pedido com contagem regressiva, aceita, navega pelo Google Maps ou Waze, marca "Cheguei", digita o PIN, conclui (pode baixar o valor, nunca aumentar) e avalia o passageiro.
 5. Vê corridas feitas, ganhos por dia e por forma de pagamento e adere (ou não) a promoções de desconto.

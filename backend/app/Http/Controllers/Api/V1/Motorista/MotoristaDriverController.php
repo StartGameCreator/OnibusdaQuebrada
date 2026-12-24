@@ -107,6 +107,22 @@ class MotoristaDriverController extends Controller
         return response()->json(['data' => $this->drivers->view($driver->fresh())]);
     }
 
+    /** PATCH /motorista/painel/tarifas/{category}/km — botão deslizante: muda só o valor do km. */
+    public function tariffKm(Request $r, string $category): JsonResponse
+    {
+        $d = $r->validate(['per_km_cents' => ['required', 'integer', 'min:1']]);
+        $driver = $this->driver($r);
+        $this->drivers->saveKmPrice($driver, $category, (int) $d['per_km_cents']);
+
+        return response()->json(['data' => $this->drivers->view($driver->fresh())]);
+    }
+
+    /** GET /motorista/painel/demanda/{category} — pedidos e motoristas perto de quem está disponível (só contagens). */
+    public function demand(Request $r, string $category): JsonResponse
+    {
+        return response()->json(['data' => $this->rides->demand($this->driver($r), $category)]);
+    }
+
     /** POST /motorista/painel/tarifas/simular — quanto sai uma corrida de X km e Y min pela minha tabela. */
     public function simulate(Request $r): JsonResponse
     {

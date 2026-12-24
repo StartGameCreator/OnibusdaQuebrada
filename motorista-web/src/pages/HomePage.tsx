@@ -37,7 +37,7 @@ export function HomePage() {
   const [receiverPhone, setReceiverPhone] = useState('')
   const [size, setSize] = useState('small')
   const [helpers, setHelpers] = useState(0)
-  const [sort, setSort] = useState<'price' | 'eta' | 'rating'>('eta')
+  const [sort, setSort] = useState<'price' | 'eta' | 'rating'>('price')
 
   useEffect(() => { document.title = 'Motorista da Quebrada — peça sua corrida' }, [])
 
@@ -79,16 +79,18 @@ export function HomePage() {
   const q = quote.data?.data
   const options = useMemo(() => {
     const list = [...(q?.options ?? [])]
-    if (sort === 'price') list.sort((a, b) => a.final_cents - b.final_cents)
+    if (sort === 'price') list.sort((a, b) => a.final_cents - b.final_cents || a.pickup_km - b.pickup_km)
+    if (sort === 'eta') list.sort((a, b) => a.pickup_km - b.pickup_km)
     if (sort === 'rating') list.sort((a, b) => b.driver.rating - a.driver.rating)
     return list
   }, [q, sort])
-  useEffect(() => { if (chosen && q && !q.options.some((o) => o.driver.id === chosen.driver.id)) setChosen(null) }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
+  // O preço pode mudar entre uma atualização e outra: o escolhido acompanha a lista
+  useEffect(() => { if (chosen && q) setChosen(q.options.find((o) => o.driver.id === chosen.driver.id) ?? null) }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (chosen && pay && !chosen.driver.payments.includes(pay)) setPay(null) }, [chosen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const request = useMutation({
     mutationFn: () => api<{ data: Ride }>('/motorista/corridas', { method: 'POST', body: {
-      category: cat, driver_id: chosen!.driver.id, payment_method: pay, helpers,
+      category: cat, driver_id: chosen!.driver.id, expected_cents: chosen!.final_cents, payment_method: pay, helpers,
       origin_lat: origin!.lat, origin_lng: origin!.lng, origin_address: origin!.address, dest_lat: dest!.lat, dest_lng: dest!.lng, dest_address: dest!.address,
       notes: notes || null, delivery: cat === 'delivery' || cat === 'freight' ? { what, receiver_name: receiver || null, receiver_phone: receiverPhone || null, size } : null,
     } }),
@@ -181,7 +183,7 @@ export function HomePage() {
               </label>
             )}
             <div className="mt-3 flex gap-1.5" role="radiogroup" aria-label="Ordenar">
-              {([['eta', 'Mais perto'], ['price', 'Mais barato'], ['rating', 'Melhor nota']] as const).map(([k, l]) => <button key={k} role="radio" aria-checked={sort === k} onClick={() => setSort(k)} className={`chip text-xs ${sort === k ? 'chip-active' : ''}`}>{l}</button>)}
+              {([['price', 'Menor preço'], ['eta', 'Mais perto'], ['rating', 'Melhor nota']] as const).map(([k, l]) => <button key={k} role="radio" aria-checked={sort === k} onClick={() => setSort(k)} className={`chip text-xs ${sort === k ? 'chip-active' : ''}`}>{l}</button>)}
             </div>
             {quote.isLoading && <p className="flex items-center gap-2 py-6 text-neutral-500"><Loader2 className="animate-spin" size={18} /> Procurando motoristas…</p>}
             <ErrorNote error={quote.error} />
@@ -195,6 +197,7 @@ export function HomePage() {
                       <span className="flex items-center gap-2 font-bold">{o.driver.name} <Stars value={o.driver.rating} small /></span>
                       <span className="block truncate text-xs text-neutral-600">{o.vehicle.make} {o.vehicle.model} · {o.vehicle.color}{o.vehicle.cargo_note ? ` · ${o.vehicle.cargo_note}` : ''}</span>
                       <span className="block text-xs text-neutral-600">chega em ~{o.pickup_min} min ({o.pickup_km.toLocaleString('pt-BR')} km) · {o.driver.rides} corridas</span>
+                      {options.length > 1 && o.final_cents === q?.cheapest && <span className="mr-1 mt-0.5 inline-block rounded bg-ok px-1.5 text-[11px] font-bold text-white">Menor preço</span>}
                       {o.promo && <span className="mt-0.5 inline-block rounded bg-brand px-1.5 text-[11px] font-bold">Promoção: {o.promo.title}</span>}
                     </span>
                     <span className="text-right">

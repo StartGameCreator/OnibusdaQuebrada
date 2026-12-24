@@ -8,6 +8,7 @@ import { CAT_ICON, STATUS_LABEL, brl, decodePolyline, km, mins, moneyInput, pars
 import { RideMap, type MapMarker } from '@/components/RideMap'
 import { Avatar, ErrorNote, LoginHint, StatusPill } from '@/components/Bits'
 import { RateBox, RideChat, useCountdown } from '@/components/RideBits'
+import { KmPriceSlider } from '@/components/KmPriceSlider'
 import { useRideEvents } from '@/services/rideEvents'
 import type { Driver, Ride } from '@/types'
 
@@ -182,6 +183,7 @@ function Console({ d }: { d: Driver }) {
               )}
               {d.is_online && (() => { const v = d.vehicles.find((x) => x.id === d.online_vehicle_id); return v && <div className="flex flex-wrap gap-1.5">{v.categories.map((k) => { const I = CAT_ICON[k]; return <span key={k} className="chip gap-1"><I size={14} /> {c?.categories.find((x) => x.key === k)?.name}</span> })}</div> })()}
               <ErrorNote error={online.error} />
+              <KmPriceSlider d={d} vehicleId={d.is_online ? d.online_vehicle_id : vehicleId} />
               <div className="grid grid-cols-3 gap-2 text-center text-sm">
                 <Link to="/painel/ganhos" className="rounded-2xl bg-mist p-3"><b className="block text-lg">{d.rides_done}</b>corridas</Link>
                 <Link to="/painel/corridas" className="rounded-2xl bg-mist p-3"><b className="block text-lg">{d.rating ? d.rating.toFixed(1).replace('.', ',') : '—'}</b>nota</Link>

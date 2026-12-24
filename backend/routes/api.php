@@ -1073,7 +1073,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::delete('veiculos/{id}', 'vehicleDelete')->whereNumber('id')->name('vehicles.destroy');
             Route::post('documentos', 'doc')->middleware('throttle:30,60')->name('docs');
             Route::put('tarifas/{category}', 'tariff')->where('category', 'car|moto|delivery|xl|freight')->name('tariff');
+            Route::patch('tarifas/{category}/km', 'tariffKm')->where('category', 'car|moto|delivery|xl|freight')->middleware('throttle:30,1')->name('tariff.km');
             Route::post('tarifas/simular', 'simulate')->name('tariff.simulate');
+            Route::get('demanda/{category}', 'demand')->where('category', 'car|moto|delivery|xl|freight')->middleware('throttle:30,1')->name('demand');
             Route::post('enviar', 'submit')->name('submit');
             Route::post('online', 'online')->name('online');
             Route::post('offline', 'offline')->name('offline');

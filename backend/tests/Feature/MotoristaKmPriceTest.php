@@ -67,8 +67,9 @@ class MotoristaKmPriceTest extends TestCase
         $tieNear = $this->driver(200, -16.10);
         Sanctum::actingAs(User::factory()->create());
 
-        $ids = collect($this->postJson('/api/v1/motorista/cotacao', self::TRIP)->assertOk()->json('data.options'))->pluck('driver.id')->all();
-        $this->assertSame([$tieNear->id, $tieFar->id, $near->id], $ids);
+        $options = collect($this->postJson('/api/v1/motorista/cotacao', self::TRIP)->assertOk()->json('data.options'));
+        $this->assertSame([$tieNear->id, $tieFar->id, $near->id], $options->pluck('driver.id')->all());
+        $this->assertSame([200, 200, 400], $options->pluck('per_km_cents')->all()); // o passageiro vê a taxa do km de cada um
     }
 
     public function test_request_is_refused_when_the_price_went_up_after_the_quote(): void

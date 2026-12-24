@@ -10,3 +10,16 @@ export const kmNudge = (value: number, dir: 1 | -1, max: number) => {
   const next = dir === 1 ? Math.floor(value / KM_STEP) * KM_STEP + KM_STEP : Math.ceil(value / KM_STEP) * KM_STEP - KM_STEP
   return Math.min(max, Math.max(KM_STEP, next))
 }
+
+/** Limite do passageiro ("aceito pagar até"): null = sem limite. */
+export const withinKmLimit = (perKm: number | undefined, limit: number | null) => limit == null || (perKm != null && perKm <= limit)
+
+/** Régua do limite: do menor ao maior km da lista (sempre incluindo o limite escolhido). null = todos cobram igual, não há o que filtrar. */
+export function kmLimitRange(prices: number[], limit: number | null): { min: number; max: number } | null {
+  if (!prices.length) return null
+  const all = limit == null ? prices : [...prices, limit]
+  const min = Math.ceil(Math.min(...all) / KM_STEP) * KM_STEP
+  const top = Math.ceil(Math.max(...all) / KM_STEP) * KM_STEP
+  if (min === top && limit == null) return null
+  return { min, max: limit != null && top === limit ? top + KM_STEP : top }
+}

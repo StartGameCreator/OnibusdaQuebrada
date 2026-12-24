@@ -123,6 +123,7 @@ class RideService
             return [
                 'driver' => $d->publicCard(), 'vehicle' => $d->onlineVehicle->only(['kind', 'make', 'model', 'color', 'year', 'seats', 'cargo_note']),
                 'pickup_km' => round($d->pickup_km, 1), 'pickup_min' => max(1, (int) round($d->pickup_km * (float) config('onibus.rides.road_factor') / $speed * 60)),
+                'per_km_cents' => (int) $tariffs[$d->id]->per_km_cents, // taxa do km à vista do passageiro
                 'price_cents' => $price, 'discount_cents' => $discount, 'final_cents' => $price - $discount, 'promo' => $promo ? ['id' => $promo->id, 'title' => $promo->title, 'merchant_name' => $promo->merchant_name] : null,
                 'live' => ['lat' => round($d->live_lat, 4), 'lng' => round($d->live_lng, 4)],
             ];

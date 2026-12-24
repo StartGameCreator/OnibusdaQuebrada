@@ -2,6 +2,8 @@
 
 Atualizado em 24/12/2026.
 
+> **24/12/2026 — taxa por km para o passageiro:** cada motorista da lista mostra quanto cobra por km, junto do total da corrida, e o passageiro define até quanto aceita pagar por km.
+
 > **24/12/2026 — valor do km no Motorista:** em Dirigir agora, o motorista muda o valor do km num botão deslizante e vê quantas corridas foram pedidas na última hora e quantos motoristas estão disponíveis perto. O passageiro vê primeiro o menor preço e continua escolhendo o motorista. Se o preço subir depois da cotação, o pedido não passa sem ele ver o novo valor.
 
 > **23/12/2026 — menus laterais em mosaico:** em todos os sites com menu lateral (Ônibus e 12 sites), o ecossistema aparece em ícones, 4 por fila, com o mesmo `EcosystemGrid` do rodapé. Lojas vem em primeiro, com destaque; no Ônibus, o cartão da Lojas no alto do menu continua. Barbeiros, que faltava nesses menus, passou a aparecer.

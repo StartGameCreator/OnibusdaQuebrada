@@ -2,9 +2,10 @@ import { Building2, Bus, CarFront, CarTaxiFront, GraduationCap, Hammer, Landmark
 import { ECOSYSTEM } from '@/ecosystem'
 
 /**
- * Mosaico de botões do ecossistema Daquebrada (4 por fila) para o rodapé escuro dos sites.
- * Arquivo idêntico em radio-web, news-web, politica-web, imoveis-web, gambiras-web, carangos-web,
- * cultura-web, profissionais-web, cursos-web e eventos-web.
+ * Mosaico de botões do ecossistema Daquebrada (4 por fila), sempre sobre fundo escuro: menu
+ * lateral de todos os sites e rodapé da maioria. Arquivo idêntico em frontend, radio-web, news-web,
+ * politica-web, imoveis-web, gambiras-web, carangos-web, cultura-web, profissionais-web,
+ * cursos-web, eventos-web, motorista-web e marceneiro-web.
  */
 type Key = keyof typeof ECOSYSTEM
 
@@ -38,7 +39,7 @@ export function EcosystemGrid({ current }: { current?: Key }) {
         return (
           <li key={k}>
             <a href={e.url} title={`${e.name} · ${e.tagline}`} aria-label={e.name}
-              className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-xl p-1 text-center text-[10px] font-semibold leading-tight transition-colors sm:text-[11px] ${official ? 'bg-brand text-ink hover:bg-brand-strong' : 'bg-white/5 text-neutral-200 hover:bg-white/10 hover:text-brand'}`}>
+              className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-xl py-1 text-center text-[10px] font-semibold leading-tight transition-colors sm:text-[11px] ${official ? 'bg-brand text-ink hover:bg-brand-strong' : 'bg-white/5 text-neutral-200 hover:bg-white/10 hover:text-brand'}`}>
               <Icon size={22} aria-hidden className={official ? undefined : 'text-brand'} />
               <span className="w-full truncate">{label}</span>
             </a>

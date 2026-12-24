@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowUpDown, Banknote, Check, ChevronRight, CreditCard, Cros
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
 import { CAT_ICON, brl, decodePolyline, km, mins, readGps, rememberSpot, useCatalog, useUser } from '@/lib'
+import { KM_STEP, kmLimitRange, withinKmLimit } from '@/kmPrice'
 import { RideMap, type MapMarker, type MarkerKind } from '@/components/RideMap'
 import { AddressSearch } from '@/components/AddressSearch'
 import { Avatar, ErrorNote, LoginHint, Stars } from '@/components/Bits'
@@ -37,6 +38,7 @@ export function HomePage() {
   const [receiverPhone, setReceiverPhone] = useState('')
   const [size, setSize] = useState('small')
   const [helpers, setHelpers] = useState(0)
+  const [kmLimit, setKmLimit] = useState<number | null>(null) // até quanto por km o passageiro aceita (null = sem limite)
   const [sort, setSort] = useState<'price' | 'eta' | 'rating'>('price')
 
   useEffect(() => { document.title = 'Motorista da Quebrada — peça sua corrida' }, [])
@@ -78,14 +80,16 @@ export function HomePage() {
   })
   const q = quote.data?.data
   const options = useMemo(() => {
-    const list = [...(q?.options ?? [])]
+    const list = (q?.options ?? []).filter((o) => withinKmLimit(o.per_km_cents, kmLimit))
     if (sort === 'price') list.sort((a, b) => a.final_cents - b.final_cents || a.pickup_km - b.pickup_km)
     if (sort === 'eta') list.sort((a, b) => a.pickup_km - b.pickup_km)
     if (sort === 'rating') list.sort((a, b) => b.driver.rating - a.driver.rating)
     return list
-  }, [q, sort])
+  }, [q, sort, kmLimit])
+  const kmRange = kmLimitRange((q?.options ?? []).flatMap((o) => o.per_km_cents ?? []), kmLimit)
+  const cheapest = options.length > 1 ? Math.min(...options.map((o) => o.final_cents)) : null
   // O preço pode mudar entre uma atualização e outra: o escolhido acompanha a lista
-  useEffect(() => { if (chosen && q) setChosen(q.options.find((o) => o.driver.id === chosen.driver.id) ?? null) }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (chosen && q) setChosen(options.find((o) => o.driver.id === chosen.driver.id) ?? null) }, [q, kmLimit]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (chosen && pay && !chosen.driver.payments.includes(pay)) setPay(null) }, [chosen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const request = useMutation({
@@ -112,10 +116,10 @@ export function HomePage() {
     if (me) m.push({ id: 'me', lat: me.lat, lng: me.lng, kind: 'me' })
     if (!picking && origin) m.push({ id: 'o', lat: origin.lat, lng: origin.lng, kind: 'origin', title: origin.address })
     if (!picking && dest) m.push({ id: 'd', lat: dest.lat, lng: dest.lng, kind: 'dest', title: dest.address })
-    if (step === 'options' && q) q.options.forEach((o) => m.push({ id: `q${o.driver.id}`, lat: o.live.lat, lng: o.live.lng, kind: (o.vehicle.kind as MarkerKind) ?? 'car', title: o.driver.name }))
+    if (step === 'options' && q) options.forEach((o) => m.push({ id: `q${o.driver.id}`, lat: o.live.lat, lng: o.live.lng, kind: (o.vehicle.kind as MarkerKind) ?? 'car', title: o.driver.name }))
     else radar?.points.filter((p) => p.categories.includes(cat)).forEach((p, i) => m.push({ id: `r${i}`, lat: p.lat, lng: p.lng, kind: p.kind as MarkerKind, heading: p.heading }))
     return m
-  }, [ride, me, origin, dest, picking, step, q, radar, cat])
+  }, [ride, me, origin, dest, picking, step, q, options, radar, cat])
 
   if (ride) return <RideTracker ride={ride} live={live} />
 
@@ -150,7 +154,7 @@ export function HomePage() {
           <div className="mx-auto max-w-xl">
             <div className="flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label="Tipo de corrida">
               {c?.categories.map((k) => { const I = CAT_ICON[k.key]; return (
-                <button key={k.key} role="tab" aria-selected={cat === k.key} onClick={() => setCat(k.key)} className={`flex shrink-0 flex-col items-center gap-0.5 rounded-2xl border-2 px-3 py-2 text-xs font-bold ${cat === k.key ? 'border-ink bg-brand' : 'border-black/10'}`}>
+                <button key={k.key} role="tab" aria-selected={cat === k.key} onClick={() => { setCat(k.key); setKmLimit(null) }} className={`flex shrink-0 flex-col items-center gap-0.5 rounded-2xl border-2 px-3 py-2 text-xs font-bold ${cat === k.key ? 'border-ink bg-brand' : 'border-black/10'}`}>
                   <I size={22} />{k.name}{radar && <span className="font-normal text-neutral-600">{radar.by_category[k.key] ?? 0} perto</span>}
                 </button>) })}
             </div>
@@ -188,6 +192,17 @@ export function HomePage() {
             {quote.isLoading && <p className="flex items-center gap-2 py-6 text-neutral-500"><Loader2 className="animate-spin" size={18} /> Procurando motoristas…</p>}
             <ErrorNote error={quote.error} />
             {q && !q.options.length && <p className="mt-3 rounded-2xl bg-mist p-4 text-sm">Nenhum motorista de {catInfo?.name.toLowerCase()} disponível perto agora. Tente outra categoria ou daqui a pouco.</p>}
+            {kmRange && (
+              <div className="mt-3 rounded-2xl border-2 border-black/10 px-3 pt-2">
+                <div className="flex items-baseline justify-between gap-2"><label htmlFor="km-limit" className="text-sm font-bold">Aceito pagar até</label>
+                  <output htmlFor="km-limit" className="font-black tabular-nums">{kmLimit == null ? 'Sem limite' : `${brl(kmLimit)} por km`}</output></div>
+                <input id="km-limit" type="range" min={kmRange.min} max={kmRange.max} step={KM_STEP} value={kmLimit ?? kmRange.max} onChange={(e) => { const v = Number(e.target.value); setKmLimit(v >= kmRange.max ? null : v) }}
+                  aria-valuetext={kmLimit == null ? 'Sem limite' : `${brl(kmLimit)} por km`} className="h-10 w-full cursor-pointer touch-pan-y accent-ink" />
+              </div>
+            )}
+            {!!q?.options.length && !options.length && (
+              <div className="mt-3 rounded-2xl bg-mist p-4 text-sm">Nenhum motorista até {brl(kmLimit ?? 0)} por km agora. <button onClick={() => setKmLimit(null)} className="font-bold underline">Ver todos</button></div>
+            )}
             <ul className="mt-3 space-y-2" role="radiogroup" aria-label="Motoristas disponíveis">
               {options.map((o) => (
                 <li key={o.driver.id}>
@@ -197,18 +212,20 @@ export function HomePage() {
                       <span className="flex items-center gap-2 font-bold">{o.driver.name} <Stars value={o.driver.rating} small /></span>
                       <span className="block truncate text-xs text-neutral-600">{o.vehicle.make} {o.vehicle.model} · {o.vehicle.color}{o.vehicle.cargo_note ? ` · ${o.vehicle.cargo_note}` : ''}</span>
                       <span className="block text-xs text-neutral-600">chega em ~{o.pickup_min} min ({o.pickup_km.toLocaleString('pt-BR')} km) · {o.driver.rides} corridas</span>
-                      {options.length > 1 && o.final_cents === q?.cheapest && <span className="mr-1 mt-0.5 inline-block rounded bg-ok px-1.5 text-[11px] font-bold text-white">Menor preço</span>}
+                      {o.final_cents === cheapest && <span className="mr-1 mt-0.5 inline-block rounded bg-ok px-1.5 text-[11px] font-bold text-white">Menor preço</span>}
                       {o.promo && <span className="mt-0.5 inline-block rounded bg-brand px-1.5 text-[11px] font-bold">Promoção: {o.promo.title}</span>}
                     </span>
                     <span className="text-right">
                       {o.discount_cents > 0 && <span className="block text-xs text-neutral-500 line-through">{brl(o.price_cents)}</span>}
                       <span className="block text-lg font-black tabular-nums">{brl(o.final_cents)}</span>
+                      {o.per_km_cents != null && <span className="block whitespace-nowrap text-xs font-semibold text-neutral-700 tabular-nums">{brl(o.per_km_cents)} por km</span>}
                       <span className="flex justify-end gap-1 text-neutral-500">{o.driver.payments.map((p) => { const I = PAY_ICON[p]; return <I key={p} size={14} aria-label={c?.payments[p]} /> })}</span>
                     </span>
                   </button>
                 </li>
               ))}
             </ul>
+            {!!options.length && <p className="mt-2 text-xs text-neutral-500">O valor grande é o total da corrida: a taxa por km mais a bandeirada e o tempo de cada motorista, respeitando a corrida mínima.</p>}
             {chosen && (
               <div className="mt-4 space-y-3 border-t pt-4">
                 <div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { kmMax, kmNudge } from '../src/kmPrice'
+import { kmLimitRange, kmMax, kmNudge, withinKmLimit } from '../src/kmPrice'
 
 describe('valor do km', () => {
   it('a régua vai até o dobro do valor atual, entre R$ 10 e R$ 50', () => {
@@ -16,5 +16,22 @@ describe('valor do km', () => {
   it('não sai da régua', () => {
     expect(kmNudge(10, -1, 1000)).toBe(10)
     expect(kmNudge(1000, 1, 1000)).toBe(1000)
+  })
+})
+
+describe('limite do passageiro por km', () => {
+  it('mostra só quem cobra até o limite', () => {
+    expect([200, 250, 310].filter((v) => withinKmLimit(v, 250))).toEqual([200, 250])
+    expect(withinKmLimit(9999, null)).toBe(true)
+  })
+  it('a régua vai do menor ao maior preço e some quando todos cobram igual', () => {
+    expect(kmLimitRange([200, 310, 250], null)).toEqual({ min: 200, max: 310 })
+    expect(kmLimitRange([237, 304], null)).toEqual({ min: 240, max: 310 })
+    expect(kmLimitRange([200, 200], null)).toBeNull()
+    expect(kmLimitRange([], 250)).toBeNull()
+  })
+  it('o limite escolhido continua na régua se os preços mudarem', () => {
+    expect(kmLimitRange([300, 400], 250)).toEqual({ min: 250, max: 400 })
+    expect(kmLimitRange([200], 250)).toEqual({ min: 200, max: 260 })
   })
 })

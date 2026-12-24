@@ -26,7 +26,7 @@ export interface RouteInfo { distance_m: number; duration_s: number; polyline: s
 
 export interface QuoteOption {
   driver: DriverCard; vehicle: VehicleBrief; pickup_km: number; pickup_min: number
-  price_cents: number; discount_cents: number; final_cents: number
+  per_km_cents?: number; price_cents: number; discount_cents: number; final_cents: number
   promo: { id: number; title: string; merchant_name: string } | null
   live: { lat: number; lng: number }
 }

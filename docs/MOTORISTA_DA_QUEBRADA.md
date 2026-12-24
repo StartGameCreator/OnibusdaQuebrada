@@ -9,7 +9,7 @@
 **Passageiro**
 1. Abre o site: o mapa mostra os motoristas disponíveis por perto (radar com posição aproximada, sem nome) e quantos há em cada categoria.
 2. Marca embarque e destino (busca do Google pelo backend, lugares recentes ou "marcar no mapa" arrastando o pino).
-3. Vê a lista de motoristas disponíveis com o **preço de cada um** (tabela própria), tempo até chegar, nota, veículo e formas de pagamento. A lista abre com o **menor preço primeiro** (empate: o mais perto) e pode ser ordenada por mais perto ou melhor nota; quem escolhe é o passageiro. Se o preço subir depois da cotação, o pedido é recusado e a tela mostra o novo valor.
+3. Vê a lista de motoristas disponíveis com o **preço de cada um** (tabela própria), tempo até chegar, nota, veículo e formas de pagamento. A lista abre com o **menor preço primeiro** (empate: o mais perto) e pode ser ordenada por mais perto ou melhor nota; quem escolhe é o passageiro. Cada motorista mostra a taxa por km ao lado do total, e o passageiro pode definir até quanto aceita pagar por km para ver só quem está dentro do limite. Se o preço subir depois da cotação, o pedido é recusado e a tela mostra o novo valor.
 4. Escolhe o motorista e a forma de pagamento (dinheiro, Pix ou maquininha do motorista). Entregas e fretes pedem o que será levado, quem recebe e o tamanho; fretes podem ter ajudantes.
 5. O motorista tem 40 s para aceitar. Se recusar ou não responder, o passageiro escolhe outro.
 6. Acompanha o carro no mapa, confere a placa e diz o **PIN de 4 números** para a viagem começar. Chat da corrida, "Compartilhar viagem" (link para família, válido até 1 h depois do fim) e botão de emergência 190.

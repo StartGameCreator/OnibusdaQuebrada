@@ -179,10 +179,12 @@ return [
         'below_median_ratio' => 0.6,
         'median_min_samples' => 5,
         'new_account_days' => 7,
-        // Tabela FIPE: integração OPCIONAL e NÃO TESTADA (sem URL configurada, o site não mostra FIPE)
-        'fipe_api_url' => env('FIPE_API_URL', ''),
+        // Tabela FIPE pela Fipe API v2 (serviço de terceiros; a FIPE não tem API oficial). FIPE_ENABLED=false esconde tudo.
+        'fipe_enabled' => (bool) env('FIPE_ENABLED', true),
+        'fipe_api_url' => env('FIPE_API_URL') ?: 'https://fipe.parallelum.com.br/api/v2',
         'fipe_api_token' => env('FIPE_API_TOKEN', ''),
-        'fipe_cache_hours' => 24,
+        // Teto diário de consultas ao provedor, com folga sobre o limite dele (500 sem token, 1.000 com token gratuito)
+        'fipe_daily_limit' => (int) (env('FIPE_DAILY_LIMIT') ?: (env('FIPE_API_TOKEN') ? 950 : 480)),
         // Agenda dos Antigos (eventos de carros e motos antigos)
         'event_max_photos' => 8,
         'events_per_day' => (int) env('CARANGOS_EVENTS_PER_DAY', 5),

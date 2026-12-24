@@ -2,6 +2,8 @@
 
 Atualizado em 24/12/2026.
 
+> **24/12/2026 — Tabela FIPE no Carangos (ADR-095):** `/tabela-fipe` mostra o preço médio do mês por marca, modelo e ano, pela Fipe API v2 (serviço de terceiros, sem credencial). No anúncio, a pessoa escolhe a versão nas listas e vê quanto o preço está acima ou abaixo; a página do veículo mostra o mesmo. Testado com a API real. Precisa de `php artisan migrate` (000079).
+
 > **24/12/2026 — taxa por km para o passageiro:** cada motorista da lista mostra quanto cobra por km, junto do total da corrida, e o passageiro define até quanto aceita pagar por km.
 
 > **24/12/2026 — valor do km no Motorista:** em Dirigir agora, o motorista muda o valor do km num botão deslizante e vê quantas corridas foram pedidas na última hora e quantos motoristas estão disponíveis perto. O passageiro vê primeiro o menor preço e continua escolhendo o motorista. Se o preço subir depois da cotação, o pedido não passa sem ele ver o novo valor.

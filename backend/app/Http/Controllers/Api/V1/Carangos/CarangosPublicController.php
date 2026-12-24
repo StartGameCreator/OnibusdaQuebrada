@@ -119,7 +119,7 @@ class CarangosPublicController extends Controller
                 'point' => $l->advertiser?->verifiedDealer() ? null : $l->approxPoint(),
                 'advertiser' => $l->advertiser?->publicCard(),
                 'meeting_points' => $this->listings->meetingPoints($l),
-                'fipe' => $this->fipe->forListing($l->type, $l->fipe_code, (int) $l->year_model),
+                'fipe' => $this->fipe->forListing($l),
                 'views' => $l->views,
                 'updated_at' => $l->updated_at?->toIso8601String(),
             ] : []),
@@ -199,7 +199,7 @@ class CarangosPublicController extends Controller
         return response()->noContent();
     }
 
-    // Tabela FIPE (opcional; 503 enquanto não estiver configurada)
+    // Tabela FIPE (serviço de terceiros; 503 se estiver desligada ou sem resposta)
 
     public function fipeBrands(string $type): JsonResponse
     {

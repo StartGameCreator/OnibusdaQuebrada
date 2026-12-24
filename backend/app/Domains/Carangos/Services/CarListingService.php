@@ -309,6 +309,8 @@ class CarListingService
         }
         if (array_key_exists('fipe_code', $d)) {
             $out['fipe_code'] = preg_match('/^\d{6}-\d$/', (string) $d['fipe_code']) ? $d['fipe_code'] : null;
+            // Ano + combustível da FIPE ("2020-5"): só vale junto do código
+            $out['fipe_year'] = $out['fipe_code'] && preg_match('/^\d{4,5}-\d$/', (string) ($d['fipe_year'] ?? '')) ? $d['fipe_year'] : null;
         }
         if (array_key_exists('plate', $d)) {
             $p = CarCatalog::normalizePlate($d['plate']);

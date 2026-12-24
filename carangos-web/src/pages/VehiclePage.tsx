@@ -8,6 +8,8 @@ import { Gallery } from '@/components/Gallery'
 import { LocationMap } from '@/components/LocationMap'
 import { CarCard, CompareToggle, FavoriteButton } from '@/components/CarCard'
 import { FinancingSimulator } from '@/components/Financing'
+import { fipeYear } from '@/components/FipePicker'
+import { fipeDiff, fipeDiffText } from '@/fipe'
 import { brl, HISTORY_WARN_TEXT, km, parseMoney, useCatalog, years } from '@/lib'
 import { ECOSYSTEM } from '@/ecosystem'
 import type { Advertiser, Card, Detail } from '@/types'
@@ -65,7 +67,7 @@ export function VehiclePage() {
   ]
   const extra: [string, string | null][] = [['Portas', l.doors ? String(l.doors) : null], ['Cilindrada', l.engine_cc ? `${l.engine_cc} cc` : null], ['Final da placa', l.plate_final !== null ? String(l.plate_final) : null]]
   const warns = l.history.filter((h) => h.warning)
-  const fipeDiff = l.fipe?.price_cents ? Math.round(((l.price_cents - l.fipe.price_cents) / l.fipe.price_cents) * 100) : null
+  const diff = l.fipe?.price_cents ? fipeDiff(l.price_cents, l.fipe.price_cents) : null
 
   return (
     <div className="mx-auto max-w-6xl px-3 py-4 sm:px-4 sm:py-6">
@@ -108,10 +110,10 @@ export function VehiclePage() {
           {l.fipe?.price_cents && (
             <section className="rounded-2xl bg-white p-5 ring-1 ring-black/5">
               <h2 className="text-lg font-black">Tabela FIPE</h2>
-              <p className="mt-1 text-sm text-neutral-600">{l.fipe.model} · {l.fipe.year} · referência {l.fipe.reference_month} · código {l.fipe.fipe_code}</p>
+              <p className="mt-1 text-sm text-neutral-600">{l.fipe.brand} {l.fipe.model} · {fipeYear(l.fipe)} · {l.fipe.fuel} · referência {l.fipe.reference_month} · código {l.fipe.fipe_code}</p>
               <p className="mt-2 text-2xl font-black">{brl(l.fipe.price_cents)}</p>
-              {fipeDiff !== null && <p className="text-sm">Este anúncio está <b>{Math.abs(fipeDiff)}% {fipeDiff >= 0 ? 'acima' : 'abaixo'}</b> da FIPE.{fipeDiff <= -25 && ' Preço muito abaixo da FIPE é sinal comum de golpe: veja o carro pessoalmente antes de qualquer pagamento.'}</p>}
-              <p className="mt-2 text-xs text-neutral-500">A FIPE é uma média de preços de referência, não o valor exato deste veículo.</p>
+              {diff !== null && <p className="text-sm">Este anúncio está <b>{fipeDiffText(diff)}</b>.{diff <= -25 && ' Preço muito abaixo da FIPE é sinal comum de golpe: veja o carro pessoalmente antes de qualquer pagamento.'}</p>}
+              <p className="mt-2 text-xs text-neutral-500">A FIPE é uma média de preços de referência, não o valor exato deste veículo. A versão foi escolhida pelo anunciante: confira se é a mesma do documento.</p>
             </section>
           )}
 

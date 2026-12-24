@@ -2,50 +2,125 @@
 
 namespace App\Domains\Carangos\Services;
 
+use App\Domains\Carangos\Models\CarListing;
+use App\Domains\Carangos\Support\CarCatalog;
 use App\Domains\Tracking\Exceptions\TrackingException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Consulta à Tabela FIPE por uma API de terceiros no formato da "FIPE API v2"
- * (rotas /{cars|motorcycles|trucks}/brands/...). INTEGRAÇÃO OPCIONAL E NÃO TESTADA:
- * sem FIPE_API_URL o portal simplesmente não mostra FIPE. Nenhum preço é inventado:
- * se a consulta falhar, a página não mostra valor de referência.
+ * Consulta à Tabela FIPE pela "Fipe API v2" (serviço de terceiros: a FIPE não tem API oficial).
+ *
+ * A tabela muda uma vez por mês, então cada resposta fica guardada até sair a referência seguinte.
+ * O provedor também guarda cada endereço por até 24 dias: por isso todo pedido leva o mês de
+ * referência, e a lista de meses leva o dia. Sem isso, o preço do mês passado passaria por atual.
+ * O provedor limita as consultas por dia: há um teto próprio, e depois de uma falha as consultas
+ * param por alguns minutos. Sem resposta, vale a última guardada, que leva o próprio mês de
+ * referência. Nenhum preço é inventado: sem dado, a página não mostra valor.
  */
 class FipeClient
 {
     private const TYPES = ['car' => 'cars', 'motorcycle' => 'motorcycles', 'truck' => 'trucks', 'van' => 'cars'];
 
+    /** Ano que a FIPE usa para veículo 0 km. */
+    private const ZERO_KM = '32000';
+
     public function enabled(): bool
     {
-        return filled(config('onibus.carangos.fipe_api_url'));
+        return (bool) config('onibus.carangos.fipe_enabled');
+    }
+
+    private function unavailable(): TrackingException
+    {
+        return new TrackingException('fipe_unavailable', 'A Tabela FIPE não respondeu agora. Tente mais tarde.', 503);
+    }
+
+    private function notFound(): TrackingException
+    {
+        return new TrackingException('fipe_not_found', 'A Tabela FIPE não tem esse veículo.', 404);
     }
 
     private function get(string $path): array
     {
         if (! $this->enabled()) {
-            throw new TrackingException('fipe_disabled', 'A consulta à Tabela FIPE ainda não está ligada neste portal.', 503);
+            throw new TrackingException('fipe_disabled', 'A consulta à Tabela FIPE está desligada neste portal.', 503);
         }
-        $ttl = now()->addHours((int) config('onibus.carangos.fipe_cache_hours', 24));
+        $key = 'fipe:data:'.sha1($path);
+        $saved = Cache::get($key);
+        $reference = $this->reference();
+        // Sem saber a referência atual, a resposta guardada continua valendo
+        if ($saved && ($reference === null || $saved['reference'] === $reference)) {
+            return $saved['data'] ?? throw $this->notFound();
+        }
+        try {
+            $data = $this->fetch($path, $reference === null ? [] : ['reference' => $reference]);
+        } catch (TrackingException $e) {
+            if ($e->status === 404) {
+                Cache::put($key, ['reference' => $reference, 'data' => null], now()->addDay());
+            } elseif ($saved && $saved['data'] !== null) {
+                return $saved['data'];
+            }
+            throw $e;
+        }
+        Cache::put($key, ['reference' => $reference, 'data' => $data], now()->addDays(120));
 
-        return Cache::remember('fipe:'.sha1($path), $ttl, function () use ($path) {
-            $req = Http::timeout(8)->acceptJson();
-            if ($t = config('onibus.carangos.fipe_api_token')) {
-                $req = $req->withHeaders(['X-Subscription-Token' => $t]);
-            }
-            try {
-                $res = $req->get(rtrim((string) config('onibus.carangos.fipe_api_url'), '/').$path);
-            } catch (Throwable $e) {
-                report($e);
-                throw new TrackingException('fipe_unavailable', 'A Tabela FIPE não respondeu agora. Tente mais tarde.', 503);
-            }
-            if (! $res->ok() || ! is_array($res->json())) {
-                throw new TrackingException('fipe_unavailable', 'A Tabela FIPE não respondeu agora. Tente mais tarde.', 503);
-            }
+        return $data;
+    }
 
-            return $res->json();
-        });
+    /** Código do mês de referência mais recente, conferido a cada 6 horas. */
+    private function reference(): ?string
+    {
+        if ($code = Cache::get('fipe:reference')) {
+            return $code;
+        }
+        try {
+            $code = collect($this->fetch('/references', ['d' => now()->format('Ymd')]))->max(fn ($r) => (int) ($r['code'] ?? 0));
+        } catch (TrackingException) {
+            return Cache::get('fipe:reference:last');
+        }
+        if (! $code) {
+            return Cache::get('fipe:reference:last');
+        }
+        Cache::put('fipe:reference', (string) $code, now()->addHours(6));
+        Cache::put('fipe:reference:last', (string) $code, now()->addDays(120));
+
+        return (string) $code;
+    }
+
+    private function fetch(string $path, array $query): array
+    {
+        if (Cache::has('fipe:pause')) {
+            throw $this->unavailable();
+        }
+        $count = 'fipe:calls:'.now()->format('Ymd');
+        Cache::add($count, 0, now()->addDays(2));
+        if (Cache::increment($count) > (int) config('onibus.carangos.fipe_daily_limit')) {
+            throw $this->unavailable();
+        }
+        $url = rtrim((string) config('onibus.carangos.fipe_api_url'), '/');
+        $req = Http::connectTimeout(3)->timeout(6)->acceptJson();
+        if ($token = config('onibus.carangos.fipe_api_token')) {
+            // O fipe.api.br usa Bearer; o fipe.parallelum.com.br, cabeçalho próprio
+            $req = parse_url($url, PHP_URL_HOST) === 'fipe.api.br' ? $req->withToken($token) : $req->withHeaders(['X-Subscription-Token' => $token]);
+        }
+        try {
+            $res = $req->get($url.$path, $query);
+        } catch (Throwable $e) {
+            report($e);
+            Cache::put('fipe:pause', true, now()->addMinutes(2));
+            throw $this->unavailable();
+        }
+        if ($res->status() === 404) {
+            throw $this->notFound();
+        }
+        if (! $res->ok() || ! is_array($res->json()) || $res->json() === []) {
+            Cache::put('fipe:pause', true, now()->addMinutes($res->status() === 429 ? 30 : 2));
+            throw $this->unavailable();
+        }
+
+        return $res->json();
     }
 
     private function t(string $type): string
@@ -53,56 +128,80 @@ class FipeClient
         return self::TYPES[$type] ?? throw new TrackingException('invalid_type', 'Tipo de veículo inválido.');
     }
 
+    /** @return list<array{code: string, name: string}> */
+    private function options(string $path): array
+    {
+        return array_values(array_map(fn ($o) => [
+            'code' => (string) ($o['code'] ?? ''),
+            'name' => preg_replace('/^'.self::ZERO_KM.'\b/', '0 km', (string) ($o['name'] ?? '')),
+        ], $this->get($path)));
+    }
+
     public function brands(string $type): array
     {
-        return array_map(fn ($b) => ['code' => (string) ($b['code'] ?? ''), 'name' => (string) ($b['name'] ?? '')], $this->get('/'.$this->t($type).'/brands'));
+        return $this->options("/{$this->t($type)}/brands");
     }
 
     public function models(string $type, string $brand): array
     {
-        return array_map(fn ($b) => ['code' => (string) ($b['code'] ?? ''), 'name' => (string) ($b['name'] ?? '')], $this->get('/'.$this->t($type)."/brands/{$brand}/models"));
+        return $this->options("/{$this->t($type)}/brands/{$brand}/models");
     }
 
     public function years(string $type, string $brand, string $model): array
     {
-        return array_map(fn ($b) => ['code' => (string) ($b['code'] ?? ''), 'name' => (string) ($b['name'] ?? '')], $this->get('/'.$this->t($type)."/brands/{$brand}/models/{$model}/years"));
+        return $this->options("/{$this->t($type)}/brands/{$brand}/models/{$model}/years");
     }
 
     public function price(string $type, string $brand, string $model, string $year): array
     {
-        return $this->shape($this->get('/'.$this->t($type)."/brands/{$brand}/models/{$model}/years/{$year}"));
+        return $this->shape($this->get("/{$this->t($type)}/brands/{$brand}/models/{$model}/years/{$year}"));
     }
 
-    /** Valor de referência de um anúncio pelo código FIPE e ano-modelo (null se não achar). */
-    public function forListing(string $type, ?string $fipeCode, int $yearModel): ?array
+    /** Valor de referência de um anúncio pelo código FIPE (null se não achar ou se houver dúvida de qual é). */
+    public function forListing(CarListing $l): ?array
     {
-        if (! $this->enabled() || ! $fipeCode || ! preg_match('/^\d{6}-\d$/', $fipeCode)) {
+        if (! $this->enabled() || ! $l->fipe_code) {
             return null;
         }
         try {
-            $years = $this->get('/'.$this->t($type)."/{$fipeCode}/years");
-            $year = collect($years)->first(fn ($y) => str_starts_with((string) ($y['code'] ?? ''), $yearModel.'-'));
-            if (! $year) {
-                return null;
-            }
+            $base = "/{$this->t($l->type)}/{$l->fipe_code}/years";
+            $year = $this->listingYear($l, $base);
+            $r = $year ? $this->shape($this->get("{$base}/{$year}")) : null;
 
-            return $this->shape($this->get('/'.$this->t($type)."/{$fipeCode}/years/{$year['code']}"));
-        } catch (Throwable) {
+            return $r && $r['price_cents'] ? $r : null;
+        } catch (TrackingException) {
             return null;
         }
+    }
+
+    private function listingYear(CarListing $l, string $base): ?string
+    {
+        $want = $l->condition === 'new' ? self::ZERO_KM : (string) $l->year_model;
+        if ($l->fipe_year && str_starts_with($l->fipe_year, $want.'-')) {
+            return $l->fipe_year;
+        }
+        $years = collect($this->options($base))->filter(fn ($y) => str_starts_with($y['code'], $want.'-'));
+        if ($years->count() > 1) {
+            $fuel = Str::ascii(CarCatalog::FUELS[$l->fuel] ?? '-');
+            $years = $years->filter(fn ($y) => Str::contains(Str::ascii($y['name']), $fuel, true));
+        }
+
+        return $years->count() === 1 ? $years->first()['code'] : null;
     }
 
     private function shape(array $r): array
     {
-        $cents = (int) round((float) str_replace(['R$', '.', ',', ' '], ['', '', '.', ''], (string) ($r['price'] ?? '0')) * 100);
+        $price = str_replace(',', '.', preg_replace('/[^\d,]/', '', (string) ($r['price'] ?? '')));
+        $year = $r['modelYear'] ?? null;
 
         return [
-            'price_cents' => $cents ?: null,
-            'reference_month' => $r['referenceMonth'] ?? null,
+            'price_cents' => (int) round((float) $price * 100) ?: null,
+            'reference_month' => isset($r['referenceMonth']) ? trim((string) $r['referenceMonth']) : null,
             'fipe_code' => $r['codeFipe'] ?? null,
             'model' => $r['model'] ?? null,
             'brand' => $r['brand'] ?? null,
-            'year' => $r['modelYear'] ?? null,
+            'year' => $year === null ? null : (int) $year,
+            'zero_km' => (string) $year === self::ZERO_KM,
             'fuel' => $r['fuel'] ?? null,
         ];
     }

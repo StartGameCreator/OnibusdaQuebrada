@@ -82,6 +82,7 @@ class CarangosMeController extends Controller
             'features' => ['nullable', 'array'], 'features.*' => ['string'],
             'history' => ['nullable', 'array'], 'history.*' => ['string'],
             'fipe_code' => ['nullable', 'string', 'max:10'],
+            'fipe_year' => ['nullable', 'string', 'max:8'],
             'municipality_id' => [$req, 'integer', 'exists:municipalities,id'],
             'administrative_region_id' => ['nullable', 'integer', 'exists:administrative_regions,id'],
             'neighborhood' => ['nullable', 'string', 'max:80'],
@@ -102,7 +103,7 @@ class CarangosMeController extends Controller
     {
         return [
             ...$l->card(),
-            ...$l->only(['status', 'car_brand_id', 'description', 'body', 'color', 'doors', 'engine_cc', 'plate_final', 'features', 'history', 'fipe_code',
+            ...$l->only(['status', 'car_brand_id', 'description', 'body', 'color', 'doors', 'engine_cc', 'plate_final', 'features', 'history', 'fipe_code', 'fipe_year',
                 'municipality_id', 'administrative_region_id', 'lat', 'lng', 'review_reasons', 'rejection_reason', 'views', 'leads_count']),
             'plate' => $l->plate,                                    // só o dono vê a placa completa
             'photos' => $l->photos->map->toApiArray()->values(),

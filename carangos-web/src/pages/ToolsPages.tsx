@@ -5,10 +5,11 @@ import { BadgeCheck, Clock, MapPin, Scale, Table2, X } from 'lucide-react'
 import { api } from '@/services/api'
 import { CarCard, CardSkeleton } from '@/components/CarCard'
 import { FinancingSimulator } from '@/components/Financing'
+import { FipePicker, type FipeType } from '@/components/FipePicker'
 import { Photo } from '@/components/Photo'
 import { useCompare } from '@/stores/compareStore'
 import { brl, km, useCatalog, years } from '@/lib'
-import type { Advertiser, Card, Detail, Fipe } from '@/types'
+import type { Advertiser, Card, Detail } from '@/types'
 
 export function FinancingPage() {
   useEffect(() => { document.title = 'Simular financiamento de veículo | Carangos da Quebrada' }, [])
@@ -29,41 +30,21 @@ export function FinancingPage() {
   )
 }
 
-/** Tabela FIPE: consulta opcional (só aparece quando o servidor tem a integração configurada). */
+/** Tabela FIPE: preço médio por marca, modelo e ano. */
 export function FipePage() {
   const c = useCatalog()
-  const [type, setType] = useState<'car' | 'motorcycle' | 'truck'>('car')
-  const [brand, setBrand] = useState('')
-  const [model, setModel] = useState('')
-  const [year, setYear] = useState('')
+  const [type, setType] = useState<FipeType>('car')
   const on = !!c?.fipe_enabled
-  const brands = useQuery({ queryKey: ['fipe', type], queryFn: () => api<{ data: { code: string; name: string }[] }>(`/carangos/fipe/${type}/brands`), enabled: on, staleTime: 3600_000 })
-  const models = useQuery({ queryKey: ['fipe', type, brand], queryFn: () => api<{ data: { code: string; name: string }[] }>(`/carangos/fipe/${type}/brands/${brand}/models`), enabled: on && !!brand, staleTime: 3600_000 })
-  const yrs = useQuery({ queryKey: ['fipe', type, brand, model], queryFn: () => api<{ data: { code: string; name: string }[] }>(`/carangos/fipe/${type}/brands/${brand}/models/${model}/years`), enabled: on && !!model, staleTime: 3600_000 })
-  const price = useQuery({ queryKey: ['fipe', type, brand, model, year], queryFn: () => api<{ data: Fipe & { brand: string | null; fuel: string | null } }>(`/carangos/fipe/${type}/brands/${brand}/models/${model}/years/${year}`), enabled: on && !!year, staleTime: 3600_000 })
   useEffect(() => { document.title = 'Tabela FIPE | Carangos da Quebrada' }, [])
-  const err = (brands.error || models.error || yrs.error || price.error) as Error | null
-  const p = price.data?.data
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-8">
       <h1 className="flex items-center gap-2 text-3xl font-black"><Table2 /> Tabela FIPE</h1>
       <p className="text-neutral-700">A FIPE mostra o preço médio de referência de cada versão por ano. Serve para saber se um anúncio está muito caro ou barato demais, não é o valor exato de um carro específico.</p>
-      {c && !on && <p className="rounded-2xl bg-white p-5 ring-1 ring-black/5">A consulta à Tabela FIPE ainda não está ligada neste portal. Enquanto isso, consulte no site oficial da Fundação Instituto de Pesquisas Econômicas (veiculos.fipe.org.br).</p>}
+      {c && !on && <p className="rounded-2xl bg-white p-5 ring-1 ring-black/5">A consulta à Tabela FIPE está desligada neste portal. Enquanto isso, consulte no site oficial da Fundação Instituto de Pesquisas Econômicas (veiculos.fipe.org.br).</p>}
       {on && (
         <div className="space-y-3 rounded-2xl bg-white p-5 ring-1 ring-black/5">
-          <div className="flex gap-1.5">{([['car', 'Carros'], ['motorcycle', 'Motos'], ['truck', 'Caminhões']] as const).map(([k, v]) => <button key={k} onClick={() => { setType(k); setBrand(''); setModel(''); setYear('') }} aria-pressed={type === k} className={`chip ${type === k ? 'chip-active' : ''}`}>{v}</button>)}</div>
-          <label className="block text-sm font-semibold">Marca<select value={brand} onChange={(e) => { setBrand(e.target.value); setModel(''); setYear('') }} className="field mt-1"><option value="">{brands.isLoading ? 'Carregando…' : 'Escolha'}</option>{brands.data?.data.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}</select></label>
-          <label className="block text-sm font-semibold">Modelo<select value={model} disabled={!brand} onChange={(e) => { setModel(e.target.value); setYear('') }} className="field mt-1"><option value="">{models.isLoading ? 'Carregando…' : 'Escolha'}</option>{models.data?.data.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}</select></label>
-          <label className="block text-sm font-semibold">Ano<select value={year} disabled={!model} onChange={(e) => setYear(e.target.value)} className="field mt-1"><option value="">{yrs.isLoading ? 'Carregando…' : 'Escolha'}</option>{yrs.data?.data.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}</select></label>
-          {err && <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-800">{err.message}</p>}
-          {p?.price_cents && (
-            <div className="rounded-xl bg-brand p-4" aria-live="polite">
-              <p className="text-sm font-semibold">{p.brand} {p.model} · {p.year} · {p.fuel}</p>
-              <p className="text-3xl font-black">{brl(p.price_cents)}</p>
-              <p className="text-xs">Referência {p.reference_month} · código FIPE {p.fipe_code}</p>
-              <Link to={`/comprar?q=${encodeURIComponent(p.model?.split(' ')[0] ?? '')}`} className="mt-2 inline-block text-sm font-bold underline">Ver anúncios parecidos</Link>
-            </div>
-          )}
+          <div className="flex gap-1.5">{([['car', 'Carros'], ['motorcycle', 'Motos'], ['truck', 'Caminhões']] as const).map(([k, v]) => <button key={k} onClick={() => setType(k)} aria-pressed={type === k} className={`chip ${type === k ? 'chip-active' : ''}`}>{v}</button>)}</div>
+          <FipePicker key={type} type={type}>{(p) => <Link to={`/comprar?q=${encodeURIComponent(p.model?.split(' ')[0] ?? '')}`} className="mt-2 inline-block text-sm font-bold underline">Ver anúncios parecidos</Link>}</FipePicker>
         </div>
       )}
     </div>

@@ -1091,13 +1091,13 @@ paths:
   /carangos/og/{id}:
     get: { tags: [Carangos], summary: 'Carangos: Open Graph do veículo (HTML para robôs)', responses: { '200': { description: OK } } }
   /carangos/fipe/{type}/brands:
-    get: { tags: [Carangos], summary: 'Carangos: FIPE marcas (503 se não configurada; integração não testada)', responses: { '200': { description: OK } } }
+    get: { tags: [Carangos], summary: 'Carangos: FIPE marcas (503 se desligada ou sem resposta)', responses: { '200': { description: OK } } }
   /carangos/fipe/{type}/brands/{brand}/models:
     get: { tags: [Carangos], summary: 'Carangos: FIPE modelos', responses: { '200': { description: OK } } }
   /carangos/fipe/{type}/brands/{brand}/models/{model}/years:
     get: { tags: [Carangos], summary: 'Carangos: FIPE anos', responses: { '200': { description: OK } } }
   /carangos/fipe/{type}/brands/{brand}/models/{model}/years/{year}:
-    get: { tags: [Carangos], summary: 'Carangos: FIPE preço de referência', responses: { '200': { description: OK } } }
+    get: { tags: [Carangos], summary: 'Carangos: FIPE preço de referência do mês (404 se não existir)', responses: { '200': { description: OK } } }
   /carangos/{id}:
     get: { tags: [Carangos], summary: 'Carangos: veículo (410 se vendido/fora do ar)', responses: { '200': { description: OK } } }
   /carangos/{id}/leads:

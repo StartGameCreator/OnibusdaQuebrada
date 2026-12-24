@@ -12,7 +12,7 @@ export interface Advertiser {
   city: string | null; whatsapp: boolean; member_since: string | null; new_account: boolean
 }
 export interface MeetingPoint { id: number; name: string; address: string | null; lat: number; lng: number; distance_km: number }
-export interface Fipe { price_cents: number | null; reference_month: string | null; fipe_code: string | null; model: string | null; year: number | null }
+export interface Fipe { price_cents: number | null; reference_month: string | null; fipe_code: string | null; brand: string | null; model: string | null; year: number | null; zero_km: boolean; fuel: string | null }
 export interface Detail extends Card {
   status: string; body: string | null; body_label: string | null; color: string | null; color_label: string | null; doors: number | null; engine_cc: number | null; plate_final: number | null
   features: { key: string; label: string }[]; history: { key: string; label: string; warning: boolean }[]
@@ -31,7 +31,7 @@ export interface Catalog {
 export type Status = 'draft' | 'review' | 'published' | 'rejected' | 'paused' | 'sold' | 'expired'
 export interface Mine extends Card {
   status: Status; car_brand_id: number; description: string; body: string | null; color: string | null; doors: number | null; engine_cc: number | null; plate: string | null; plate_final: number | null
-  features: string[] | null; history: string[] | null; fipe_code: string | null; municipality_id: number; administrative_region_id: number | null; lat: number | null; lng: number | null
+  features: string[] | null; history: string[] | null; fipe_code: string | null; fipe_year: string | null; municipality_id: number; administrative_region_id: number | null; lat: number | null; lng: number | null
   review_reasons: string[] | null; rejection_reason: string | null; views: number; leads_count: number; photos: Photo[]; expires_at: string | null; featured_until: string | null; unread_leads: number
 }
 export interface MyAdvertiser extends Advertiser { phone: string | null; cnpj: string | null; municipality_id: number | null; suspended: boolean; pending_verification: boolean }

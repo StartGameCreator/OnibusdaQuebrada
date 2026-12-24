@@ -6,6 +6,8 @@ import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
 import { PhotoUploader } from '@/components/PhotoUploader'
 import { PinPicker } from '@/components/PinPicker'
+import { FipePicker, type FipeType } from '@/components/FipePicker'
+import { fipeDiff, fipeDiffText } from '@/fipe'
 import { brl, km, parseMoney, useCatalog, years } from '@/lib'
 import { ECOSYSTEM } from '@/ecosystem'
 import { LoginPage } from './InfoPages'
@@ -158,6 +160,28 @@ export function LeadsPage() {
   )
 }
 
+/** Versão na FIPE: a pessoa escolhe nas listas e o anúncio passa a mostrar o valor de referência. */
+function FipeField({ type, yearModel, isNew, code, priceCents, onChange }: { type: FipeType; yearModel: string; isNew: boolean; code: string; priceCents: number | null; onChange: (code: string, year: string) => void }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="space-y-3 rounded-xl bg-mist p-4">
+      <p className="text-sm font-semibold">Tabela FIPE (opcional)</p>
+      {code
+        ? <p className="text-sm">Código <b>{code}</b> ligado ao anúncio. Quem vê o anúncio encontra o valor de referência do mês. <button type="button" onClick={() => onChange('', '')} className="font-semibold underline">Tirar</button></p>
+        : <p className="text-sm text-neutral-600">Mostre o preço médio da FIPE no anúncio. Ajuda a pôr um preço justo e passa confiança.</p>}
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="btn-dark">{open ? 'Fechar' : code ? 'Trocar versão' : 'Escolher na Tabela FIPE'}</button>
+      {open && (
+        <FipePicker key={type} type={type} only={{ yearModel, isNew }}>{(p, year) => (
+          <div className="mt-2 space-y-2">
+            {priceCents !== null && p.price_cents && <p className="text-sm">Seu preço está <b>{fipeDiffText(fipeDiff(priceCents, p.price_cents))}</b>.</p>}
+            {p.fipe_code && <button type="button" onClick={() => { onChange(p.fipe_code!, year); setOpen(false) }} className="btn-dark">Usar esta versão</button>}
+          </div>
+        )}</FipePicker>
+      )}
+    </div>
+  )
+}
+
 /** /vender e /vender/:id — passo a passo: veículo → detalhes → preço → onde → fotos → publicar. */
 export function EditorPage() {
   const { id } = useParams()
@@ -169,16 +193,17 @@ export function EditorPage() {
   const q = useQuery({ queryKey: ['cmine', lid], queryFn: () => api<{ data: Mine }>(`/carangos/me/listings/${lid}`), enabled: !!lid, refetchInterval: (x) => (x.state.data?.data.photos.some((p) => p.status === 'processing') ? 2000 : false) })
   const m = q.data?.data
   const year = new Date().getFullYear()
-  const empty = { type: 'car' as VehicleType, condition: 'used', brand: '', model: '', version: '', ym: String(year - 5), yy: String(year - 4), km: '', fuel: 'flex', transmission: 'manual', body: '', color: '', doors: '', engine_cc: '', plate: '', description: '', price: '', negotiable: true, accepts_trade: false, accepts_financing: false, features: [] as string[], history: [] as string[], fipe_code: '', municipality_id: '', region: '', neighborhood: '' }
+  const empty = { type: 'car' as VehicleType, condition: 'used', brand: '', model: '', version: '', ym: String(year - 5), yy: String(year - 4), km: '', fuel: 'flex', transmission: 'manual', body: '', color: '', doors: '', engine_cc: '', plate: '', description: '', price: '', negotiable: true, accepts_trade: false, accepts_financing: false, features: [] as string[], history: [] as string[], fipe_code: '', fipe_year: '', municipality_id: '', region: '', neighborhood: '' }
   const [f, setF] = useState(empty)
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null)
   useEffect(() => {
     if (m) {
-      setF({ type: m.type, condition: m.condition, brand: String(m.car_brand_id), model: m.model, version: m.version ?? '', ym: String(m.year_manufacture), yy: String(m.year_model), km: String(m.km), fuel: m.fuel, transmission: m.transmission ?? '', body: m.body ?? '', color: m.color ?? '', doors: m.doors ? String(m.doors) : '', engine_cc: m.engine_cc ? String(m.engine_cc) : '', plate: m.plate ?? '', description: m.description, price: (m.price_cents / 100).toLocaleString('pt-BR'), negotiable: m.negotiable, accepts_trade: m.accepts_trade, accepts_financing: m.accepts_financing, features: m.features ?? [], history: m.history ?? [], fipe_code: m.fipe_code ?? '', municipality_id: String(m.municipality_id), region: m.administrative_region_id ? String(m.administrative_region_id) : '', neighborhood: m.neighborhood ?? '' })
+      setF({ type: m.type, condition: m.condition, brand: String(m.car_brand_id), model: m.model, version: m.version ?? '', ym: String(m.year_manufacture), yy: String(m.year_model), km: String(m.km), fuel: m.fuel, transmission: m.transmission ?? '', body: m.body ?? '', color: m.color ?? '', doors: m.doors ? String(m.doors) : '', engine_cc: m.engine_cc ? String(m.engine_cc) : '', plate: m.plate ?? '', description: m.description, price: (m.price_cents / 100).toLocaleString('pt-BR'), negotiable: m.negotiable, accepts_trade: m.accepts_trade, accepts_financing: m.accepts_financing, features: m.features ?? [], history: m.history ?? [], fipe_code: m.fipe_code ?? '', fipe_year: m.fipe_year ?? '', municipality_id: String(m.municipality_id), region: m.administrative_region_id ? String(m.administrative_region_id) : '', neighborhood: m.neighborhood ?? '' })
       setPin(m.lat !== null && m.lng !== null ? { lat: m.lat, lng: m.lng } : null)
     } else if (adv?.municipality_id && !f.municipality_id) setF((s) => ({ ...s, municipality_id: String(adv.municipality_id) }))
   }, [m?.id, adv]) // eslint-disable-line react-hooks/exhaustive-deps
   const moto = f.type === 'motorcycle'
+  const fipeType = f.type === 'van' ? 'car' : f.type   // na FIPE, van fica junto com os carros
   const brands = c?.brands.filter((b) => b.types.includes(f.type)) ?? []
   const regions = useMemo(() => c?.regions.filter((r) => String(r.municipality_id) === f.municipality_id) ?? [], [c, f.municipality_id])
   const muni = c?.municipalities.find((x) => String(x.id) === f.municipality_id)
@@ -188,7 +213,7 @@ export function EditorPage() {
     km: Number(f.km.replace(/\D/g, '') || 0), fuel: f.fuel, transmission: moto ? null : f.transmission || null, body: f.body || null, color: f.color || null,
     doors: !moto && f.doors ? Number(f.doors) : null, engine_cc: f.engine_cc ? Number(f.engine_cc) : null, plate: f.plate || null, description: f.description,
     price_cents: parseMoney(f.price), negotiable: f.negotiable, accepts_trade: f.accepts_trade, accepts_financing: f.accepts_financing, features: f.features, history: f.history,
-    fipe_code: f.fipe_code || null, municipality_id: Number(f.municipality_id), administrative_region_id: f.region ? Number(f.region) : null, neighborhood: f.neighborhood || null, lat: pin?.lat ?? null, lng: pin?.lng ?? null,
+    fipe_code: f.fipe_code || null, fipe_year: f.fipe_year || null, municipality_id: Number(f.municipality_id), administrative_region_id: f.region ? Number(f.region) : null, neighborhood: f.neighborhood || null, lat: pin?.lat ?? null, lng: pin?.lng ?? null,
   })
   const save = useMutation({
     mutationFn: () => (lid ? api<{ data: Mine }>(`/carangos/me/listings/${lid}`, { method: 'PATCH', body: body() }) : api<{ data: Mine }>('/carangos/me/listings', { method: 'POST', body: body() })),
@@ -207,7 +232,7 @@ export function EditorPage() {
         <form onSubmit={(e) => { e.preventDefault(); save.mutate() }} className="space-y-5">
           <section className={box}>
             <h2 className="text-lg font-black">1. Qual veículo?</h2>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{c && (Object.entries(c.types) as [VehicleType, string][]).map(([k, v]) => <button type="button" key={k} onClick={() => setF({ ...f, type: k, brand: '', body: '' })} aria-pressed={f.type === k} className={`rounded-xl border-2 p-3 text-sm font-bold ${f.type === k ? 'border-ink bg-brand' : 'border-transparent bg-mist'}`}>{v}</button>)}</div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{c && (Object.entries(c.types) as [VehicleType, string][]).map(([k, v]) => <button type="button" key={k} onClick={() => setF({ ...f, type: k, brand: '', body: '', fipe_code: '', fipe_year: '' })} aria-pressed={f.type === k} className={`rounded-xl border-2 p-3 text-sm font-bold ${f.type === k ? 'border-ink bg-brand' : 'border-transparent bg-mist'}`}>{v}</button>)}</div>
             {adv?.verified && <div className="flex gap-2">{[['used', 'Usado'], ['new', '0 km']].map(([k, v]) => <button type="button" key={k} onClick={() => setF({ ...f, condition: k, km: k === 'new' ? '0' : f.km })} aria-pressed={f.condition === k} className={`chip ${f.condition === k ? 'chip-active' : ''}`}>{v}</button>)}</div>}
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="text-sm font-semibold">Marca<select required value={f.brand} onChange={(e) => setF({ ...f, brand: e.target.value })} className="field mt-1"><option value="">Escolha</option>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
@@ -241,8 +266,8 @@ export function EditorPage() {
             <h2 className="text-lg font-black">3. Preço</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-semibold">Preço (R$)<input required inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} placeholder="55.000" className="field mt-1" /></label>
-              {c?.fipe_enabled && <label className="text-sm font-semibold">Código FIPE (opcional)<input maxLength={8} value={f.fipe_code} onChange={(e) => setF({ ...f, fipe_code: e.target.value })} placeholder="005340-6" className="field mt-1" /><span className="text-xs font-normal text-neutral-500">Ache na <Link to="/tabela-fipe" className="underline">Tabela FIPE</Link>; o anúncio mostra o valor de referência.</span></label>}
             </div>
+            {c?.fipe_enabled && <FipeField type={fipeType} yearModel={f.yy} isNew={f.condition === 'new'} code={f.fipe_code} priceCents={parseMoney(f.price)} onChange={(fipe_code, fipe_year) => setF({ ...f, fipe_code, fipe_year })} />}
             <div className="flex flex-wrap gap-4 text-sm">
               <label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-ink" checked={f.negotiable} onChange={(e) => setF({ ...f, negotiable: e.target.checked })} /> Aceito proposta</label>
               <label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-ink" checked={f.accepts_trade} onChange={(e) => setF({ ...f, accepts_trade: e.target.checked })} /> Aceito troca</label>

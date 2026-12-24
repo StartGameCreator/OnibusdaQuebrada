@@ -134,7 +134,7 @@ Admin → Marceneiros:
 - [ ] **Antivírus**: clamd (`infrastructure/clamav/README.md`) e `CLAMAV_ADDRESS=unix:///run/clamav/clamd.ctl`; testar com o arquivo EICAR
 - [ ] **WhatsApp**: conta WhatsApp Business na Meta, número registrado, token de usuário do sistema → `WHATSAPP_PROVIDER=meta_cloud`, `WHATSAPP_META_TOKEN`, `WHATSAPP_META_PHONE_NUMBER_ID`; criar e aprovar os 6 modelos (1 variável cada) → `WHATSAPP_TPL_*`; testar com seu número (conector não testado)
 - [ ] **Recarga de carteira e planos pelo site**: Access Token de produção da aplicação Mercado Pago da plataforma → `MERCADOPAGO_PLATFORM_ACCESS_TOKEN` (+ `MERCADOPAGO_PLATFORM_USER_ID`); testar no sandbox (token `TEST-…`) e então `MARCENARIA_PLATFORM_CHECKOUT_ENABLED=true`
-- [ ] FIPE (`FIPE_API_URL`, `FIPE_API_TOKEN`) — já integrada, não testada
+- [ ] FIPE — testada com a API real em 24/12/2026; funciona sem credencial (token gratuito opcional em `FIPE_API_TOKEN`)
 - [ ] Facebook App ID da Cultura (`CULTURA_FACEBOOK_APP_ID`) — já integrado
 
 ---

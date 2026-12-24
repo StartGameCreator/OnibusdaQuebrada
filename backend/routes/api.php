@@ -321,11 +321,13 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('compare', 'compare')->name('compare');
         Route::get('dealers/{userId}', 'dealer')->whereNumber('userId')->name('dealers.show');
         Route::get('og/{id}', 'og')->whereNumber('id')->name('og');
-        // Tabela FIPE (opcional; responde 503 enquanto FIPE_API_URL não estiver configurada)
-        Route::get('fipe/{type}/brands', 'fipeBrands')->whereIn('type', ['car', 'motorcycle', 'truck'])->name('fipe.brands');
-        Route::get('fipe/{type}/brands/{brand}/models', 'fipeModels')->whereIn('type', ['car', 'motorcycle', 'truck'])->whereNumber('brand')->name('fipe.models');
-        Route::get('fipe/{type}/brands/{brand}/models/{model}/years', 'fipeYears')->whereIn('type', ['car', 'motorcycle', 'truck'])->whereNumber(['brand', 'model'])->name('fipe.years');
-        Route::get('fipe/{type}/brands/{brand}/models/{model}/years/{year}', 'fipePrice')->whereIn('type', ['car', 'motorcycle', 'truck'])->whereNumber(['brand', 'model'])->where('year', '\d{4,5}-\d')->name('fipe.price');
+        // Tabela FIPE (serviço de terceiros, com cache; 503 se estiver desligada ou sem resposta)
+        Route::middleware('throttle:60,1')->group(function () {
+            Route::get('fipe/{type}/brands', 'fipeBrands')->whereIn('type', ['car', 'motorcycle', 'truck'])->name('fipe.brands');
+            Route::get('fipe/{type}/brands/{brand}/models', 'fipeModels')->whereIn('type', ['car', 'motorcycle', 'truck'])->whereNumber('brand')->name('fipe.models');
+            Route::get('fipe/{type}/brands/{brand}/models/{model}/years', 'fipeYears')->whereIn('type', ['car', 'motorcycle', 'truck'])->whereNumber(['brand', 'model'])->name('fipe.years');
+            Route::get('fipe/{type}/brands/{brand}/models/{model}/years/{year}', 'fipePrice')->whereIn('type', ['car', 'motorcycle', 'truck'])->whereNumber(['brand', 'model'])->where('year', '\d{4,5}-\d')->name('fipe.price');
+        });
         Route::get('{id}', 'show')->whereNumber('id')->name('show');
         Route::post('{id}/leads', 'lead')->whereNumber('id')->name('leads.store');
         Route::post('{id}/whatsapp', 'whatsapp')->whereNumber('id')->name('whatsapp');

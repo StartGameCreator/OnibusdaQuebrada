@@ -16,7 +16,7 @@ class CarListing extends Model
     protected $fillable = [
         'slug', 'user_id', 'type', 'condition', 'car_brand_id', 'model', 'version', 'year_manufacture', 'year_model', 'km', 'fuel', 'transmission', 'body', 'color',
         'doors', 'engine_cc', 'plate', 'plate_hash', 'plate_final', 'title', 'description', 'price_cents', 'negotiable', 'accepts_trade', 'accepts_financing',
-        'features', 'history', 'fipe_code', 'municipality_id', 'administrative_region_id', 'neighborhood', 'lat', 'lng', 'status', 'review_reasons',
+        'features', 'history', 'fipe_code', 'fipe_year', 'municipality_id', 'administrative_region_id', 'neighborhood', 'lat', 'lng', 'status', 'review_reasons',
         'rejection_reason', 'published_at', 'expires_at', 'featured_until', 'cover_photo_id', 'views', 'leads_count',
     ];
 

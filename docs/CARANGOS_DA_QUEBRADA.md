@@ -21,7 +21,7 @@ Portal de compra e venda de **carros, motos, caminhões e utilitários** do DF e
 - **Página do veículo:**
   - galeria e ficha técnica;
   - itens e histórico (com avisos claros para leilão, sinistro e alienação);
-  - descrição e, quando a integração estiver ligada, o valor de referência da FIPE com a diferença em %;
+  - descrição e, quando o anunciante escolheu a versão, o valor de referência da FIPE com a diferença em %;
   - área aproximada (só para particular), terminal de ônibus validado para o primeiro encontro e simulador de financiamento;
   - contato, denúncia e veículos parecidos.
 - **Contato:**
@@ -33,7 +33,7 @@ Portal de compra e venda de **carros, motos, caminhões e utilitários** do DF e
   - CNPJ validado no dígito e **conferido pela moderação**;
   - depois disso a loja ganha selo, página própria com estoque, endereço e horário, 0 km e limite maior de anúncios.
 - **Painel do anunciante:** cadastro, veículos (rascunho, publicar, pausar, renovar, vendi, apagar), fotos e contatos recebidos.
-- **Tabela FIPE:** página de consulta. Só funciona com a integração configurada (ver abaixo).
+- **Tabela FIPE:** página de consulta. Preço por marca, modelo e ano, com o mês de referência (ver abaixo).
 - **Simulador de financiamento** pela Tabela Price, calculado no navegador.
 - **Páginas de ajuda:** compra segura (checklist, golpe do intermediário, vistoria cautelar), regras e privacidade.
 
@@ -63,12 +63,18 @@ Portal de compra e venda de **carros, motos, caminhões e utilitários** do DF e
   - revenda mostra o endereço da loja.
 - **Destaque:** o prazo é definido no painel. **Valores comerciais ficam no banco, nunca no código.**
 
-## Tabela FIPE (opcional, NÃO testada)
+## Tabela FIPE
 
-- `FipeClient` consulta uma API de terceiros no formato "FIPE API v2" (`/{cars|motorcycles|trucks}/brands/...`), com cache de 24 h.
-- **Desligada por padrão:** sem `FIPE_API_URL`, o portal esconde a FIPE e as rotas `/carangos/fipe/*` respondem 503.
-- Nenhum preço é inventado: se a consulta falhar, a página não mostra valor de referência.
-- Antes de ligar, decida o provedor (há opções gratuitas com limite e pagas com token), confira os termos de uso e **teste a integração**.
+A FIPE não tem API oficial. `FipeClient` usa a **Fipe API v2** (`https://fipe.parallelum.com.br/api/v2`), serviço de terceiros, testada com dados reais em 24/12/2026.
+
+- **Onde aparece:** página `/tabela-fipe`; no formulário do anúncio, a pessoa escolhe marca, modelo e ano (só o ano-modelo do veículo) e o anúncio guarda `fipe_code` + `fipe_year` (ano e combustível, ex.: `2020-5`; `32000-5` é 0 km); na página do veículo, o valor do mês e a diferença em %.
+- **Mês de referência:** o provedor guarda cada endereço por até 24 dias. Por isso todo pedido leva `reference=<código do mês>` e a lista de meses leva o dia (`d=AAAAMMDD`). Não tirar isso: o preço do mês passado passaria por atual.
+- **Cache próprio:** a resposta vale até sair a referência seguinte (conferida a cada 6 horas).
+- **Limites do provedor:** 500 consultas por dia sem token, 1.000 com o token gratuito (fipe.api.br). O teto próprio (`FIPE_DAILY_LIMIT`) para antes: 480 ou 950.
+- **Falha:** as consultas param por 2 minutos (30 se o provedor avisar excesso) e vale a última resposta guardada, que mostra o próprio mês de referência. Sem nada guardado, o site não mostra valor. Nenhum preço é inventado.
+- **Dúvida de combustível:** anúncio só com o código e mais de um combustível no ano usa o combustível declarado; se ainda houver dúvida, não mostra valor.
+- **Fora do escopo:** consulta por placa (o provedor trata como experimental e a placa é dado sensível aqui) e histórico de preços.
+- **Desligar:** `FIPE_ENABLED=false`.
 
 ## Financiamento
 
@@ -82,7 +88,9 @@ O simulador **não sugere taxa de juros**: quem simula informa a taxa que o banc
 | `CARANGOS_LISTING_DAYS` | 60 | dias no ar (renovável a partir de 7 dias antes) |
 | `CARANGOS_LISTINGS_PER_DAY` | 10 | anúncios criados por dia por conta |
 | `CARANGOS_ACTIVE_PRIVATE` / `CARANGOS_ACTIVE_DEALER` | 5 / 300 | veículos ativos |
-| `FIPE_API_URL` / `FIPE_API_TOKEN` | vazio | integração FIPE (opcional) |
+| `FIPE_ENABLED` | true | liga ou desliga a Tabela FIPE |
+| `FIPE_API_URL` / `FIPE_API_TOKEN` | vazio (usa a Fipe API v2, sem token) | provedor e token gratuito, se precisar de mais consultas |
+| `FIPE_DAILY_LIMIT` | 480 sem token, 950 com token | teto diário de consultas ao provedor |
 
 Fotos usam o mesmo disco e qualidade do Imóveis (`REALESTATE_PHOTO_DISK`, `REALESTATE_WEBP_QUALITY`) e a fila `media`. O agendador expira anúncios de hora em hora (`carangos:expire`).
 

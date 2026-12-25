@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation } from 'react-router'
 import { Bell, CalendarCheck, LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
+import { EcosystemGrid } from './EcosystemGrid'
 import { Logo, LogoMark } from './Logo'
 import { Avatar } from './Ui'
 import { googleLoginUrl } from '@/services/api'
@@ -53,19 +54,20 @@ export function Header() {
               </div>
             </>
           ) : <a href={googleLoginUrl()} className="btn-brass btn-sm hidden sm:inline-flex">Entrar</a>}
-          <button type="button" onClick={() => setOpen(true)} className="p-2 lg:hidden" aria-label="Abrir menu" aria-expanded={open}><Menu className="h-6 w-6" /></button>
+          <button type="button" onClick={() => setOpen(true)} className="p-2" aria-label="Abrir menu" aria-expanded={open}><Menu className="h-6 w-6" /></button>
         </div>
       </div>
       {createPortal(
-        <div className={`fixed inset-0 z-50 lg:hidden ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
+        <div className={`fixed inset-0 z-50 ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
           <div className={`absolute inset-0 bg-black/60 transition-opacity ${open ? 'opacity-100' : 'opacity-0'}`} onClick={() => setOpen(false)} />
           <div role="dialog" aria-modal="true" aria-label="Menu" inert={!open ? true : undefined}
-            className={`grain absolute inset-y-0 right-0 flex w-[86vw] max-w-sm flex-col bg-ink text-cream shadow-2xl transition-transform duration-300 ${open ? 'translate-x-0' : 'translate-x-full'}`}>
+            className={`grain absolute inset-y-0 right-0 flex w-[86vw] max-w-sm flex-col overflow-y-auto bg-ink text-cream shadow-2xl transition-transform duration-300 ${open ? 'translate-x-0' : 'translate-x-full'}`}>
             <div className="flex items-center justify-between px-5 py-4"><LogoMark size={32} /><button type="button" onClick={() => setOpen(false)} aria-label="Fechar menu" className="p-2"><X className="h-6 w-6" /></button></div>
             <nav className="flex flex-col px-3" aria-label="Menu">
               {[['/', 'Início'], ...NAV, ...(logged ? [['/meus-horarios', 'Meus horários'], ['/avisos', 'Avisos e ofertas'], ['/painel', 'Painel da barbearia']] : [])].map(([to, l]) =>
                 <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `display border-b border-white/10 px-3 py-4 text-2xl font-semibold ${isActive ? 'text-brand' : ''}`}>{l}</NavLink>)}
             </nav>
+            <nav aria-label="Ecossistema Daquebrada" className="px-5 pt-6"><p className="kicker mb-3 text-brand">Daquebrada</p><EcosystemGrid current="barbeiros" /></nav>
             <div className="mt-auto p-5">{logged ? <button type="button" onClick={() => logout.mutate()} className="btn-line w-full text-cream">Sair</button>
               : <a href={googleLoginUrl()} className="btn-brass w-full">Entrar com Google</a>}</div>
           </div>

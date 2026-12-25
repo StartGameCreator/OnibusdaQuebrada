@@ -2,6 +2,8 @@
 
 Atualizado em 25/12/2026.
 
+> **25/12/2026 — ícones do ecossistema em todos os sites:** o Barbeiros ganhou o mosaico da Daquebrada no menu (agora também no computador) e no rodapé; Marceneiros e Motorista ganharam no rodapé, e o site central ganhou "Todos os sites" no rodapé. Com isso, o Botecos aparece com ícone e link em todos eles. Publicar: build de `barbeiros-web`, `marceneiro-web`, `motorista-web` e `hub-web`.
+
 > **25/12/2026 — Botecos, expansão regional (ADR-101):** guia e concurso organizados por cidade: Luziânia, Cidade Ocidental, Valparaíso de Goiás e Novo Gama, cada uma com página própria (`/luziania`…), entrada no início, filtros de cidade e bairro, mapa, participantes, notícias e agenda. Concurso com classificação da região, por município e por categoria, e prêmio por município. Papel novo de coordenador municipal, limitado à própria cidade, e indicadores por município em `/admin/botecos`. Outras cidades entram pelo painel. Precisa de `php artisan migrate` (000084), dos papéis e do nginx atualizado.
 
 > **25/12/2026 — Botecos da Quebrada (ADR-100):** site novo em `botecos-web/` com guia de bares e restaurantes, mapa, cardápio, WhatsApp e painel do lojista, mais o concurso Comida de Boteco's com inscrição, jurados pelo celular, notas protegidas, classificação, prêmios e certificados. Equipe em `/admin/botecos`. Mesma identidade visual dos outros sites, com menu lateral e mosaico do ecossistema. 12 testes do Botecos verdes. Precisa de `php artisan migrate` (000083), DNS e certificado antes de publicar. Guia em `docs/BOTECOS_DA_QUEBRADA.md`.

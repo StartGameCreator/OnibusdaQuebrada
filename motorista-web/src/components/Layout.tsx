@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Bell, Menu, User, X } from 'lucide-react'
 import { Logo } from './Logo'
 import { Drawer } from './Drawer'
+import { EcosystemGrid } from './EcosystemGrid'
 import { useAuthStore } from '@/stores/authStore'
 import { MessengerDock } from '@/messenger/MessengerDock'
 import { useDriver, useUser } from '@/lib'
@@ -66,7 +67,7 @@ export function Layout() {
 
       {!full && (
         <footer className="mt-16 bg-ink text-sm text-neutral-300">
-          <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-3">
+          <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.3fr_0.8fr_0.8fr_1.4fr]">
             <div className="space-y-3"><span className="text-paper"><Logo /></span><p className="text-neutral-400">Carro, moto, entregas e fretes com motoristas da sua região. Você escolhe o motorista vendo o preço de cada um e paga direto a ele.</p></div>
             <div>
               <h2 className="mb-3 text-xs font-extrabold uppercase tracking-widest text-brand">Passageiro</h2>
@@ -75,6 +76,10 @@ export function Layout() {
             <div>
               <h2 className="mb-3 text-xs font-extrabold uppercase tracking-widest text-brand">Motorista</h2>
               <ul className="space-y-2"><li><Link to="/seja-motorista" className="hover:text-brand">Seja motorista</Link></li><li><Link to="/painel" className="hover:text-brand">Painel do motorista</Link></li><li><Link to="/privacidade" className="hover:text-brand">Privacidade</Link></li></ul>
+            </div>
+            <div className="max-w-sm">
+              <h2 className="mb-3 text-xs font-extrabold uppercase tracking-widest text-brand">Daquebrada</h2>
+              <EcosystemGrid current="motorista" />
             </div>
           </div>
           <p className="border-t border-white/10 py-4 text-center text-xs text-neutral-500">© {new Date().getFullYear()} Motorista da Quebrada · daquebrada.app.br · A Daquebrada conecta passageiro e motorista; o pagamento é feito direto ao motorista.</p>

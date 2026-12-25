@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { Logo } from './Logo'
-import { CATEGORIES } from '@/services/catalog'
+import { CATEGORIES, SITES } from '@/services/catalog'
 
 export function Footer() {
   return (
@@ -32,6 +32,22 @@ export function Footer() {
             </ul>
           </nav>
         </div>
+        <nav aria-label="Todos os sites" className="mt-12 border-t border-line pt-8">
+          <p className="eyebrow">Todos os sites</p>
+          <ul className="mt-4 grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-8">
+            {SITES.map((s) => {
+              const Icon = s.icon
+              return (
+                <li key={s.id}>
+                  <a href={s.url} title={`${s.name} · ${s.tagline}`} aria-label={s.name} className="group flex flex-col items-center gap-2 text-center text-xs font-medium">
+                    <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand/90 transition-transform duration-200 group-hover:-rotate-6"><Icon className="h-5 w-5" aria-hidden /></span>
+                    <span className="group-hover:underline">{s.name.replace(/ da Quebrada$/, '')}</span>
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
         <p className="mt-12 border-t border-line pt-6 text-xs text-neutral-500">© {new Date().getFullYear()} Daquebrada · DF e Entorno</p>
       </div>
     </footer>

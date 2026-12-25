@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { BadgeCheck, Calculator, ChevronRight, ClipboardCheck, Eye, MessageSquareLock, Plus, ShieldCheck, Table2 } from 'lucide-react'
 import { api } from '@/services/api'
+import { BrandMark } from '@/components/BrandMark'
 import { CarCard, CardSkeleton } from '@/components/CarCard'
 import { QuickSearch } from '@/components/QuickSearch'
 import { useCatalog } from '@/lib'
@@ -58,7 +59,7 @@ export function HomePage() {
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
             {popular.map((b) => (
               <Link key={b.slug} to={`/comprar?brand=${b.slug}${b.types.includes('car') ? '' : '&type=motorcycle'}`} className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-white p-3 text-center ring-1 ring-black/5 hover:ring-ink">
-                <span className="grid size-11 place-items-center rounded-full bg-ink text-base font-black text-brand" aria-hidden="true">{b.name.slice(0, 2).toUpperCase()}</span>
+                <BrandMark slug={b.slug} name={b.name} />
                 <span className="text-sm font-bold">{b.name}</span>
                 <span className="text-[11px] text-neutral-500">{h?.brand_counts[String(b.id)] ? `${h.brand_counts[String(b.id)]} ofertas` : ' '}</span>
               </Link>

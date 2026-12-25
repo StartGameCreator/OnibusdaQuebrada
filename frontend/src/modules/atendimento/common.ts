@@ -44,9 +44,12 @@ export interface WaConv {
   last: { body: string; direction: string; author: string } | null
 }
 
+export interface WaMedia { state: 'pending' | 'ready' | 'failed' | 'too_big' | 'once'; mime: string; name: string; size: number }
+
 export interface WaMsg {
   id: number; direction: 'in' | 'out'; author: 'contact' | 'bot' | 'agent' | 'system' | 'phone'; agent: string | null
   body: string; kind: string; status: string; error: string; intent: string; at: string
+  media: WaMedia | null
 }
 
 export interface WaConvDetail extends WaConv {
@@ -152,4 +155,5 @@ const INTENT: Record<string, string> = { greeting: 'Saudação', menu: 'Menu', o
 /** "regras:onibus" vira "Ônibus"; o código interno nunca aparece na tela. */
 export const intentLabel = (x: string) => { const [src, i] = x.includes(':') ? x.split(':') : ['regras', x]; return `${INTENT[i] ?? i}${src === 'ia' ? ' (IA)' : ''}` }
 
+export const fileSize = (b: number) => b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`
 export const plural = (n: number, one: string, many: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`

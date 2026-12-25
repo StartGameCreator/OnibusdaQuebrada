@@ -29,6 +29,15 @@ class Crypto:
         except InvalidToken:
             return None
 
+    def enc_bytes(self, data: bytes) -> bytes:
+        return self._fernet.encrypt(data)
+
+    def dec_bytes(self, token: bytes) -> bytes | None:
+        try:
+            return self._fernet.decrypt(token)
+        except InvalidToken:
+            return None
+
     def lookup(self, value: str) -> str:
         return hmac.new(self._mac, value.encode(), hashlib.sha256).hexdigest()
 

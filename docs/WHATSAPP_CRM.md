@@ -73,6 +73,14 @@ O que o sistema faz para reduzir o risco:
 
 **Atualização:** ao reiniciar o serviço, as tabelas e colunas novas são criadas sozinhas, e cada contato que já tinha sido movido no funil antigo vira um negócio, uma única vez.
 
+## Arquivos na conversa (ADR-097)
+
+- **Receber:** foto, áudio, vídeo, documento e figurinha são baixados do WhatsApp e aparecem na conversa. A mensagem entra na hora; o arquivo chega logo depois.
+- **Enviar:** foto (JPG, PNG, WebP), vídeo MP4, áudio, gravação de voz pelo microfone, PDF, Word, Excel, PowerPoint, ODT, ODS, TXT e CSV, com legenda. Sempre há uma prévia antes de enviar, e o envio conta no mesmo limite por minuto.
+- **Privacidade:** a foto enviada vira um JPEG novo, sem os dados do aparelho nem a posição do GPS. Os arquivos ficam criptografados com a `WACRM_DATA_KEY` em `WACRM_MEDIA_PATH` (vazio = `/var/lib/wacrm/media`), fora da pasta pública, e só saem para quem tem acesso ao atendimento. Apagar os dados do cliente apaga também os arquivos.
+- **Segurança:** só foto, áudio e vídeo de tipos conhecidos abrem na tela; qualquer outro arquivo é apenas baixado.
+- **Servidor:** precisa do `ffmpeg` (áudio e vídeo) e do bloco do Nginx que aceita até 17 MB só nessa rota. A pasta cresce com o uso: acompanhe o disco e **inclua-a no backup**.
+
 ## Acesso
 
 | Quem | O que faz |
@@ -93,7 +101,7 @@ sudo install -d -o wacrm -g wacrm -m 700 /var/lib/wacrm
 # 2) Ambiente Python
 cd /var/www/onibus-da-quebrada/whatsapp-crm
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-sudo apt install ffmpeg          # o neonize avisa se faltar (usado para mídia)
+sudo apt install ffmpeg          # obrigatório para enviar áudio e vídeo
 
 # 3) Configuração
 cp .env.example .env && chmod 600 .env && sudo chown wacrm .env
@@ -119,12 +127,12 @@ sudo nginx -t && sudo systemctl reload nginx
 
 **Rodar um processo só:** `--workers 1`. A sessão do WhatsApp vive dentro do processo; com dois processos, a conexão cai.
 
-**Backup:** inclua as tabelas `wa_*` no backup do banco. A sessão em `/var/lib/wacrm/` é opcional: sem ela, basta ler um novo QR code.
+**Backup:** inclua as tabelas `wa_*` no backup do banco e a pasta `/var/lib/wacrm/media`. A sessão em `/var/lib/wacrm/` é opcional: sem ela, basta ler um novo QR code.
 
 ## Testes
 
 ```bash
-cd whatsapp-crm && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q   # 22 testes
+cd whatsapp-crm && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q   # 32 testes
 cd ../backend && php artisan test --filter=WhatsappCrmInternal                                     # endpoint interno
 ```
 
@@ -137,6 +145,7 @@ Os testes Python cobrem:
 - respostas do robô com dados de ônibus, pedido e notícias;
 - proteção do pedido de outra pessoa;
 - fila, distribuição, tentativa de "roubar" conversa, transferência, falha e reenvio;
+- arquivos recebidos e enviados, com criptografia, tipos recusados e reenvio;
 - negócios, tarefas, contatos, relatório, planilha e exclusão de dados;
 - encerramento e reabertura;
 - SAIR;
@@ -149,7 +158,7 @@ Os testes Python cobrem:
 
 ## Limites conhecidos
 
-- **Mídia:** fotos, áudios e documentos que chegam aparecem como "[imagem]", "[áudio]" etc. O atendente vê o conteúdo no celular. Baixar e mostrar mídia no painel não foi feito.
+- **Arquivos:** até 16 MB. Mensagem de visualização única não é guardada; localização e contato aparecem só como aviso. Arquivo que falhar ao baixar continua no celular do atendimento.
 - **Esquema do banco:** as tabelas são criadas pelo próprio serviço (`create_all`). Coluna nova opcional entra em `ADDED_COLUMNS` (`wacrm/db.py`); outras mudanças de esquema precisam de migração manual, documentada aqui.
 - **Processo único:** um processo atende um número; mais de um número exige mais de uma instância.
 - **IA:** usa a `GEMINI_API_KEY` do servidor. O uso entra na conta Google dessa chave.

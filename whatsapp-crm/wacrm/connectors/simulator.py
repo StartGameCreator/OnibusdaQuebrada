@@ -5,6 +5,7 @@ from __future__ import annotations
 import itertools
 
 from wacrm.connectors.base import Connector, Incoming, SendError
+from wacrm.media import Media
 
 
 class SimulatorConnector(Connector):
@@ -13,6 +14,7 @@ class SimulatorConnector(Connector):
     def __init__(self) -> None:
         super().__init__()
         self.sent: list[tuple[str, str]] = []
+        self.media: list[Media] = []
         self.fail_next = False
         self._ids = itertools.count(1)
 
@@ -35,8 +37,13 @@ class SimulatorConnector(Connector):
         self.sent.append((chat_jid, text))
         return f"SIM-OUT-{next(self._ids)}"
 
-    async def inject(self, phone: str, text: str, name: str = "Cliente", wa_id: str | None = None) -> None:
+    async def send_media(self, chat_jid: str, media: Media, caption: str) -> str:
+        wa_id = await self.send_text(chat_jid, caption or f"[{media.kind}]")
+        self.media.append(media)
+        return wa_id
+
+    async def inject(self, phone: str, text: str, name: str = "Cliente", wa_id: str | None = None, **extra) -> None:
         """Simula uma mensagem chegando de um número."""
         if self.on_message:
             await self.on_message(Incoming(chat_jid=f"{phone}@s.whatsapp.net", phone=phone, push_name=name, text=text,
-                                           wa_id=wa_id or f"SIM-IN-{next(self._ids)}"))
+                                           wa_id=wa_id or f"SIM-IN-{next(self._ids)}", **extra))

@@ -35,6 +35,22 @@ export async function waBlobUrl(path: string, failed = 'Sem QR code no momento.'
   return URL.createObjectURL(await res.blob())
 }
 
+/** Envia um arquivo puro no corpo; nome e legenda vão em cabeçalho, fora do endereço. */
+export async function waUpload(path: string, file: Blob, o: { name: string; caption: string; voice: boolean }): Promise<void> {
+  const token = useAuthStore.getState().token
+  const res = await fetch(`${WACRM_URL}${path}`, {
+    method: 'POST', body: file,
+    headers: {
+      'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(o.name),
+      ...(o.caption.trim() ? { 'X-Caption': encodeURIComponent(o.caption.trim()) } : {}), ...(o.voice ? { 'X-Voice': '1' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  })
+  if (res.ok) return
+  const data = await res.json().catch(() => ({}))
+  throw new ApiError(res.status, data.error ?? 'http_error', data.message ?? (res.status === 413 ? 'Arquivo acima de 16 MB.' : 'Não foi possível enviar o arquivo.'))
+}
+
 export interface WaEvent { event: string; conversation_id?: number; status?: string; [k: string]: unknown }
 
 /** Tempo real: pega um ticket de uso único (o token não vai na URL) e reconecta sozinho. */

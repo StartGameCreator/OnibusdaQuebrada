@@ -12,11 +12,27 @@ import logging
 import os
 
 from wacrm.connectors.base import Connector, Incoming, SendError
+from wacrm.media import Media
 
 log = logging.getLogger("wacrm.whatsapp_web")
 
 _KINDS = (("imageMessage", "image"), ("audioMessage", "audio"), ("videoMessage", "video"), ("documentMessage", "document"),
           ("stickerMessage", "sticker"), ("locationMessage", "location"), ("contactMessage", "contact"))
+
+
+_WRAPPERS = ("ephemeralMessage", "viewOnceMessage", "viewOnceMessageV2", "viewOnceMessageV2Extension", "documentWithCaptionMessage")
+
+
+def unwrap(msg):
+    """Documento com legenda, mensagem temporária e visualização única vêm dentro de outra mensagem."""
+    once = False
+    for _ in range(4):
+        field = next((f for f in _WRAPPERS if msg.HasField(f)), None)
+        if not field:
+            break
+        once = once or field.startswith("viewOnce")
+        msg = getattr(msg, field).message
+    return msg, once
 
 
 def _jid_str(j) -> str:
@@ -79,16 +95,26 @@ class WhatsAppWebConnector(Connector):
             src = ev.Info.MessageSource
             if src.IsGroup or src.Chat.Server in ("broadcast", "newsletter") or src.Chat.User == "status":
                 return  # grupos, status e canais ficam fora do CRM
-            kind, text = "text", extract_text(ev.Message) or ""
+            msg, once = unwrap(ev.Message)
+            kind, text, part = "text", extract_text(msg) or "", None
             for field, k in _KINDS:
                 try:
-                    if ev.Message.HasField(field):
-                        kind = k
+                    if msg.HasField(field):
+                        kind, part = k, getattr(msg, field)
                         break
                 except ValueError:
                     continue
             if kind == "text" and not text:
                 kind = "other"
+            extra = {}
+            if kind in ("image", "audio", "video", "document", "sticker"):
+                text = text or getattr(part, "caption", "") or ""
+
+                async def fetch(m=msg) -> bytes:
+                    return await client.download_any(m) or b""
+
+                extra = {"fetch": fetch, "mime": part.mimetype, "size": int(part.fileLength), "file_name": getattr(part, "fileName", ""),
+                         "view_once": once or bool(getattr(part, "viewOnce", False))}
             chat = _jid_str(src.Chat)
             phone = None
             for j in (src.Chat, src.SenderAlt, src.RecipientAlt):
@@ -97,7 +123,7 @@ class WhatsAppWebConnector(Connector):
                     break
             if self.on_message:
                 await self.on_message(Incoming(chat_jid=chat, phone=phone, push_name=ev.Info.Pushname or "", text=text, kind=kind,
-                                               wa_id=ev.Info.ID, from_me=bool(src.IsFromMe)))
+                                               wa_id=ev.Info.ID, from_me=bool(src.IsFromMe), **extra))
 
         return client
 
@@ -148,6 +174,25 @@ class WhatsAppWebConnector(Connector):
             raise SendError("WhatsApp desconectado")
         try:
             r = await self.client.send_message(self._jid(chat_jid), text)
+            return getattr(r, "ID", "") or ""
+        except Exception as e:  # noqa: BLE001
+            raise SendError(str(e)[:180]) from e
+
+    async def send_media(self, chat_jid: str, media: Media, caption: str) -> str:
+        if self.status != "connected" or not self.client:
+            raise SendError("WhatsApp desconectado")
+        jid, c = self._jid(chat_jid), self.client
+        try:
+            if media.kind == "image":
+                r = await c.send_image(jid, media.data, caption=caption or None)
+            elif media.kind == "video":
+                r = await c.send_video(jid, media.data, caption=caption or None)
+            elif media.kind == "audio":
+                m = await c.build_audio_message(media.data, ptt=media.voice)
+                m.audioMessage.mimetype = "audio/ogg; codecs=opus"
+                r = await c.send_message(jid, m)
+            else:
+                r = await c.send_document(jid, media.data, caption=caption or None, filename=media.name, title=media.name, mimetype=media.mime)
             return getattr(r, "ID", "") or ""
         except Exception as e:  # noqa: BLE001
             raise SendError(str(e)[:180]) from e

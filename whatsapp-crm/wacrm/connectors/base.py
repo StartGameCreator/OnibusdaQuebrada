@@ -6,6 +6,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Awaitable, Callable
 
+from wacrm.media import Media
+
 
 @dataclass
 class Incoming:
@@ -17,11 +19,20 @@ class Incoming:
     wa_id: str | None = None
     from_me: bool = False  # mandada pelo celular do próprio número (fora do CRM)
     is_group: bool = False
+    # arquivo da mensagem: baixado depois, para não atrasar a conversa
+    fetch: "Fetch | None" = None
+    mime: str = ""
+    file_name: str = ""
+    size: int = 0
+    view_once: bool = False  # visualização única: não é guardada, respeita quem mandou
 
 
 OnMessage = Callable[[Incoming], Awaitable[None]]
 OnStatus = Callable[[str], Awaitable[None]]
 OnReceipt = Callable[[list[str], str], Awaitable[None]]
+
+
+Fetch = Callable[[], Awaitable[bytes]]
 
 
 class SendError(Exception):
@@ -60,6 +71,10 @@ class Connector(ABC):
     @abstractmethod
     async def send_text(self, chat_jid: str, text: str) -> str:
         """Envia e devolve o id da mensagem no WhatsApp. Lança SendError."""
+
+    @abstractmethod
+    async def send_media(self, chat_jid: str, media: Media, caption: str) -> str:
+        """Envia foto, áudio, vídeo ou documento. Lança SendError."""
 
     async def typing(self, chat_jid: str, on: bool) -> None:  # opcional
         return None

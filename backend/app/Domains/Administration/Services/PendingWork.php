@@ -5,6 +5,9 @@ namespace App\Domains\Administration\Services;
 use App\Domains\Advertising\Models\Advertiser;
 use App\Domains\Advertising\Models\AdvertisingCampaign;
 use App\Domains\Barbearia\Models\Report as BarberReport;
+use App\Domains\Botecos\Models\Entry as BotecoEntry;
+use App\Domains\Botecos\Models\Place as BotecoPlace;
+use App\Domains\Botecos\Services\BtAccess;
 use App\Domains\Carangos\Models\CarAdvertiser;
 use App\Domains\Carangos\Models\CarEvent;
 use App\Domains\Carangos\Models\CarEventReport;
@@ -99,6 +102,13 @@ final class PendingWork
         if ($u->hasRole(RoleSlug::SuperAdmin, RoleSlug::NewsEditor, RoleSlug::Moderator)) {
             $out['event_removals'] = EvRemoval::where('status', 'pending')->count();
             $out['event_reviews'] = EvCoverage::where('status', 'pending')->count() + EvEvent::where('status', 'pending')->count() + EvPartner::where('status', 'pending')->count();
+        }
+
+        if (BtAccess::staff($u, 'places')) {
+            $out['boteco_places'] = BotecoPlace::where('status', 'pending')->count();
+        }
+        if (BtAccess::staff($u, 'contest')) {
+            $out['boteco_entries'] = BotecoEntry::where('status', 'pending')->count();
         }
 
         // Redação, cultura, comercial e marcenaria

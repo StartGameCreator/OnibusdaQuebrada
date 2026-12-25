@@ -28,6 +28,7 @@ final class MarketingCatalog
         'motorista' => 'Motorista da Quebrada',
         'marceneiro' => 'Marceneiros da Quebrada',
         'barbeiros' => 'Barbeiros da Quebrada',
+        'botecos' => 'Botecos da Quebrada',
     ];
 
     /**

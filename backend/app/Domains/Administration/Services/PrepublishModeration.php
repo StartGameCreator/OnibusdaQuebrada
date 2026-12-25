@@ -3,6 +3,7 @@
 namespace App\Domains\Administration\Services;
 
 use App\Domains\Administration\Models\SystemSetting;
+use App\Domains\Botecos\Models\Place as BotecoPlace;
 use App\Domains\Carangos\Models\CarEvent;
 use App\Domains\Carangos\Models\CarListing;
 use App\Domains\Gambiras\Models\GambiraListing;
@@ -24,6 +25,7 @@ class PrepublishModeration
         'carangos' => ['Anúncios do Carangos', 'Primeiro anúncio da conta, preço muito abaixo do normal, placa repetida e palavras de risco.'],
         'carangos_events' => ['Encontros de antigos (Carangos)', 'Eventos divulgados por quem não é da equipe.'],
         'gambiras' => ['Anúncios do Gambiras', 'Conta nova, preço suspeito e palavras de risco.'],
+        'botecos_places' => ['Cadastros do Botecos', 'Todo estabelecimento novo, antes de aparecer no guia.'],
     ];
 
     public function on(string $sector): bool
@@ -57,6 +59,7 @@ class PrepublishModeration
             'carangos' => CarListing::where('status', 'review'),
             'carangos_events' => CarEvent::where('status', 'pending'),
             'gambiras' => GambiraListing::where('status', 'review'),
+            'botecos_places' => BotecoPlace::where('status', 'pending'),
         };
     }
 
@@ -69,6 +72,7 @@ class PrepublishModeration
                 'expires_at' => DB::raw('COALESCE(expires_at, '.DB::getPdo()->quote($now->copy()->addDays((int) config('onibus.carangos.listing_days'))->toDateTimeString()).')')]),
             'carangos_events' => CarEvent::where('status', 'pending')->update(['status' => 'published', 'published_at' => DB::raw('COALESCE(published_at, '.DB::getPdo()->quote($now->toDateTimeString()).')')]),
             'gambiras' => GambiraListing::where('status', 'review')->update(['status' => 'active', 'review_reasons' => null]),
+            'botecos_places' => BotecoPlace::where('status', 'pending')->update(['status' => 'published', 'review_note' => null, 'published_at' => DB::raw('COALESCE(published_at, '.DB::getPdo()->quote($now->toDateTimeString()).')')]),
         };
     }
 }

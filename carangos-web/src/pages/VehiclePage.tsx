@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { BadgeCheck, Bus, Calendar, Check, ChevronRight, Clock, Flag, Fuel, Gauge, MapPin, MessageCircle, Palette, Pencil, Repeat2, Settings2, Share2, ShieldAlert, Store, TriangleAlert } from 'lucide-react'
+import { BadgeCheck, Bus, Calendar, Check, ChevronRight, Clock, Flag, Fuel, Gauge, MapPin, MessageCircle, Navigation, Palette, Pencil, Repeat2, Settings2, Share2, ShieldAlert, Store, TriangleAlert } from 'lucide-react'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
 import { Gallery } from '@/components/Gallery'
@@ -119,11 +119,19 @@ export function VehiclePage() {
             </section>
           )}
 
-          {l.point && (
+          {(l.point || l.advertiser?.maps_url) && (
             <section className="rounded-2xl bg-white p-5 ring-1 ring-black/5">
-              <h2 className="mb-1 flex items-center gap-2 text-lg font-black"><MapPin /> Onde está</h2>
-              <p className="mb-3 text-sm text-neutral-600">{where}. Área aproximada: o endereço do vendedor não aparece aqui.</p>
-              <LocationMap point={{ ...l.point, exact: false }} />
+              <h2 className="mb-1 flex items-center gap-2 text-lg font-black"><MapPin /> {l.point?.store || (!l.point && l.advertiser?.maps_url) ? 'Onde fica a loja' : 'Onde está'}</h2>
+              <p className="mb-3 text-sm text-neutral-600">
+                {l.point?.store ? [l.advertiser?.name, l.advertiser?.address].filter(Boolean).join(' · ')
+                  : l.point?.exact ? `${where}. Local marcado pelo vendedor: combine a visita antes de ir.`
+                  : l.point ? `${where}. Área aproximada: o endereço do vendedor não aparece aqui.` : where}
+              </p>
+              {l.point && <LocationMap point={l.point} />}
+              <div className="mt-3 flex flex-wrap gap-2">
+                {l.point?.exact && <a href={`https://www.google.com/maps/dir/?api=1&destination=${l.point.lat},${l.point.lng}`} target="_blank" rel="noopener noreferrer nofollow" className="btn-dark"><Navigation size={18} /> Como chegar</a>}
+                {l.advertiser?.maps_url && <a href={l.advertiser.maps_url} target="_blank" rel="noopener noreferrer nofollow" className="btn-ghost border border-neutral-300"><Store size={18} /> Ver a loja no Google</a>}
+              </div>
             </section>
           )}
           {!!l.meeting_points?.length && (

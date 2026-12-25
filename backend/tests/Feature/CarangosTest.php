@@ -136,6 +136,34 @@ class CarangosTest extends TestCase
         $this->assertCount(3, $show->json('data.photos'));
     }
 
+    public function test_private_seller_can_show_exact_spot_and_dealer_gets_store_map_from_google_link(): void
+    {
+        $this->seller();
+        $id = $this->listing(['show_exact_location' => true]);
+        $this->as(User::factory()->withRole('moderator')->create())->postJson("/api/v1/admin/carangos/listings/$id/decide", ['action' => 'approve'])->assertOk();
+        $this->getJson("/api/v1/carangos/$id")->assertOk()
+            ->assertJsonPath('data.point.exact', true)->assertJsonPath('data.point.lat', -15.8123)->assertJsonPath('data.point.lng', -48.1099);
+
+        // Sem marcar, continua a área aproximada; tirar o ponto desliga o local exato
+        $owner = User::find(CarListing::find($id)->user_id);
+        $this->as($owner)->patchJson("/api/v1/carangos/me/listings/$id", ['show_exact_location' => false])->assertOk();
+        $this->getJson("/api/v1/carangos/$id")->assertJsonPath('data.point.exact', false);
+        $this->patchJson("/api/v1/carangos/me/listings/$id", ['show_exact_location' => true, 'lat' => null, 'lng' => null])->assertOk();
+        $this->assertFalse(CarListing::find($id)->show_exact_location);
+
+        // Revenda: só link do Google; o ponto da loja vem do próprio link
+        $dealer = $this->seller('dealer');
+        $this->putJson('/api/v1/carangos/me/advertiser', ['kind' => 'dealer', 'display_name' => 'Auto Quebrada Veículos', 'cnpj' => '11.222.333/0001-81', 'maps_url' => 'https://golpe.example.com/maps'])
+            ->assertStatus(422)->assertJsonPath('error', 'maps_link');
+        $this->putJson('/api/v1/carangos/me/advertiser', ['kind' => 'dealer', 'display_name' => 'Auto Quebrada Veículos', 'cnpj' => '11.222.333/0001-81', 'phone' => '61999990000',
+            'maps_url' => 'https://www.google.com/maps/place/Auto+Quebrada/@-15.8201234,-48.1123456,17z'])->assertOk()->assertJsonPath('data.store_point.lat', -15.8201234);
+        $sid = $this->listing(['plate' => 'LOJ1A23']);
+        DB::table('car_listings')->where('id', $sid)->update(['status' => 'published', 'published_at' => now()]);
+        $this->getJson("/api/v1/carangos/$sid")->assertOk()->assertJsonPath('data.point.store', true)->assertJsonPath('data.point.lng', -48.1123456)
+            ->assertJsonPath('data.advertiser.maps_url', 'https://www.google.com/maps/place/Auto+Quebrada/@-15.8201234,-48.1123456,17z')->assertJsonPath('data.advertiser.whatsapp', true);
+        $this->assertSame($dealer->id, CarListing::find($sid)->user_id);
+    }
+
     public function test_superadmin_switch_turns_off_review_and_releases_waiting_listings(): void
     {
         $seller = $this->seller();

@@ -44,6 +44,7 @@ class CarangosMeController extends Controller
             'whatsapp' => ['nullable', 'boolean'],
             'address' => ['nullable', 'string', 'max:160'],
             'hours' => ['nullable', 'string', 'max:120'],
+            'maps_url' => ['nullable', 'string', 'max:300'],
             'municipality_id' => ['nullable', 'integer', 'exists:municipalities,id'],
             'adult' => ['nullable', 'boolean'],
             'accept_terms' => ['nullable', 'boolean'],
@@ -88,6 +89,7 @@ class CarangosMeController extends Controller
             'neighborhood' => ['nullable', 'string', 'max:80'],
             'lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:lng'],
             'lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:lat'],
+            'show_exact_location' => ['nullable', 'boolean'],
         ];
     }
 
@@ -104,7 +106,7 @@ class CarangosMeController extends Controller
         return [
             ...$l->card(),
             ...$l->only(['status', 'car_brand_id', 'description', 'body', 'color', 'doors', 'engine_cc', 'plate_final', 'features', 'history', 'fipe_code', 'fipe_year',
-                'municipality_id', 'administrative_region_id', 'lat', 'lng', 'review_reasons', 'rejection_reason', 'views', 'leads_count']),
+                'municipality_id', 'administrative_region_id', 'lat', 'lng', 'show_exact_location', 'review_reasons', 'rejection_reason', 'views', 'leads_count']),
             'plate' => $l->plate,                                    // só o dono vê a placa completa
             'photos' => $l->photos->map->toApiArray()->values(),
             'expires_at' => $l->expires_at?->toIso8601String(),

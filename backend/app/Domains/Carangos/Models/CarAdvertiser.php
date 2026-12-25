@@ -15,12 +15,12 @@ class CarAdvertiser extends Model
 
     protected $fillable = [
         'user_id', 'kind', 'display_name', 'slug', 'cnpj', 'cnpj_verified_at', 'phone', 'whatsapp', 'address', 'hours', 'municipality_id',
-        'adult_confirmed_at', 'terms_accepted_at', 'suspended_at', 'suspended_reason',
+        'adult_confirmed_at', 'terms_accepted_at', 'suspended_at', 'suspended_reason', 'maps_url', 'store_lat', 'store_lng',
     ];
 
     protected function casts(): array
     {
-        return ['phone' => 'encrypted', 'whatsapp' => 'boolean', 'cnpj_verified_at' => 'datetime', 'adult_confirmed_at' => 'datetime', 'terms_accepted_at' => 'datetime', 'suspended_at' => 'datetime'];
+        return ['phone' => 'encrypted', 'whatsapp' => 'boolean', 'store_lat' => 'float', 'store_lng' => 'float', 'cnpj_verified_at' => 'datetime', 'adult_confirmed_at' => 'datetime', 'terms_accepted_at' => 'datetime', 'suspended_at' => 'datetime'];
     }
 
     public function user(): BelongsTo
@@ -58,6 +58,9 @@ class CarAdvertiser extends Model
             'url_path' => $dealer ? "/revenda/{$this->slug}-{$this->user_id}" : null,
             'address' => $dealer ? $this->address : null,
             'hours' => $dealer ? $this->hours : null,
+            // Loja (endereço comercial): link do Google Meu Negócio e ponto exato
+            'maps_url' => $this->isDealer() ? $this->maps_url : null,
+            'store_point' => $this->isDealer() && $this->store_lat !== null ? ['lat' => $this->store_lat, 'lng' => $this->store_lng] : null,
             'city' => $this->municipality?->name,
             'whatsapp' => $this->whatsapp && filled($this->phone),
             'member_since' => $this->created_at?->format('m/Y'),

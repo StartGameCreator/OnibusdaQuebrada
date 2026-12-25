@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ErrorState, Loading } from '@/components/States'
 import { wa } from '@/services/wacrm'
-import { STATUS_LABEL, box } from './common'
+import { STATUS_LABEL, box, intentLabel } from './common'
 
 interface Dash {
   days: number; conversations: number; resolved_by_bot: number; bot_resolution_pct: number | null; first_response_median_s: number | null
@@ -10,14 +10,9 @@ interface Dash {
   intents: { intent: string; total: number }[]; open_now: Record<string, number>; whatsapp: string
 }
 
-const INTENT: Record<string, string> = { greeting: 'Saudação', menu: 'Menu', onibus: 'Ônibus', marceneiros_pedido: 'Pedido de móveis', marceneiros_orcamento: 'Orçamento de móveis',
-  marceneiros_menu: 'Menu Marceneiros', jornal: 'Notícias', faq: 'Dúvida frequente', faq_list: 'Lista de dúvidas', humano: 'Pediu atendente', optout: 'Saiu do robô',
-  optin: 'Voltou ao robô', thanks: 'Agradecimento', unknown: 'Não entendeu', midia: 'Arquivo ou áudio' }
-const intentLabel = (x: string) => { const [src, i] = x.includes(':') ? x.split(':') : ['regras', x]; return `${INTENT[i] ?? i}${src === 'ia' ? ' (IA)' : ''}` }
-
 const dur = (s: number | null) => s == null ? '—' : s < 60 ? `${Math.round(s)} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${(s / 3600).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`
 
-function Bars({ rows }: { rows: { label: string; total: number }[] }) {
+export function Bars({ rows }: { rows: { label: string; total: number }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.total))
   if (!rows.length) return <p className="text-sm text-neutral-500">Sem dados no período.</p>
   return (
@@ -32,7 +27,7 @@ function Bars({ rows }: { rows: { label: string; total: number }[] }) {
   )
 }
 
-export function WaDashboard() {
+export function ServiceReport() {
   const [days, setDays] = useState(7)
   const r = useQuery({ queryKey: ['wa-dash', days], queryFn: () => wa<{ data: Dash }>(`/dashboard?days=${days}`) })
   if (r.isLoading) return <Loading />

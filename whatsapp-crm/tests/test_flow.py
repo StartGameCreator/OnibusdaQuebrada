@@ -81,7 +81,7 @@ def test_distribution_reply_transfer_close(env):
     assert client.post(f"/api/messages/{failed[0]['id']}/retry", headers=H("bia-token")).status_code == 200
     # funil e notas
     cid = d["contact"]["id"]
-    assert client.patch(f"/api/contacts/{cid}", json={"stage": "qualificado", "tags": ["Cozinha", "cozinha"]}, headers=H("bia-token")).json()["data"]["tags"] == ["cozinha"]
+    assert client.patch(f"/api/contacts/{cid}", json={"tags": ["Cozinha", "cozinha"]}, headers=H("bia-token")).json()["data"]["tags"] == ["cozinha"]
     assert client.post(f"/api/contacts/{cid}/notes", json={"body": "Quer cozinha em L"}, headers=H("bia-token")).status_code == 201
     assert client.post(f"/api/conversations/{conv['id']}/close", json={"reason": "resolvido"}, headers=H("bia-token")).status_code == 200
     # nova mensagem do cliente abre outra conversa, com o robô

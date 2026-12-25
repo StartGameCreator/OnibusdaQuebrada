@@ -3,13 +3,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, QrCode } from 'lucide-react'
 import { ErrorState, Loading } from '@/components/States'
 import { wa, waBlobUrl } from '@/services/wacrm'
-import { CONN_LABEL, box, btnDark, btnLine, inp, type WaAgent, type WaMe } from './common'
+import { SalesSettings } from './SalesSettings'
+import { CONN_LABEL, box, btnDark, btnLine, inp, inpBase, type WaAgent, type WaMe } from './common'
 
-type Section = 'conexao' | 'atendentes' | 'robo' | 'faq' | 'rapidas' | 'simulador' | 'auditoria'
+type Section = 'conexao' | 'atendentes' | 'robo' | 'vendas' | 'faq' | 'rapidas' | 'simulador' | 'auditoria'
 
 export function WaSettings({ me }: { me: WaMe }) {
   const [s, setS] = useState<Section>('conexao')
-  const items: [Section, string][] = [['conexao', 'Conexão'], ['atendentes', 'Atendentes'], ['robo', 'Robô e distribuição'], ['faq', 'Dúvidas frequentes'],
+  const items: [Section, string][] = [['conexao', 'Conexão'], ['atendentes', 'Atendentes'], ['robo', 'Robô e distribuição'], ['vendas', 'Vendas'], ['faq', 'Dúvidas frequentes'],
     ['rapidas', 'Respostas rápidas'], ...(me.connector === 'simulator' ? [['simulador', 'Simulador'] as [Section, string]] : []), ['auditoria', 'Auditoria']]
   return (
     <div className="mx-auto max-w-5xl space-y-3">
@@ -18,6 +19,7 @@ export function WaSettings({ me }: { me: WaMe }) {
       {s === 'conexao' && <Connection />}
       {s === 'atendentes' && <Agents me={me} />}
       {s === 'robo' && <BotSettings />}
+      {s === 'vendas' && <SalesSettings />}
       {s === 'faq' && <FaqEditor me={me} />}
       {s === 'rapidas' && <QuickEditor />}
       {s === 'simulador' && <Simulator />}
@@ -100,7 +102,7 @@ function Agents({ me }: { me: WaMe }) {
             <p className="mt-1 text-sm">{a.open} conversa(s) em andamento · até {a.max_open} ao mesmo tempo</p>
             <div className="mt-2 flex gap-2">
               <button type="button" className={btnLine} onClick={() => upd.mutate([a.id, { active: !a.active }])}>{a.active ? 'Desativar' : 'Reativar'}</button>
-              <select value={a.max_open} onChange={(e) => upd.mutate([a.id, { max_open: Number(e.target.value) }])} className={`${inp} w-auto py-1 text-xs`} aria-label="Conversas simultâneas">
+              <select value={a.max_open} onChange={(e) => upd.mutate([a.id, { max_open: Number(e.target.value) }])} className={`${inpBase} w-auto py-1 text-xs`} aria-label="Conversas simultâneas">
                 {[2, 4, 6, 8, 10, 15, 20].map((n) => <option key={n} value={n}>{n} simultâneas</option>)}</select>
             </div>
           </li>
@@ -149,8 +151,8 @@ function BotSettings() {
             return (
               <div key={k} className="flex items-center gap-2 text-sm">
                 <label className="flex w-28 items-center gap-1"><input type="checkbox" checked={!!h} onChange={(e) => set('hours', { ...bot.hours, [k]: e.target.checked ? ['08:00', '18:00'] : null })} />{l}</label>
-                {h ? <><input type="time" value={h[0]} onChange={(e) => set('hours', { ...bot.hours, [k]: [e.target.value, h[1]] })} className={`${inp} w-28`} aria-label={`${l} abre`} />
-                  <input type="time" value={h[1]} onChange={(e) => set('hours', { ...bot.hours, [k]: [h[0], e.target.value] })} className={`${inp} w-28`} aria-label={`${l} fecha`} /></> : <span className="text-neutral-500">fechado</span>}
+                {h ? <><input type="time" value={h[0]} onChange={(e) => set('hours', { ...bot.hours, [k]: [e.target.value, h[1]] })} className={`${inpBase} w-28`} aria-label={`${l} abre`} />
+                  <input type="time" value={h[1]} onChange={(e) => set('hours', { ...bot.hours, [k]: [h[0], e.target.value] })} className={`${inpBase} w-28`} aria-label={`${l} fecha`} /></> : <span className="text-neutral-500">fechado</span>}
               </div>
             )
           })}
@@ -194,7 +196,7 @@ function FaqEditor({ me }: { me: WaMe }) {
           <textarea value={edit.answer} onChange={(e) => setEdit({ ...edit, answer: e.target.value })} required rows={3} maxLength={3000} placeholder="Resposta enviada ao cliente" className={inp} aria-label="Resposta" />
           <input value={edit.keywords} onChange={(e) => setEdit({ ...edit, keywords: e.target.value })} maxLength={400} placeholder="Palavras-chave separadas por vírgula (ex.: endereço, onde fica, localização)" className={inp} aria-label="Palavras-chave" />
           <div className="flex flex-wrap gap-2">
-            <select value={edit.topic} onChange={(e) => setEdit({ ...edit, topic: e.target.value })} className={`${inp} w-auto`} aria-label="Assunto">{Object.entries(me.topics).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            <select value={edit.topic} onChange={(e) => setEdit({ ...edit, topic: e.target.value })} className={`${inpBase} w-auto`} aria-label="Assunto">{Object.entries(me.topics).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
             <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={edit.active} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> Ativa</label>
             <button type="submit" className={btnDark} disabled={save.isPending}>Salvar</button>
             <button type="button" className={btnLine} onClick={() => setEdit(null)}>Cancelar</button>

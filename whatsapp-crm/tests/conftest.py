@@ -1,4 +1,5 @@
 import json
+import os
 
 import httpx
 import pytest
@@ -8,7 +9,9 @@ from wacrm.app import create_app
 from wacrm.config import Settings
 from wacrm.connectors.simulator import SimulatorConnector
 from wacrm.crypto import new_key
+from wacrm.db import make_engine
 from wacrm.ecosystem import Ecosystem
+from wacrm.models import Base
 
 USERS = {
     "admin-token": {"id": 1, "name": "Admin Geral", "email": "admin@exemplo.test", "roles": ["super_admin"]},
@@ -54,7 +57,9 @@ async def nosleep(_s):
 @pytest.fixture
 def env():
     s = Settings()
-    s.database_url = "sqlite://"
+    s.database_url = os.environ.get("WACRM_TEST_DATABASE_URL") or "sqlite://"
+    if not s.database_url.startswith("sqlite"):  # banco só de teste: começa vazio a cada caso
+        Base.metadata.drop_all(make_engine(s.database_url))
     s.data_key = new_key()
     s.ecosystem_internal_token = "interno"
     s.typing_simulation = False

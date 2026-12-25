@@ -45,9 +45,9 @@ O que o sistema faz para reduzir o risco:
    - Mensagens que falham ficam marcadas e podem ser reenviadas.
    - Uma resposta dada direto pelo celular aparece no histórico como "Pelo celular" e também tira o robô da conversa.
 5. **CRM.** Cada contato tem:
-   - nome no CRM, etapa do funil (Novo, Em atendimento, Qualificado, Proposta, Ganho, Perdido), etiquetas e assunto;
-   - notas internas;
-   - histórico de todos os atendimentos;
+   - nome, empresa, cidade, e-mail, origem, responsável, etiquetas e assunto;
+   - negócios, tarefas e notas internas;
+   - linha do tempo com conversas, negócios, tarefas e notas;
    - opção de bloqueio.
 
    Respostas rápidas são usadas digitando `/atalho`.
@@ -60,11 +60,24 @@ O que o sistema faz para reduzir o risco:
    - o que o robô entendeu.
 7. **Auditoria.** Atribuições, transferências, encerramentos, mudanças de configuração, atendentes, perguntas frequentes e ações de conexão ficam registrados.
 
+## Vendas (ADR-096)
+
+- **Hoje:** primeira tela. Mostra quem espera resposta e há quanto tempo, as tarefas atrasadas e do dia, os negócios sem próximo passo e os que passaram da data prevista. Para o administrador, também o que falta configurar.
+- **Negócios:** cada oportunidade tem cliente, valor, responsável, previsão e etapa. No computador, arraste o cartão; no celular, use o seletor. Perder pede o motivo. O valor é opcional e nunca é estimado.
+- **Negócio automático:** quando o cliente pede ao robô para anunciar ou um orçamento de móveis, o negócio entra na primeira etapa. Quem assume a conversa vira responsável. Pode ser desligado em Ajustes › Vendas.
+- **Tarefas:** lembrete para a equipe, com aviso no aparelho enquanto o painel estiver aberto. **O cliente não recebe nada.**
+- **Contatos:** busca, filtros, cadastro à mão e planilha (só administrador). Cadastrar não abre conversa: só dá para responder depois que a pessoa escrever.
+- **Números › Vendas:** vendido, em aberto, taxa de fechamento, valor médio, tempo até fechar, motivos de perda e resultado por pessoa.
+- **Ajustes › Vendas:** etapas do funil e motivos de perda.
+- **Apagar dados (LGPD):** na ficha, só administrador. Apaga cadastro, conversas, negócios, tarefas e notas; fica só o registro na auditoria, sem dados da pessoa.
+
+**Atualização:** ao reiniciar o serviço, as tabelas e colunas novas são criadas sozinhas, e cada contato que já tinha sido movido no funil antigo vira um negócio, uma única vez.
+
 ## Acesso
 
 | Quem | O que faz |
 |---|---|
-| Superadmin (papel `super_admin`, configurável em `WACRM_ADMIN_ROLES`) | Vê tudo. Conecta e desconecta o número (QR code). Cadastra até 4 atendentes. Configura o robô, os horários e a distribuição. Edita as dúvidas frequentes e as respostas rápidas. Consulta a auditoria. Só responde clientes se também estiver cadastrado como atendente. |
+| Superadmin (papel `super_admin`, configurável em `WACRM_ADMIN_ROLES`) | Vê tudo. Pode se cadastrar como atendente em "Quero atender". Conecta e desconecta o número (QR code). Cadastra até 4 atendentes. Configura o robô, os horários e a distribuição. Edita as dúvidas frequentes e as respostas rápidas. Consulta a auditoria. Só responde clientes se também estiver cadastrado como atendente. |
 | Atendente (cadastrado pelo e-mail da conta Google) | Atende as conversas, assume, transfere as próprias, devolve à fila, encerra, atualiza o funil e escreve notas. O vínculo com a conta é feito no primeiro acesso, pelo e-mail. |
 | Qualquer outra conta | Não tem acesso. Vê a mensagem "Seu acesso ao atendimento não foi liberado". |
 
@@ -100,9 +113,9 @@ sudo nginx -t && sudo systemctl reload nginx
 
 **Primeiro uso:**
 
-1. Deixe `WACRM_CONNECTOR=simulator` e teste tudo em **Configurações › Simulador**.
+1. Deixe `WACRM_CONNECTOR=simulator` e teste tudo em **Ajustes › Simulador**.
 2. Mude para `WACRM_CONNECTOR=whatsapp_web` e reinicie o processo.
-3. Em **Configurações › Conexão**, leia o QR code com o celular do atendimento (WhatsApp Business › Aparelhos conectados).
+3. Em **Ajustes › Conexão**, leia o QR code com o celular do atendimento (WhatsApp Business › Aparelhos conectados).
 
 **Rodar um processo só:** `--workers 1`. A sessão do WhatsApp vive dentro do processo; com dois processos, a conexão cai.
 
@@ -111,9 +124,11 @@ sudo nginx -t && sudo systemctl reload nginx
 ## Testes
 
 ```bash
-cd whatsapp-crm && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q   # 13 testes
+cd whatsapp-crm && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q   # 22 testes
 cd ../backend && php artisan test --filter=WhatsappCrmInternal                                     # endpoint interno
 ```
+
+Para rodar no PostgreSQL, crie um banco **só de teste** (ele é apagado a cada caso) e informe `WACRM_TEST_DATABASE_URL`.
 
 Os testes Python cobrem:
 
@@ -122,7 +137,7 @@ Os testes Python cobrem:
 - respostas do robô com dados de ônibus, pedido e notícias;
 - proteção do pedido de outra pessoa;
 - fila, distribuição, tentativa de "roubar" conversa, transferência, falha e reenvio;
-- funil e notas;
+- negócios, tarefas, contatos, relatório, planilha e exclusão de dados;
 - encerramento e reabertura;
 - SAIR;
 - criptografia no banco;
@@ -135,6 +150,6 @@ Os testes Python cobrem:
 ## Limites conhecidos
 
 - **Mídia:** fotos, áudios e documentos que chegam aparecem como "[imagem]", "[áudio]" etc. O atendente vê o conteúdo no celular. Baixar e mostrar mídia no painel não foi feito.
-- **Esquema do banco:** as tabelas são criadas pelo próprio serviço (`create_all`). Mudanças futuras de esquema precisam de migração manual, documentada aqui.
+- **Esquema do banco:** as tabelas são criadas pelo próprio serviço (`create_all`). Coluna nova opcional entra em `ADDED_COLUMNS` (`wacrm/db.py`); outras mudanças de esquema precisam de migração manual, documentada aqui.
 - **Processo único:** um processo atende um número; mais de um número exige mais de uma instância.
 - **IA:** usa a `GEMINI_API_KEY` do servidor. O uso entra na conta Google dessa chave.

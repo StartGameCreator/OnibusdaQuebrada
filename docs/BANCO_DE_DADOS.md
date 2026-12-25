@@ -348,11 +348,14 @@ Medidas em milímetros (inteiros), dinheiro em centavos, percentuais em pontos-b
 Criadas pelo próprio serviço Python (`whatsapp-crm/wacrm/models.py`, `create_all` na subida), no mesmo PostgreSQL. Telefone e textos criptografados com Fernet (`WACRM_DATA_KEY`); busca exata por HMAC.
 
 - `wa_agents`: `user_id` (conta do ecossistema, preenchido no 1º acesso), `name`, `email` (único), `active`, `online`, `max_open`, `last_seen_at`. No máximo 4 ativos.
-- `wa_contacts`: `jid_hash` (único) + `jid_enc`, `phone_hash` + `phone_enc`, `push_name`, `display_name`, `tags` (json), `stage` (novo, em_atendimento, qualificado, proposta, ganho, perdido), `topic`, `opted_out`, `blocked`, `last_message_at`.
+- `wa_contacts`: `jid_hash` (único) + `jid_enc`, `phone_hash` + `phone_enc`, `push_name`, `display_name`, `tags` (json), `stage` (legado; o funil agora é dos negócios), `topic`, `email_enc`, `company`, `city`, `source`, `owner_id`, `opted_out`, `blocked`, `last_message_at`.
 - `wa_conversations`: `contact_id`, `status` (bot, queue, assigned, closed), `agent_id`, `topic`, `bot_state` (json), `unread`, `close_reason`, `opened_at`, `queued_at`, `first_response_at`, `closed_at`, `last_message_at`.
 - `wa_messages`: `conversation_id`, `direction` (in, out), `author` (contact, bot, agent, system, phone), `agent_id`, `body_enc`, `kind`, `wa_id` (único, evita duplicar), `status` (received, pending, sent, delivered, read, failed), `error`, `intent`.
 - `wa_notes`: `contact_id`, `agent_id`, `author_name`, `body_enc`.
+- `wa_deals` (ADR-096): `contact_id`, `title`, `value_cents` (vazio = não informado), `status` (open, won, lost), `stage`, `topic`, `agent_id`, `expected_close`, `lost_reason`, `stage_at`, `closed_at`.
+- `wa_tasks` (ADR-096): `contact_id`, `deal_id`, `agent_id`, `kind`, `title_enc`, `due_at`, `done_at`, `notified_at`.
+- `wa_activities` (ADR-096): `contact_id`, `deal_id`, `kind`, `body_enc`, `author_name`. Linha do tempo do cliente.
 - `wa_faq`: `question`, `answer`, `keywords`, `topic`, `active`, `position`.
 - `wa_quick_replies`: `shortcut` (único), `body`.
-- `wa_settings`: `key` (bot, distribution), `value` (json).
+- `wa_settings`: `key` (bot, distribution, sales, legacy_funnel), `value` (json).
 - `wa_audit_logs`: `user_id`, `action`, `target`, `context` (json).

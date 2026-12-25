@@ -28,10 +28,10 @@ export async function wa<T>(path: string, { method = 'GET', body }: Opt = {}): P
   return data as T
 }
 
-export async function waBlobUrl(path: string): Promise<string> {
+export async function waBlobUrl(path: string, failed = 'Sem QR code no momento.'): Promise<string> {
   const token = useAuthStore.getState().token
   const res = await fetch(`${WACRM_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
-  if (!res.ok) throw new ApiError(res.status, 'http_error', 'Sem QR code no momento.')
+  if (!res.ok) throw new ApiError(res.status, 'http_error', failed)
   return URL.createObjectURL(await res.blob())
 }
 

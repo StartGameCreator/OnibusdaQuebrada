@@ -1,6 +1,6 @@
 import { useState, type MouseEvent } from 'react'
 import { Link } from 'react-router'
-import { BadgeCheck, Gauge, Heart, MapPin, Repeat2, Scale, TriangleAlert } from 'lucide-react'
+import { BadgeCheck, Check, Gauge, Heart, MapPin, Repeat2, Scale, Share2, TriangleAlert } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
@@ -35,6 +35,22 @@ export function CompareToggle({ id, className = '' }: { id: number; className?: 
   )
 }
 
+/** Compartilhar direto do cartão: folha do aparelho no celular; no computador, copia o link. */
+export function ShareButton({ c, className = '' }: { c: Pick<Card, 'title' | 'price_cents' | 'url_path'>; className?: string }) {
+  const [copied, setCopied] = useState(false)
+  const click = (e: MouseEvent) => {
+    e.preventDefault(); e.stopPropagation()
+    const url = `${location.origin}${c.url_path}`
+    if (navigator.share) void navigator.share({ title: c.title, text: `${c.title} · ${brl(c.price_cents)}`, url }).catch(() => {})
+    else void navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) })
+  }
+  return (
+    <button onClick={click} aria-label={copied ? 'Link copiado' : 'Compartilhar anúncio'} title={copied ? 'Link copiado!' : 'Compartilhar'} className={`grid size-9 place-items-center rounded-full bg-white/95 shadow hover:scale-105 ${className}`}>
+      {copied ? <Check size={18} className="text-[#0a7d1b]" /> : <Share2 size={18} className="text-neutral-700" />}
+    </button>
+  )
+}
+
 /** Cartão no estilo dos portais de veículos: foto 4:3, preço grande, ano/km e loja ou particular. */
 export function CarCard({ c, horizontal = false }: { c: Card; horizontal?: boolean }) {
   const where = c.neighborhood || c.region || c.municipality
@@ -45,6 +61,7 @@ export function CarCard({ c, horizontal = false }: { c: Card; horizontal?: boole
         {c.featured && <span className="absolute left-2 top-2 rounded bg-brand px-1.5 text-[11px] font-extrabold uppercase">Destaque</span>}
         {c.condition === 'new' && <span className="absolute bottom-2 left-2 rounded bg-ink px-1.5 text-[11px] font-extrabold uppercase text-brand">0 km</span>}
         <FavoriteButton id={c.id} className="absolute right-2 top-2" />
+        <ShareButton c={c} className="absolute right-2 top-12" />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1 p-3">
         <Link to={c.url_path} className="min-w-0">

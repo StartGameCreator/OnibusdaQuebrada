@@ -2,6 +2,8 @@
 
 Atualizado em 24/12/2026.
 
+> **24/12/2026 — situação do anúncio no Carangos:** o vendedor vê, no painel e na edição, se o anúncio é rascunho (falta publicar), espera a moderação, foi recusado, está pausado ou venceu, e o que fazer. A liberação é em `/admin/carangos`, aba Em análise.
+
 > **24/12/2026 — modelo por lista no Carangos:** na capa e nos filtros, o modelo deixou de ser digitado: a lista traz os modelos da marca pela Tabela FIPE, primeiro os que têm anúncio. No anúncio, marca, modelo, versão e ano-modelo são escolhidos nas listas, um depois do outro, e a escolha já liga o valor da FIPE. Digitar ficou só para o que a FIPE não tem. A busca por modelo agora compara a palavra inteira ("Gol" não traz "Golf"). Sem migração.
 
 > **24/12/2026 — logos das marcas no Carangos:** "Marcas mais buscadas" mostra a logo no lugar das iniciais. Marca sem arquivo continua com as iniciais. Origem e licença em `carangos-web/src/assets/brands/CREDITOS.md`.

@@ -18,7 +18,8 @@ def make_engine(url: str):
 
 # Colunas criadas depois da 1ª versão: (tabela, coluna). Só acrescenta; nunca muda nem apaga coluna existente.
 ADDED_COLUMNS = (("wa_contacts", "email_enc"), ("wa_contacts", "company"), ("wa_contacts", "city"), ("wa_contacts", "source"),
-                 ("wa_contacts", "owner_id"))
+                 ("wa_contacts", "owner_id"), ("wa_messages", "media_state"), ("wa_messages", "media_key"), ("wa_messages", "media_mime"),
+                 ("wa_messages", "media_name_enc"), ("wa_messages", "media_size"))
 
 
 def add_missing_columns(engine) -> list[str]:

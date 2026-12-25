@@ -109,6 +109,11 @@ class Message(Base):
     wa_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
     status: Mapped[str] = mapped_column(String(10), default="received")  # received | pending | sent | failed | delivered | read
     error: Mapped[str] = mapped_column(String(200), default="")
+    media_state: Mapped[str | None] = mapped_column(String(10), nullable=True)  # pending | ready | failed | too_big | once
+    media_key: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    media_mime: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    media_name_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    media_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
     intent: Mapped[str] = mapped_column(String(30), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
 

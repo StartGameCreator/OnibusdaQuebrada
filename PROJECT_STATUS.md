@@ -16,6 +16,8 @@ Atualizado em 24/12/2026.
 
 > **24/12/2026 — valor do km no Motorista:** em Dirigir agora, o motorista muda o valor do km num botão deslizante e vê quantas corridas foram pedidas na última hora e quantos motoristas estão disponíveis perto. O passageiro vê primeiro o menor preço e continua escolhendo o motorista. Se o preço subir depois da cotação, o pedido não passa sem ele ver o novo valor.
 
+> **25/12/2026 — WhatsApp CRM com arquivos (ADR-097):** a conversa mostra foto, áudio, vídeo e documento recebidos, e a equipe envia arquivos e grava voz pelo painel. Tudo criptografado no servidor. 32 testes verdes com o simulador; o envio e o download reais dependem do número conectado.
+
 > **25/12/2026 — WhatsApp CRM com vendas (ADR-096):** `/atendimento` ganhou Hoje, Negócios (funil com valor, responsável, previsão e motivo de perda), tarefas com aviso, Contatos com linha do tempo, planilha e exclusão de dados, relatório de vendas e etapas editáveis, com menu próprio para o celular. Pedido de anúncio ou de orçamento feito ao robô vira negócio sozinho. 22 testes verdes no SQLite e no PostgreSQL; a conexão real com o WhatsApp continua dependendo do QR code.
 
 > **23/12/2026 — menus laterais em mosaico:** em todos os sites com menu lateral (Ônibus e 12 sites), o ecossistema aparece em ícones, 4 por fila, com o mesmo `EcosystemGrid` do rodapé. Lojas vem em primeiro, com destaque; no Ônibus, o cartão da Lojas no alto do menu continua. Barbeiros, que faltava nesses menus, passou a aparecer.

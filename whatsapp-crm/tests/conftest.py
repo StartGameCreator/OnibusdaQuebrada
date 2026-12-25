@@ -55,7 +55,7 @@ async def nosleep(_s):
 
 
 @pytest.fixture
-def env():
+def env(tmp_path):
     s = Settings()
     s.database_url = os.environ.get("WACRM_TEST_DATABASE_URL") or "sqlite://"
     if not s.database_url.startswith("sqlite"):  # banco só de teste: começa vazio a cada caso
@@ -63,6 +63,7 @@ def env():
     s.data_key = new_key()
     s.ecosystem_internal_token = "interno"
     s.typing_simulation = False
+    s.media_path = str(tmp_path / "media")
     sim = SimulatorConnector()
     eco = Ecosystem("http://eco.test/api/v1", "interno", transport=httpx.MockTransport(handler))
     app = create_app(s, connector=sim, eco=eco, sleep=nosleep)

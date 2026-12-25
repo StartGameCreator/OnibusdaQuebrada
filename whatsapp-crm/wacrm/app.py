@@ -10,6 +10,7 @@ import time
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Annotated
+from urllib.parse import unquote
 
 from fastapi import Depends, FastAPI, Header, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -26,6 +27,7 @@ from wacrm.crypto import Crypto
 from wacrm.db import make_engine, make_sessionmaker
 from wacrm.ecosystem import Ecosystem, EcosystemError
 from wacrm.errors import CrmError
+from wacrm.media import INLINE, MAX_BYTES, prepare
 from wacrm.models import SOURCES, TASK_KINDS, TOPICS, Agent, AuditLog, Contact, Conversation, Faq, Message, Note, QuickReply, aware, iso, now
 from wacrm.phone import normalize, variants
 from wacrm.services.crm import DEFAULT_DIST, Crm
@@ -188,7 +190,7 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
 
     app = FastAPI(title="WhatsApp CRM da Quebrada", version="1.0", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.crm, app.state.connector, app.state.Session, app.state.settings = crm, conn, Session, s
-    app.add_middleware(CORSMiddleware, allow_origins=list(s.allowed_origins), allow_methods=["*"], allow_headers=["Authorization", "Content-Type"])
+    app.add_middleware(CORSMiddleware, allow_origins=list(s.allowed_origins), allow_methods=["*"], allow_headers=["Authorization", "Content-Type", "X-File-Name", "X-Caption", "X-Voice"])
 
     @app.exception_handler(CrmError)
     async def _crm_err(_r: Request, e: CrmError):
@@ -363,6 +365,34 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
         a = agent(c)
         mid = await crm.send(conv_id, body.text, author="agent", agent=a)
         return JSONResponse({"data": {"id": mid}}, status_code=201)
+
+    @app.post("/api/conversations/{conv_id}/media")
+    async def reply_media(c: C, conv_id: int, request: Request):
+        """O arquivo vem puro no corpo; nome e legenda, codificados, nos cabeçalhos (não ficam no log de acesso)."""
+        a = agent(c)
+        with Session() as db:
+            crm._get_conv(db, conv_id)
+        data = bytearray()
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > MAX_BYTES:
+                raise CrmError("too_big", "Arquivo acima de 16 MB.", 413)
+        h = request.headers
+        media = await prepare(bytes(data), h.get("content-type", ""), unquote(h.get("x-file-name", "")), h.get("x-voice") == "1")
+        mid = await crm.send(conv_id, unquote(h.get("x-caption", ""))[:1000], author="agent", agent=a, media=media)
+        return JSONResponse({"data": {"id": mid}}, status_code=201)
+
+    @app.get("/api/messages/{message_id}/media")
+    async def message_media(c: C, message_id: int):
+        with Session() as db:
+            m = db.get(Message, message_id)
+            data = await asyncio.to_thread(crm.media_of, m) if m else None
+            if data is None:
+                raise CrmError("not_found", "Arquivo não disponível.", 404)
+            inline = m.media_mime in INLINE
+        return Response(data, media_type=m.media_mime if inline else "application/octet-stream", headers={
+            "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox",
+            "Content-Disposition": "inline" if inline else "attachment"})
 
     @app.post("/api/conversations/{conv_id}/take")
     async def take(c: C, conv_id: int):

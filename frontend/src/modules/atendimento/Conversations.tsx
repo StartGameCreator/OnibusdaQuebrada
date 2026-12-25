@@ -4,6 +4,7 @@ import { AlertCircle, ArrowLeft, Bot, Check, CheckCheck, Clock, Lock, RotateCcw,
 import { ErrorState, Loading } from '@/components/States'
 import { wa } from '@/services/wacrm'
 import { ContactPanel } from './ContactPanel'
+import { Attach, MediaView } from './Media'
 import { STATUS_LABEL, waParts, btnDark, btnLine, hhmm, inp, intentLabel, inpBase, phoneFmt, when, type WaAgent, type WaConv, type WaConvDetail, type WaMe, type WaMsg } from './common'
 
 type Filter = 'mine' | 'queue' | 'bot' | 'open' | 'closed'
@@ -84,7 +85,8 @@ function Bubble({ m, onRetry }: { m: WaMsg; onRetry: (id: number) => void }) {
       <div className={`max-w-[85%] rounded-lg px-2.5 py-1.5 text-sm shadow-sm ${out ? (m.author === 'bot' ? 'bg-sky-50 dark:bg-sky-900/30' : 'bg-emerald-100 dark:bg-emerald-900/40') : 'bg-white dark:bg-neutral-800'}`}>
         {out && <p className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold text-neutral-500">
           {m.author === 'bot' ? <><Bot className="h-3 w-3" /> Robô</> : m.author === 'phone' ? <><Smartphone className="h-3 w-3" /> Pelo celular</> : m.agent}</p>}
-        <p className="whitespace-pre-wrap break-words">{waParts(m.body).map((p, i) => p.b ? <b key={i}>{p.t}</b> : p.i ? <i key={i}>{p.t}</i> : p.s ? <s key={i}>{p.t}</s> : <span key={i}>{p.t}</span>)}</p>
+        {m.media && <MediaView id={m.id} kind={m.kind} media={m.media} />}
+        {m.body && <p className="whitespace-pre-wrap break-words">{waParts(m.body).map((p, i) => p.b ? <b key={i}>{p.t}</b> : p.i ? <i key={i}>{p.t}</i> : p.s ? <s key={i}>{p.t}</s> : <span key={i}>{p.t}</span>)}</p>}
         <p className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-neutral-500">
           {m.intent && !out && <span title="Como o robô entendeu">{intentLabel(m.intent)}</span>}{hhmm(m.at)}{out && <Tick m={m} />}
         </p>
@@ -139,7 +141,9 @@ function Thread({ id, me, onBack }: { id: number; me: WaMe; onBack: () => void }
           </div>
         </div>
         {act.error && <div className="px-3 pt-2"><ErrorState error={act.error} /></div>}
-        <ol className="min-h-0 flex-1 space-y-1.5 overflow-y-auto bg-[#efeae2] p-3 dark:bg-neutral-950" aria-live="polite">
+        {/* a foto só ganha altura ao carregar: se a pessoa está no fim da conversa, continua no fim */}
+        <ol onLoadCapture={(e) => { const b = e.currentTarget; if (b.scrollHeight - b.scrollTop - b.clientHeight < 400) end.current?.scrollIntoView({ block: 'end' }) }}
+          className="min-h-0 flex-1 space-y-1.5 overflow-y-auto bg-[#efeae2] p-3 dark:bg-neutral-950" aria-live="polite">
           {d.messages.map((m) => <Bubble key={m.id} m={m} onRetry={(mid) => act.mutate([`/messages/${mid}/retry`])} />)}
           <li ref={end} />
         </ol>
@@ -151,8 +155,9 @@ function Thread({ id, me, onBack }: { id: number; me: WaMe; onBack: () => void }
               </ul>)}
             {send.error && <p className="mb-1 text-xs text-red-700">{(send.error as Error).message}</p>}
             {d.status !== 'assigned' && <p className="mb-1 text-xs text-neutral-500">Ao responder, a conversa passa para você{d.status === 'bot' ? ' e o robô para de responder' : ''}.</p>}
-            <div className="flex items-end gap-2">
-              <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={4000} placeholder="Mensagem (digite / para respostas rápidas)" className={`${inp} resize-none`} aria-label="Mensagem"
+            <div className="flex items-end gap-1">
+              <Attach key={id} conversation={id} onSent={done} onFail={done} />
+              <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={4000} placeholder="Mensagem" title="Digite / para usar uma resposta rápida" className={`${inp} field-sizing-content max-h-32 min-h-10 min-w-0 resize-none`} aria-label="Mensagem"
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (text.trim()) send.mutate(text) } }} />
               <button type="submit" disabled={!text.trim() || send.isPending} className={`${btnDark} h-10 px-3`} aria-label="Enviar"><Send className="h-4 w-4" /></button>
             </div>

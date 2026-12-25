@@ -300,12 +300,15 @@ class Sales:
             return len(rows)
 
     # ------------------------------------------------------------------ apagar dados (LGPD)
-    def erase_contact(self, db: Session, c: Contact) -> None:
+    def erase_contact(self, db: Session, c: Contact) -> list[str]:
+        """Devolve os arquivos das conversas, para apagar do disco só depois de o banco confirmar."""
         convs = select(Conversation.id).where(Conversation.contact_id == c.id)
+        files = list(db.scalars(select(Message.media_key).where(Message.conversation_id.in_(convs), Message.media_key.is_not(None))))
         db.execute(delete(Message).where(Message.conversation_id.in_(convs)).execution_options(synchronize_session=False))
         for model in (Task, Activity, Note, Deal, Conversation):  # nesta ordem por causa das chaves estrangeiras
             db.execute(delete(model).where(model.contact_id == c.id).execution_options(synchronize_session=False))
         db.execute(delete(Contact).where(Contact.id == c.id).execution_options(synchronize_session=False))
+        return files
 
     # ------------------------------------------------------------------ planilha
     def contacts_csv(self, db: Session) -> str:

@@ -5,5 +5,6 @@ sqlalchemy>=2.1,<2.2
 psycopg[binary]>=3.3,<3.4
 httpx>=0.29,<0.30
 cryptography>=50,<51
+pillow>=12,<14         # fotos enviadas: novo JPEG sem EXIF/GPS
 neonize==0.12.4          # WhatsApp Web (whatsmeow) — conector NÃO oficial
 segno>=1.6,<1.7          # QR code em SVG para o painel

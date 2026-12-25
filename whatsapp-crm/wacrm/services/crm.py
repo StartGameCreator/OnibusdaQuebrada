@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import os
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select
@@ -11,6 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from wacrm.bot.engine import DEFAULT_BOT, BotEngine, hours_text, is_open
 from wacrm.connectors.base import Connector, Incoming, SendError
 from wacrm.crypto import Crypto
+from wacrm.media import MAX_BYTES, Media, MediaStore, clean_mime, clean_name, label
 from wacrm.models import SOURCES, TOPICS, Agent, AuditLog, Contact, Conversation, Faq, Message, Setting, aware as _aware, iso, now
 from wacrm.phone import variants
 from wacrm.errors import CrmError
@@ -37,6 +40,8 @@ class Crm:
         self.hub = hub
         self.s = settings
         self.sales = Sales(self)
+        self.media = MediaStore(settings.media_path or os.path.join(os.path.dirname(os.path.abspath(settings.session_path)), "media"), crypto)
+        self._tasks: set[asyncio.Task] = set()
         connector.on_message = self.handle_incoming
         connector.on_status = self._on_status
         connector.on_receipt = self._on_receipt
@@ -125,13 +130,14 @@ class Crm:
                 if not conv:
                     db.commit()
                     return
-                db.add(Message(conversation_id=conv.id, direction="out", author="phone", body_enc=self.crypto.enc(inc.text or f"[{inc.kind}]"),
-                               kind=inc.kind, wa_id=inc.wa_id, status="sent"))
+                db.add(Message(conversation_id=conv.id, direction="out", author="phone", body_enc=self.crypto.enc(inc.text or label(inc.kind)),
+                               kind=inc.kind, wa_id=inc.wa_id, status="sent", **self._media_fields(inc)))
                 if conv.status == "bot":
                     conv.status, conv.queued_at = "queue", now()
                 conv.last_message_at = now()
                 db.commit()
                 self.hub.publish("conversation.updated", conversation_id=conv.id)
+                self._fetch_later(inc)
                 return
             bot = self.setting(db, "bot")
             is_new = conv is None
@@ -141,9 +147,9 @@ class Crm:
                                     queued_at=None if status == "bot" else now())
                 db.add(conv)
                 db.flush()
-            body = inc.text if inc.text else f"[{ {'image': 'imagem', 'audio': 'áudio', 'video': 'vídeo', 'document': 'documento', 'sticker': 'figurinha', 'location': 'localização', 'contact': 'contato'}.get(inc.kind, 'mensagem não suportada') }]"
+            body = inc.text or label(inc.kind)
             msg = Message(conversation_id=conv.id, direction="in", author="contact", body_enc=self.crypto.enc(body), kind=inc.kind,
-                          wa_id=inc.wa_id, status="received")
+                          wa_id=inc.wa_id, status="received", **self._media_fields(inc))
             db.add(msg)
             conv.unread += 1
             conv.last_message_at = c.last_message_at = now()
@@ -153,6 +159,7 @@ class Crm:
 
         if blocked:
             return
+        self._fetch_later(inc)
         if status == "bot":
             await self._bot_turn(conv_id, inc, msg.id, is_new)
         elif status == "queue":
@@ -162,6 +169,44 @@ class Crm:
                 db.commit()
                 if is_new:
                     await self._offhours_notice(conv_id)
+
+    # ------------------------------------------------------------------ arquivos
+    def _media_fields(self, inc: Incoming) -> dict:
+        if not inc.fetch:
+            return {}
+        state = "once" if inc.view_once else "too_big" if inc.size > MAX_BYTES else "pending"
+        name = clean_name(inc.file_name)
+        return {"media_state": state, "media_mime": clean_mime(inc.mime)[:120], "media_size": min(inc.size, 2**31 - 1),
+                "media_name_enc": self.crypto.enc(name) if name else None}
+
+    def _fetch_later(self, inc: Incoming) -> None:
+        if inc.fetch and inc.wa_id and not inc.view_once and inc.size <= MAX_BYTES:
+            t = asyncio.create_task(self._fetch(inc))
+            self._tasks.add(t)
+            t.add_done_callback(self._tasks.discard)
+
+    async def _fetch(self, inc: Incoming) -> None:
+        key, size = None, 0
+        try:
+            data = await asyncio.wait_for(inc.fetch(), 120)
+            size = len(data)
+            if 0 < size <= MAX_BYTES:
+                key = await asyncio.to_thread(self.media.save, data)
+        except Exception as e:  # noqa: BLE001 — a mensagem continua no CRM; o arquivo ainda existe no celular
+            log.warning("arquivo não baixado: %s", type(e).__name__)
+        with self.Session() as db:
+            m = db.scalar(select(Message).where(Message.wa_id == inc.wa_id))
+            if not m:  # o contato foi apagado enquanto baixava
+                if key:
+                    self.media.delete(key)
+                return
+            m.media_state, m.media_key, m.media_size = ("ready", key, size) if key else ("failed", None, m.media_size)
+            cid = m.conversation_id
+            db.commit()
+        self.hub.publish("message.status", conversation_id=cid)
+
+    def media_of(self, m: Message) -> bytes | None:
+        return self.media.load(m.media_key) if m.media_key else None
 
     async def _bot_turn(self, conv_id: int, inc: Incoming, msg_id: int, is_new: bool) -> None:
         with self.Session() as db:
@@ -296,9 +341,9 @@ class Crm:
         return conv
 
     # ------------------------------------------------------------------ envio
-    async def send(self, conv_id: int, text: str, author: str = "agent", agent: Agent | None = None) -> int:
+    async def send(self, conv_id: int, text: str, author: str = "agent", agent: Agent | None = None, media: Media | None = None) -> int:
         text = (text or "").strip()
-        if not text:
+        if not text and not media:
             raise CrmError("empty", "Mensagem vazia.")
         if len(text) > 4000:
             raise CrmError("too_long", "Mensagem acima de 4.000 caracteres.")
@@ -318,19 +363,22 @@ class Crm:
                     db.flush()
                 elif conv.status != "assigned" or conv.agent_id != agent.id:
                     self._assign(db, conv, agent, agent.user_id)
-                if self.setting(db, "distribution").get("sign_messages"):
+                if text and self.setting(db, "distribution").get("sign_messages"):
                     out = f"*{agent.name.split(' ')[0]}:*\n{text}"
                 if conv.first_response_at is None:
                     conv.first_response_at = now()
             m = Message(conversation_id=conv.id, direction="out", author=author, agent_id=agent.id if agent else None,
-                        body_enc=self.crypto.enc(out), status="pending")
+                        body_enc=self.crypto.enc(out or label(media.kind)), status="pending", kind=media.kind if media else "text")
+            if media:
+                m.media_state, m.media_key = "ready", self.media.save(media.data)
+                m.media_mime, m.media_size, m.media_name_enc = media.mime, len(media.data), self.crypto.enc(media.name)
             db.add(m)
             conv.last_message_at = now()
             db.commit()
             mid, jid, cid = m.id, self.jid(c), conv.id
         self.hub.publish("message.new", conversation_id=cid, direction="out")
         try:
-            wa_id = await self.sender.send(jid, out)
+            wa_id = await self.sender.send(jid, out, media)
             status, err = "sent", ""
         except (SendError, RateLimited) as e:
             wa_id, status, err = None, "failed", str(e)[:200]
@@ -350,10 +398,18 @@ class Crm:
                 raise CrmError("not_retryable", "Só mensagens com falha podem ser reenviadas.", 409)
             conv = db.get(Conversation, m.conversation_id)
             jid, body, cid = self.jid(conv.contact), self.crypto.dec(m.body_enc) or "", conv.id
+            media = None
+            if m.media_key:
+                data = self.media_of(m)
+                if data is None:
+                    raise CrmError("media_missing", "O arquivo não está mais no servidor. Envie de novo.", 409)
+                name = self.crypto.dec(m.media_name_enc) or ""
+                media = Media(m.kind, data, m.media_mime or "", name, voice=m.kind == "audio")
+                body = "" if body == label(m.kind) else body
             m.status = "pending"
             db.commit()
         try:
-            wa_id, status, err = await self.sender.send(jid, body), "sent", ""
+            wa_id, status, err = await self.sender.send(jid, body, media), "sent", ""
         except (SendError, RateLimited) as e:
             wa_id, status, err = None, "failed", str(e)[:200]
         with self.Session() as db:
@@ -412,6 +468,9 @@ class Crm:
         return v
 
     def msg_view(self, m: Message, agents: dict[int, str]) -> dict:
+        body = self.crypto.dec(m.body_enc) or ""
         return {"id": m.id, "direction": m.direction, "author": m.author, "agent": agents.get(m.agent_id) if m.agent_id else None,
-                "body": self.crypto.dec(m.body_enc) or "", "kind": m.kind, "status": m.status, "error": m.error, "intent": m.intent,
+                "body": "" if m.media_state and body == label(m.kind) else body, "kind": m.kind,
+                "media": {"state": m.media_state, "mime": m.media_mime, "name": self.crypto.dec(m.media_name_enc) or "", "size": m.media_size}
+                if m.media_state else None, "status": m.status, "error": m.error, "intent": m.intent,
                 "at": iso(m.created_at)}

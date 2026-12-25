@@ -227,9 +227,11 @@ def register(app: FastAPI, crm: Crm, C, admin) -> None:
         """Pedido de exclusão de dados (LGPD): apaga cadastro, conversas, notas, negócios e tarefas."""
         admin(c)
         with Session() as db:
-            sales.erase_contact(db, sales.contact(db, contact_id))
+            files = sales.erase_contact(db, sales.contact(db, contact_id))
             crm.audit(db, c.uid, "contact.erase", f"contact:{contact_id}")
             db.commit()
+        for key in files:
+            crm.media.delete(key)
         hub.publish("contact.updated", contact_id=contact_id)
         return Response(status_code=204)
 

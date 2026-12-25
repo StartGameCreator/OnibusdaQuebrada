@@ -36,6 +36,8 @@ class Settings:
     # Conector: simulator (desenvolvimento/testes) | whatsapp_web (QR code, não oficial)
     connector: str = "simulator"
     session_path: str = "./data/whatsapp-session.sqlite3"
+    # Fotos, áudios e documentos das conversas (criptografados); vazio = pasta "media" ao lado da sessão
+    media_path: str = ""
     # IA (opcional): Gemini só classifica a mensagem; o texto da resposta sai de dados reais
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.7-flash"
@@ -63,6 +65,7 @@ class Settings:
         s.max_agents = max(1, min(4, _int(e("WACRM_MAX_AGENTS"), 4)))
         s.connector = e("WACRM_CONNECTOR") or s.connector
         s.session_path = e("WACRM_SESSION_PATH") or s.session_path
+        s.media_path = e("WACRM_MEDIA_PATH", "")
         s.gemini_api_key = e("GEMINI_API_KEY", "")
         s.gemini_model = e("GEMINI_MODEL") or s.gemini_model
         s.max_outgoing_per_minute = max(1, _int(e("WACRM_MAX_OUT_PER_MINUTE"), s.max_outgoing_per_minute))

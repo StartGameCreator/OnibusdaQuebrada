@@ -11,29 +11,19 @@ from sqlalchemy.orm import Session, sessionmaker
 from wacrm.bot.engine import DEFAULT_BOT, BotEngine, hours_text, is_open
 from wacrm.connectors.base import Connector, Incoming, SendError
 from wacrm.crypto import Crypto
-from wacrm.models import STAGES, TOPICS, Agent, AuditLog, Contact, Conversation, Faq, Message, Setting, now
+from wacrm.models import SOURCES, TOPICS, Agent, AuditLog, Contact, Conversation, Faq, Message, Setting, aware as _aware, iso, now
+from wacrm.phone import variants
+from wacrm.errors import CrmError
 from wacrm.services.hub import Hub
+from wacrm.services.sales import DEFAULT_SALES, Sales
 from wacrm.services.sender import RateLimited, Sender
 
 log = logging.getLogger("wacrm.crm")
 
+QUEUE_REASONS = {"humano": "o cliente pediu uma pessoa", "optout": "o cliente saiu das respostas automáticas", "midia": "o cliente mandou arquivo",
+                 "unknown": "o robô não entendeu", "anunciar": "quer anunciar", "marceneiros_orcamento": "quer orçamento de móveis",
+                 "marceneiros_pedido": "dúvida sobre pedido", "onibus": "dúvida sobre ônibus"}
 DEFAULT_DIST = {"auto_assign": True, "sign_messages": True, "bot_idle_close_minutes": 120, "closing_message": ""}
-
-
-class CrmError(Exception):
-    def __init__(self, code: str, message: str, status: int = 422):
-        super().__init__(message)
-        self.code, self.message, self.status = code, message, status
-
-
-def _aware(d: datetime | None) -> datetime | None:
-    if d is not None and d.tzinfo is None:
-        return d.replace(tzinfo=timezone.utc)
-    return d
-
-
-def iso(d: datetime | None) -> str | None:
-    return _aware(d).isoformat() if d else None
 
 
 class Crm:
@@ -46,13 +36,14 @@ class Crm:
         self.bot = engine
         self.hub = hub
         self.s = settings
+        self.sales = Sales(self)
         connector.on_message = self.handle_incoming
         connector.on_status = self._on_status
         connector.on_receipt = self._on_receipt
 
     # ------------------------------------------------------------------ configuração
     def setting(self, db: Session, key: str) -> dict:
-        base = {"bot": DEFAULT_BOT, "distribution": DEFAULT_DIST}.get(key, {})
+        base = {"bot": DEFAULT_BOT, "distribution": DEFAULT_DIST, "sales": DEFAULT_SALES}.get(key, {})
         row = db.get(Setting, key)
         return {**base, **(row.value if row else {})}
 
@@ -90,8 +81,14 @@ class Crm:
     def _contact(self, db: Session, inc: Incoming) -> Contact:
         h = self.crypto.lookup(inc.chat_jid)
         c = db.scalar(select(Contact).where(Contact.jid_hash == h))
+        if not c and inc.phone:
+            # mesmo número com outro endereço do WhatsApp (@lid, sem o 9) ou cadastrado à mão antes de escrever
+            c = self.find_by_phone(db, inc.phone)
+            if c:
+                c.jid_hash, c.jid_enc = h, self.crypto.enc(inc.chat_jid)
+                c.phone_enc, c.phone_hash = self.crypto.enc(inc.phone), self.crypto.lookup(inc.phone)
         if not c:
-            c = Contact(jid_hash=h, jid_enc=self.crypto.enc(inc.chat_jid), push_name=(inc.push_name or "")[:120], tags=[])
+            c = Contact(jid_hash=h, jid_enc=self.crypto.enc(inc.chat_jid), push_name=(inc.push_name or "")[:120], tags=[], source="whatsapp")
             db.add(c)
         if inc.push_name and not inc.from_me:
             c.push_name = inc.push_name[:120]
@@ -100,6 +97,9 @@ class Crm:
             c.phone_hash = self.crypto.lookup(inc.phone)
         db.flush()
         return c
+
+    def find_by_phone(self, db: Session, phone: str) -> Contact | None:
+        return db.scalar(select(Contact).where(Contact.phone_hash.in_([self.crypto.lookup(v) for v in variants(phone)])).order_by(Contact.id))
 
     def jid(self, c: Contact) -> str:
         return self.crypto.dec(c.jid_enc) or ""
@@ -178,6 +178,8 @@ class Crm:
             conv = db.get(Conversation, conv_id)
             c = conv.contact
             db.get(Message, msg_id).intent = f"{d.source}:{d.intent}"[:30]
+            if d.handoff:
+                self.sales.lead_from_intent(db, c, d.intent)
             conv.bot_state = d.state
             if d.topic:
                 conv.topic = c.topic = d.topic
@@ -204,10 +206,8 @@ class Crm:
             if conv.status in ("queue", "assigned"):
                 return
             conv.status, conv.queued_at, conv.bot_state = "queue", now(), {}
-            if conv.contact.stage == "novo":
-                conv.contact.stage = "em_atendimento"
             db.add(Message(conversation_id=conv.id, direction="out", author="system", body_enc=self.crypto.enc(
-                f"Robô passou para a fila ({reason or 'pedido do cliente'})."), status="sent"))
+                f"Robô passou para a fila ({QUEUE_REASONS.get(reason, 'pedido do cliente')})."), status="sent"))
             bot = self.setting(db, "bot")
             opened = is_open(bot.get("hours") or {}, self.s.timezone)
             assigned = self._auto_assign(db, conv)
@@ -245,6 +245,7 @@ class Crm:
         txt = (f"Transferida de {prev.name} para {agent.name}." if prev and prev.id != agent.id else
                f"Atribuída a {agent.name}{' automaticamente' if auto else ''}.")
         db.add(Message(conversation_id=conv.id, direction="out", author="system", body_enc=self.crypto.enc(txt), status="sent"))
+        self.sales.adopt(db, conv.contact_id, agent)
         self.audit(db, by_user, "conversation.assign", f"conversation:{conv.id}", agent_id=agent.id, auto=auto)
         db.flush()
         self.hub.publish("conversation.assigned", conversation_id=conv.id, agent_id=agent.id)
@@ -401,10 +402,13 @@ class Crm:
     def contact_view(self, c: Contact, full: bool = True) -> dict:
         phone = self.phone(c)
         v = {"id": c.id, "name": c.display_name or c.push_name or "Sem nome", "push_name": c.push_name, "display_name": c.display_name,
-             "phone": phone, "stage": c.stage, "stage_label": STAGES.get(c.stage, c.stage), "topic": c.topic, "tags": c.tags or [],
+             "phone": phone, "topic": c.topic, "tags": c.tags or [], "company": c.company or "", "city": c.city or "",
+             "source": c.source or "", "source_label": SOURCES.get(c.source or "", ""), "owner_id": c.owner_id,
              "opted_out": c.opted_out, "blocked": c.blocked}
         if full:
             v["created_at"] = iso(c.created_at)
+            v["email"] = self.crypto.dec(c.email_enc) or ""
+            v["wrote"] = c.last_message_at is not None  # só dá para responder quem já escreveu
         return v
 
     def msg_view(self, m: Message, agents: dict[int, str]) -> dict:

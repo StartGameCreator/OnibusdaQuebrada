@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 
+from wacrm import sales_routes
 from wacrm.bot.engine import DEFAULT_BOT, BotEngine
 from wacrm.bot.gemini import GeminiClassifier
 from wacrm.config import Settings
@@ -24,8 +25,10 @@ from wacrm.connectors.base import Connector
 from wacrm.crypto import Crypto
 from wacrm.db import make_engine, make_sessionmaker
 from wacrm.ecosystem import Ecosystem, EcosystemError
-from wacrm.models import STAGES, TOPICS, Agent, AuditLog, Contact, Conversation, Faq, Message, Note, QuickReply, now
-from wacrm.services.crm import DEFAULT_DIST, Crm, CrmError, _aware, iso
+from wacrm.errors import CrmError
+from wacrm.models import SOURCES, TASK_KINDS, TOPICS, Agent, AuditLog, Contact, Conversation, Faq, Message, Note, QuickReply, aware, iso, now
+from wacrm.phone import normalize, variants
+from wacrm.services.crm import DEFAULT_DIST, Crm
 from wacrm.services.hub import Hub
 from wacrm.services.sender import Sender
 
@@ -66,18 +69,6 @@ class CloseIn(BaseModel):
     reason: str = Field(default="resolvido", max_length=40)
 
 
-class ContactIn(BaseModel):
-    display_name: str | None = Field(default=None, max_length=120)
-    stage: str | None = None
-    tags: list[str] | None = None
-    blocked: bool | None = None
-    opted_out: bool | None = None
-
-
-class NoteIn(BaseModel):
-    body: str = Field(min_length=1, max_length=2000)
-
-
 class FaqIn(BaseModel):
     question: str = Field(min_length=3, max_length=200)
     answer: str = Field(min_length=1, max_length=3000)
@@ -111,6 +102,7 @@ class PresenceIn(BaseModel):
 class SettingsIn(BaseModel):
     bot: dict | None = None
     distribution: dict | None = None
+    sales: dict | None = None
 
 
 class SimIn(BaseModel):
@@ -171,11 +163,19 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
         if start_connector:
             await conn.start()
 
+        crm.sales.migrate_legacy()
+
         async def loop():
+            n = 0
             while True:
-                await asyncio.sleep(300)
-                with contextlib.suppress(Exception):
-                    await crm.housekeeping()
+                await asyncio.sleep(60)
+                n += 1
+                try:
+                    crm.sales.notify_due()
+                    if n % 5 == 0:
+                        await crm.housekeeping()
+                except Exception:  # noqa: BLE001 — a próxima volta tenta de novo
+                    log.exception("falha na rotina de manutenção")
 
         task = asyncio.create_task(loop())
         yield
@@ -244,9 +244,12 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
 
     @app.get("/api/me")
     async def me(c: C):
+        with Session() as db:
+            stages = crm.sales.stages(db)
         return {"data": {"user": {"id": c.uid, "name": c.user.get("name"), "email": c.user.get("email")}, "is_admin": c.is_admin,
                          "agent": {"id": c.agent.id, "name": c.agent.name, "online": c.agent.online} if c.agent else None,
-                         "max_agents": s.max_agents, "connector": conn.name, "stages": STAGES, "topics": TOPICS}}
+                         "max_agents": s.max_agents, "connector": conn.name, "stages": stages, "topics": TOPICS,
+                         "sources": SOURCES, "task_kinds": TASK_KINDS}}
 
     @app.post("/api/presence")
     async def presence(c: C, body: PresenceIn):
@@ -314,10 +317,10 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
                 st = st.where(Conversation.topic == topic)
             q = q.strip()
             if q:
-                digits = "".join(ch for ch in q if ch.isdigit())
+                phone = normalize(q)
                 conds = [Contact.push_name.ilike(f"%{q}%"), Contact.display_name.ilike(f"%{q}%")]
-                if len(digits) >= 10:
-                    conds.append(Contact.phone_hash == crm.crypto.lookup(digits))
+                if phone:
+                    conds.append(Contact.phone_hash.in_([crm.crypto.lookup(v) for v in variants(phone)]))
                 st = st.where(or_(*conds))
             total = db.scalar(select(func.count()).select_from(st.subquery()))
             rows = db.scalars(st.order_by(Conversation.last_message_at.desc()).offset((max(1, page) - 1) * 40).limit(40)).all()
@@ -406,56 +409,8 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
         await crm.retry(message_id, agent(c))
         return {"data": {"ok": True}}
 
-    # contatos (funil)
-    @app.get("/api/contacts")
-    async def contacts(c: C, stage: str = "", q: str = "", limit: int = 300):
-        with Session() as db:
-            st = select(Contact)
-            if stage in STAGES:
-                st = st.where(Contact.stage == stage)
-            if q.strip():
-                st = st.where(or_(Contact.push_name.ilike(f"%{q.strip()}%"), Contact.display_name.ilike(f"%{q.strip()}%")))
-            rows = db.scalars(st.order_by(Contact.last_message_at.desc().nullslast()).limit(min(500, max(1, limit)))).all()
-            last_conv = {}
-            if rows:
-                for conv in db.scalars(select(Conversation).where(Conversation.contact_id.in_([r.id for r in rows])).order_by(Conversation.id)).all():
-                    last_conv[conv.contact_id] = conv.id
-            return {"data": [{**crm.contact_view(r, full=False), "conversation_id": last_conv.get(r.id),
-                              "last_message_at": iso(r.last_message_at)} for r in rows]}
-
-    @app.patch("/api/contacts/{contact_id}")
-    async def contact_update(c: C, contact_id: int, body: ContactIn):
-        with Session() as db:
-            ct = db.get(Contact, contact_id)
-            if not ct:
-                raise CrmError("not_found", "Contato não encontrado.", 404)
-            if body.stage is not None:
-                if body.stage not in STAGES:
-                    raise CrmError("validation", "Etapa inválida.")
-                ct.stage = body.stage
-            if body.display_name is not None:
-                ct.display_name = body.display_name.strip()
-            if body.tags is not None:
-                ct.tags = sorted({t.strip().lower()[:24] for t in body.tags if t.strip()})[:12]
-            if body.blocked is not None:
-                ct.blocked = body.blocked
-            if body.opted_out is not None:
-                ct.opted_out = body.opted_out
-            crm.audit(db, c.uid, "contact.update", f"contact:{ct.id}", fields=[k for k, v in body.model_dump().items() if v is not None])
-            db.commit()
-            hub.publish("contact.updated", contact_id=ct.id)
-            return {"data": crm.contact_view(ct)}
-
-    @app.post("/api/contacts/{contact_id}/notes")
-    async def note(c: C, contact_id: int, body: NoteIn):
-        with Session() as db:
-            if not db.get(Contact, contact_id):
-                raise CrmError("not_found", "Contato não encontrado.", 404)
-            n = Note(contact_id=contact_id, agent_id=c.agent.id if c.agent else None, author_name=(c.user.get("name") or "")[:120],
-                     body_enc=crm.crypto.enc(body.body.strip()))
-            db.add(n)
-            db.commit()
-            return JSONResponse({"data": {"id": n.id}}, status_code=201)
+    # Hoje, contatos, negócios, tarefas e relatório de vendas
+    sales_routes.register(app, crm, C, admin)
 
     # perguntas frequentes e respostas rápidas
     @app.get("/api/faq")
@@ -577,7 +532,8 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
     @app.get("/api/settings")
     async def settings_get(c: C):
         with Session() as db:
-            return {"data": {"bot": crm.setting(db, "bot"), "distribution": crm.setting(db, "distribution"), "ai_available": gemini is not None,
+            return {"data": {"bot": crm.setting(db, "bot"), "distribution": crm.setting(db, "distribution"),
+                             "sales": crm.sales.cfg(db), "ai_available": gemini is not None,
                              "defaults": {"bot": DEFAULT_BOT, "distribution": DEFAULT_DIST}}}
 
     @app.put("/api/settings")
@@ -591,9 +547,11 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
                 if "bot_idle_close_minutes" in d and not 10 <= d["bot_idle_close_minutes"] <= 10080:
                     raise CrmError("validation", "Encerramento automático entre 10 minutos e 7 dias.")
                 crm.save_setting(db, "distribution", d)
-            crm.audit(db, c.uid, "settings.update", "", sections=[k for k in ("bot", "distribution") if getattr(body, k)])
+            if body.sales:
+                crm.save_setting(db, "sales", crm.sales.clean_settings(db, body.sales))
+            crm.audit(db, c.uid, "settings.update", "", sections=[k for k in ("bot", "distribution", "sales") if getattr(body, k)])
             db.commit()
-            return {"data": {"bot": crm.setting(db, "bot"), "distribution": crm.setting(db, "distribution")}}
+            return {"data": {"bot": crm.setting(db, "bot"), "distribution": crm.setting(db, "distribution"), "sales": crm.sales.cfg(db)}}
 
     # indicadores
     @app.get("/api/dashboard")
@@ -609,7 +567,7 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
             for v in convs:
                 by_topic[v.topic] = by_topic.get(v.topic, 0) + 1
                 if v.first_response_at and v.queued_at:
-                    first.append((_aware(v.first_response_at) - _aware(v.queued_at)).total_seconds())
+                    first.append((aware(v.first_response_at) - aware(v.queued_at)).total_seconds())
                 if v.status == "closed" and v.queued_at is None:
                     bot_only += 1
             per_agent = db.execute(select(Agent.name, func.count(Message.id)).join(Message, Message.agent_id == Agent.id)

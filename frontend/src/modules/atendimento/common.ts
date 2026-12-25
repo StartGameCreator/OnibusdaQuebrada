@@ -6,11 +6,34 @@ export interface WaMe {
   connector: string
   stages: Record<string, string>
   topics: Record<string, string>
+  sources: Record<string, string>
+  task_kinds: Record<string, string>
 }
 
 export interface WaContact {
   id: number; name: string; push_name: string; display_name: string; phone: string | null
-  stage: string; stage_label: string; topic: string; tags: string[]; opted_out: boolean; blocked: boolean
+  topic: string; tags: string[]; opted_out: boolean; blocked: boolean
+  company: string; city: string; source: string; source_label: string; owner_id: number | null
+}
+
+export interface WaDeal {
+  id: number; title: string; value_cents: number | null; status: 'open' | 'won' | 'lost'; stage: string; stage_label: string
+  topic: string; topic_label: string; agent: { id: number; name: string } | null; expected_close: string | null; lost_reason: string
+  created_at: string; stage_at: string; closed_at: string | null
+  contact: { id: number; name: string; phone: string | null }; conversation_id: number | null; next_task_at: string | null
+}
+
+export interface WaTask {
+  id: number; title: string; kind: string; kind_label: string; due_at: string; done_at: string | null; overdue: boolean
+  agent: { id: number; name: string } | null; contact: { id: number; name: string } | null; deal: { id: number; title: string } | null
+  conversation_id: number | null
+}
+
+export interface WaTimeline { kind: string; body: string; author: string; at: string; conversation_id?: number }
+
+export interface WaContactFull extends WaContact {
+  email: string; created_at: string; wrote: boolean; conversation_id: number | null
+  deals: WaDeal[]; tasks: WaTask[]; timeline: WaTimeline[]
 }
 
 export interface WaConv {
@@ -28,8 +51,6 @@ export interface WaMsg {
 
 export interface WaConvDetail extends WaConv {
   messages: WaMsg[]
-  notes: { id: number; author: string; body: string; at: string }[]
-  history: { id: number; status: string; topic: string; opened_at: string; close_reason: string }[]
   can_reply: boolean
 }
 
@@ -37,7 +58,7 @@ export interface WaAgent { id: number; name: string; email: string; linked: bool
 
 export const STATUS_LABEL: Record<string, string> = { bot: 'Com o robô', queue: 'Na fila', assigned: 'Em atendimento', closed: 'Encerrada' }
 export const CONN_LABEL: Record<string, string> = {
-  connected: 'WhatsApp conectado', connecting: 'Conectando…', qr: 'Aguardando leitura do QR code', disconnected: 'WhatsApp desconectado',
+  connected: 'WhatsApp conectado', connecting: 'Conectando…', qr: 'Falta ler o QR code', disconnected: 'WhatsApp desconectado',
   logged_out: 'Aparelho desconectado', error: 'Erro na conexão',
 }
 
@@ -45,7 +66,10 @@ export const box = 'rounded-xl bg-white p-4 ring-1 ring-black/5 dark:bg-neutral-
 export const btn = 'inline-flex items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50'
 export const btnDark = `${btn} bg-neutral-900 text-white dark:bg-emerald-500 dark:text-black`
 export const btnLine = `${btn} ring-1 ring-black/10 dark:ring-white/15`
-export const inp = 'w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-900'
+/** Sem largura: use com w-… (no Tailwind, w-full vence w-28 na mesma classe). */
+export const inpBase = 'rounded-lg border border-neutral-300 px-2 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-900 dark:[color-scheme:dark]'
+export const inp = `w-full ${inpBase}`
+export const chip = (on: boolean) => `shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${on ? 'bg-emerald-600 text-white' : 'bg-white ring-1 ring-black/10 dark:bg-neutral-800 dark:ring-white/10'}`
 
 export const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 export function when(iso: string | null) {
@@ -73,3 +97,59 @@ export function waParts(text: string): { t: string; b?: boolean; i?: boolean; s?
   if (last < text.length) out.push({ t: text.slice(last) })
   return out
 }
+
+export const money = (cents: number | null) => cents == null ? 'Sem valor' : (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+
+/** "1.234,56", "1234.5" ou "R$ 80" em centavos; vazio = null (não informado); texto inválido = undefined. */
+export function parseMoney(raw: string): number | null | undefined {
+  const s = raw.replace(/R\$|\s/g, '')
+  if (!s) return null
+  if (!/^\d[\d.,]*$/.test(s)) return undefined
+  const comma = s.includes(',')
+  // sem vírgula, ponto seguido de 3 algarismos é milhar (1.500 = mil e quinhentos)
+  const n = comma ? s.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s
+  return /^\d+(\.\d{0,2})?$/.test(n) ? Math.round(Number(n) * 100) : undefined
+}
+export const moneyInput = (cents: number | null) => cents == null ? '' : (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+const p2 = (n: number) => String(n).padStart(2, '0')
+export const localDate = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
+export const localInput = (d: Date) => `${localDate(d)}T${p2(d.getHours())}:${p2(d.getMinutes())}`
+
+/** Atalhos de prazo: daqui a 1 hora, amanhã às 9h, próxima segunda às 9h. */
+export function dueIn(kind: 'hour' | 'tomorrow' | 'monday', from = new Date()): string {
+  const d = new Date(from)
+  if (kind === 'hour') { d.setHours(d.getHours() + 1, d.getMinutes(), 0, 0); return localInput(d) }
+  d.setDate(d.getDate() + (kind === 'tomorrow' ? 1 : ((8 - d.getDay()) % 7) || 7))
+  d.setHours(9, 0, 0, 0)
+  return localInput(d)
+}
+
+export function dueLabel(iso: string, now = new Date()): string {
+  const d = new Date(iso)
+  const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 864e5)
+  const t = `${p2(d.getHours())}:${p2(d.getMinutes())}`
+  if (days === 0) return `hoje ${t}`
+  if (days === 1) return `amanhã ${t}`
+  if (days === -1) return `ontem ${t}`
+  return `${p2(d.getDate())}/${p2(d.getMonth() + 1)} ${t}`
+}
+
+export function ago(iso: string, now = Date.now()): string {
+  const m = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000))
+  if (m < 1) return 'agora'
+  if (m < 60) return `há ${m} min`
+  if (m < 1440) return `há ${Math.floor(m / 60)} h`
+  const d = Math.floor(m / 1440)
+  return `há ${d} ${d === 1 ? 'dia' : 'dias'}`
+}
+/** Data sem hora (AAAA-MM-DD) sem escorregar um dia por causa do fuso. */
+export const dayLabel = (ymd: string) => ymd.split('-').reverse().join('/')
+
+const INTENT: Record<string, string> = { greeting: 'Saudação', menu: 'Menu', onibus: 'Ônibus', anunciar: 'Quer anunciar', marceneiros_pedido: 'Pedido de móveis', marceneiros_orcamento: 'Orçamento de móveis',
+  marceneiros_menu: 'Menu Marceneiros', jornal: 'Notícias', faq: 'Dúvida frequente', faq_list: 'Lista de dúvidas', humano: 'Pediu atendente', optout: 'Saiu do robô',
+  optin: 'Voltou ao robô', thanks: 'Agradecimento', unknown: 'Não entendeu', midia: 'Arquivo ou áudio' }
+/** "regras:onibus" vira "Ônibus"; o código interno nunca aparece na tela. */
+export const intentLabel = (x: string) => { const [src, i] = x.includes(':') ? x.split(':') : ['regras', x]; return `${INTENT[i] ?? i}${src === 'ia' ? ' (IA)' : ''}` }
+
+export const plural = (n: number, one: string, many: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`

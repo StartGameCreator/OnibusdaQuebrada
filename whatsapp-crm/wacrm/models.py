@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, BigInteger, Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -12,12 +12,27 @@ def now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def aware(d: datetime | None) -> datetime | None:
+    """O SQLite devolve a data sem fuso; tudo aqui é gravado em UTC."""
+    return d.replace(tzinfo=timezone.utc) if d is not None and d.tzinfo is None else d
+
+
+def iso(d: datetime | None) -> str | None:
+    return aware(d).isoformat() if d else None
+
+
 class Base(DeclarativeBase):
     pass
 
 
-STAGES = {"novo": "Novo", "em_atendimento": "Em atendimento", "qualificado": "Qualificado", "proposta": "Proposta",
-          "ganho": "Ganho", "perdido": "Perdido"}
+# Etapas abertas padrão do funil; o administrador troca em Ajustes › Vendas. "ganho" e "perdido" são fixas.
+DEFAULT_PIPELINE = [{"key": "novo", "name": "Novo"}, {"key": "em_atendimento", "name": "Em atendimento"},
+                    {"key": "qualificado", "name": "Qualificado"}, {"key": "proposta", "name": "Proposta"}]
+CLOSED_STAGES = {"ganho": "Ganho", "perdido": "Perdido"}
+SOURCES = {"whatsapp": "WhatsApp", "site": "Site", "indicacao": "Indicação", "instagram": "Instagram", "facebook": "Facebook",
+           "google": "Google", "presencial": "Presencial", "outro": "Outro"}
+TASK_KINDS = {"retorno": "Retornar contato", "ligar": "Ligar", "proposta": "Enviar proposta", "visita": "Visita ou reunião",
+              "cobrar": "Cobrar resposta", "outro": "Outro"}
 TOPICS = {"geral": "Atendimento geral", "onibus": "Ônibus da Quebrada", "marceneiros": "Marceneiros da Quebrada",
           "jornal": "Jornal da Quebrada", "publicidade": "Anunciantes (publicidade)"}
 CONV_STATUS = {"bot": "Com o robô", "queue": "Na fila", "assigned": "Em atendimento", "closed": "Encerrada"}
@@ -46,8 +61,13 @@ class Contact(Base):
     push_name: Mapped[str] = mapped_column(String(120), default="")
     display_name: Mapped[str] = mapped_column(String(120), default="")
     tags: Mapped[list] = mapped_column(JSON, default=list)
-    stage: Mapped[str] = mapped_column(String(20), default="novo")
+    stage: Mapped[str] = mapped_column(String(20), default="novo")  # legado: o funil agora é dos negócios (wa_deals)
     topic: Mapped[str] = mapped_column(String(20), default="geral")
+    email_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
+    company: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    source: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    owner_id: Mapped[int | None] = mapped_column(ForeignKey("wa_agents.id"), nullable=True)
     opted_out: Mapped[bool] = mapped_column(Boolean, default=False)
     blocked: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
@@ -100,6 +120,61 @@ class Note(Base):
     agent_id: Mapped[int | None] = mapped_column(ForeignKey("wa_agents.id"), nullable=True)
     author_name: Mapped[str] = mapped_column(String(120), default="")
     body_enc: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class Deal(Base):
+    """Negócio (oportunidade de venda) de um contato. Valor em centavos."""
+
+    __tablename__ = "wa_deals"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    contact_id: Mapped[int] = mapped_column(ForeignKey("wa_contacts.id"), index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    value_cents: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # vazio = ainda não informado
+    status: Mapped[str] = mapped_column(String(6), default="open", index=True)  # open | won | lost
+    stage: Mapped[str] = mapped_column(String(30), default="novo")
+    topic: Mapped[str] = mapped_column(String(20), default="geral")
+    agent_id: Mapped[int | None] = mapped_column(ForeignKey("wa_agents.id"), nullable=True, index=True)
+    expected_close: Mapped[date | None] = mapped_column(Date, nullable=True)
+    lost_reason: Mapped[str] = mapped_column(String(60), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    stage_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+
+    contact: Mapped[Contact] = relationship()
+    agent: Mapped[Agent | None] = relationship()
+
+
+class Task(Base):
+    """Tarefa da equipe (retornar, ligar…). É um lembrete interno: nunca manda mensagem sozinha."""
+
+    __tablename__ = "wa_tasks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    contact_id: Mapped[int | None] = mapped_column(ForeignKey("wa_contacts.id"), nullable=True, index=True)
+    deal_id: Mapped[int | None] = mapped_column(ForeignKey("wa_deals.id"), nullable=True, index=True)
+    agent_id: Mapped[int | None] = mapped_column(ForeignKey("wa_agents.id"), nullable=True, index=True)
+    kind: Mapped[str] = mapped_column(String(12), default="retorno")
+    title_enc: Mapped[str] = mapped_column(Text)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+    contact: Mapped[Contact | None] = relationship()
+    deal: Mapped[Deal | None] = relationship()
+    agent: Mapped[Agent | None] = relationship()
+
+
+class Activity(Base):
+    """Linha do tempo do contato: o que mudou, quando e por quem."""
+
+    __tablename__ = "wa_activities"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    contact_id: Mapped[int] = mapped_column(ForeignKey("wa_contacts.id"), index=True)
+    deal_id: Mapped[int | None] = mapped_column(ForeignKey("wa_deals.id"), nullable=True, index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    body_enc: Mapped[str] = mapped_column(Text)
+    author_name: Mapped[str] = mapped_column(String(120), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

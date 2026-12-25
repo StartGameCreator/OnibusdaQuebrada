@@ -48,7 +48,7 @@ export const SECTORS: Sector[] = [
   },
   {
     key: 'atendimento', group: 'Plataforma', label: 'Atendimento e rede', short: 'Atendimento', icon: MessagesSquare, screens: [
-      { to: '/atendimento', icon: MessageCircle, label: 'Atendimento WhatsApp', roles: SUPER, words: 'crm robô conversas funil atendentes' },
+      { to: '/atendimento', icon: MessageCircle, label: 'Atendimento WhatsApp', roles: SUPER, words: 'crm robô conversas funil vendas negócios tarefas clientes contatos atendentes' },
       { to: '/admin/messenger', icon: ShieldAlert, label: 'Messenger: denúncias', roles: ['moderator'], words: 'moderação chat banir' },
       { to: '/admin/rede', icon: MessagesSquare, label: 'Rede de profissionais do transporte', roles: ['moderator', 'regional_admin', 'transport_company', 'fleet_manager', 'inspector'], words: 'conversas motoristas cobradores' },
       { to: '/admin/moderacao', icon: Gavel, label: 'Moderação da rede', roles: ['moderator', 'regional_admin', 'inspector'], words: 'denúncias mensagens' },

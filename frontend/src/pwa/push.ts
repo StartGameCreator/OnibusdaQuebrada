@@ -32,11 +32,11 @@ export async function enableNotifications(): Promise<PushResult> {
 }
 
 /** Mostra notificação do sistema quando o app está aberto e a permissão foi dada. */
-export async function showSystemNotification(title: string, body: string, url = '/') {
+export async function showSystemNotification(title: string, body: string, url = '/', tag?: string) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return
   const reg = await navigator.serviceWorker?.getRegistration()
-  if (reg) await reg.showNotification(title, { body, icon: '/icons/icon-192.png', data: { url } })
-  else new Notification(title, { body, icon: '/icons/icon-192.png' })
+  if (reg) await reg.showNotification(title, { body, tag, icon: '/icons/icon-192.png', data: { url } })
+  else new Notification(title, { body, tag, icon: '/icons/icon-192.png' })
 }
 
 const HAS_ALERTS_KEY = 'odq-has-alerts'

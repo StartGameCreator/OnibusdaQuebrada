@@ -49,7 +49,7 @@ class CarPhotoService
         }
         @ini_set('memory_limit', '512M');
         try {
-            $r = $this->converter->convert($local->path($tmp), config('onibus.carangos.photo_widths'), (int) config('onibus.realestate.webp_quality'), 600);
+            $r = $this->converter->convert($local->path($tmp), config('onibus.carangos.photo_widths'), (int) config('onibus.realestate.webp_quality'), (int) config('onibus.carangos.min_photo_px', 600));
             foreach ($r['files'] as $w => $data) {
                 $this->disk()->put($photo->path($w), $data, ['visibility' => 'public', 'ContentType' => 'image/webp', 'CacheControl' => 'public, max-age=31536000, immutable']);
             }

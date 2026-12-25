@@ -20,7 +20,7 @@ const notify = (title: string, body: string, tag: string, url: string) => { if (
 
 const EVENTS: Record<string, string[]> = {
   connection: ['wa-conn', 'wa-today'], 'agents.updated': ['wa-agents', 'wa-goals'],
-  'contact.updated': ['wa-contacts', 'wa-contact', 'wa-convs'], 'deal.updated': ['wa-deals', 'wa-contact', 'wa-contacts', 'wa-today', 'wa-sales', 'wa-goals'],
+  'contact.updated': ['wa-contacts', 'wa-contact', 'wa-convs', 'wa-news'], 'deal.updated': ['wa-deals', 'wa-contact', 'wa-contacts', 'wa-today', 'wa-sales', 'wa-goals'],
   'task.updated': ['wa-tasks', 'wa-today', 'wa-contact', 'wa-deals'], 'task.due': ['wa-tasks', 'wa-today'],
 }
 

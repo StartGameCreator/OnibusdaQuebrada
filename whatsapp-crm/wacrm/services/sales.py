@@ -316,7 +316,7 @@ class Sales:
         buf = io.StringIO()
         w = csv.writer(buf, delimiter=";", lineterminator="\r\n")
         w.writerow(["Nome", "Telefone", "E-mail", "Empresa", "Cidade", "Origem", "Assunto", "Etiquetas", "Negócios abertos", "Valor em aberto",
-                    "Valor ganho", "Última mensagem", "Cadastro"])
+                    "Valor ganho", "Última mensagem", "Cadastro", "Aceitou novidades em"])
         sums = {(cid, st): (n, v) for cid, st, n, v in db.execute(
             select(Deal.contact_id, Deal.status, func.count(), func.sum(Deal.value_cents)).group_by(Deal.contact_id, Deal.status))}
         reais = lambda cents: f"{int(cents or 0) / 100:.2f}".replace(".", ",")  # noqa: E731
@@ -325,7 +325,8 @@ class Sales:
             w.writerow([csv_cell(x) for x in (
                 self.name(c), self.crm.phone(c) or "", self.crm.crypto.dec(c.email_enc) or "", c.company, c.city, SOURCES.get(c.source or "", ""),
                 TOPICS.get(c.topic, c.topic), ", ".join(c.tags or []), opened[0], reais(opened[1]), reais(won[1]),
-                self.local(c.last_message_at) if c.last_message_at else "", self.local(c.created_at))])
+                self.local(c.last_message_at) if c.last_message_at else "", self.local(c.created_at),
+                self.local(c.news_at) if c.news_at else "")])
         return "\ufeff" + buf.getvalue()
 
     # ------------------------------------------------------------------ relatório

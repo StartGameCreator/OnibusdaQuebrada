@@ -610,7 +610,7 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
                     bot_only += 1
             per_agent = db.execute(select(Agent.name, func.count(Message.id)).join(Message, Message.agent_id == Agent.id)
                                    .where(Message.created_at >= since, Message.author == "agent").group_by(Agent.name)).all()
-            intents = db.execute(select(Message.intent, func.count()).where(Message.created_at >= since, Message.intent.not_in(("", "pesquisa")))
+            intents = db.execute(select(Message.intent, func.count()).where(Message.created_at >= since, Message.intent.not_in(("", "pesquisa")), Message.intent.not_like("novidades:%"))
                                  .group_by(Message.intent)).all()
             open_now = dict(db.execute(select(Conversation.status, func.count()).where(Conversation.status != "closed").group_by(Conversation.status)).all())
             first.sort()

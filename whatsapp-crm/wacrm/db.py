@@ -20,7 +20,8 @@ def make_engine(url: str):
 ADDED_COLUMNS = (("wa_contacts", "email_enc"), ("wa_contacts", "company"), ("wa_contacts", "city"), ("wa_contacts", "source"),
                  ("wa_contacts", "owner_id"), ("wa_messages", "media_state"), ("wa_messages", "media_key"), ("wa_messages", "media_mime"),
                  ("wa_messages", "media_name_enc"), ("wa_messages", "media_size"), ("wa_conversations", "survey_sent_at"),
-                 ("wa_conversations", "survey_score"), ("wa_conversations", "survey_at"))
+                 ("wa_conversations", "survey_score"), ("wa_conversations", "survey_at"), ("wa_contacts", "news_at"),
+                 ("wa_contacts", "news_origin"))
 
 
 def add_missing_columns(engine) -> list[str]:

@@ -68,6 +68,8 @@ class Contact(Base):
     city: Mapped[str | None] = mapped_column(String(120), nullable=True)
     source: Mapped[str | None] = mapped_column(String(20), nullable=True)
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("wa_agents.id"), nullable=True)
+    news_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # quando a pessoa aceitou novidades; vazio = não aceitou
+    news_origin: Mapped[str | None] = mapped_column(String(20), nullable=True)  # de qual link ela veio
     opted_out: Mapped[bool] = mapped_column(Boolean, default=False)
     blocked: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

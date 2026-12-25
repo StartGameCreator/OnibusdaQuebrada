@@ -12,7 +12,7 @@ const big = 'min-h-11 px-4 text-sm'
 /** Depois de mudar qualquer dado de venda, todas as telas que mostram esse dado se atualizam. */
 export function useRefresh() {
   const qc = useQueryClient()
-  return () => { for (const k of ['wa-contact', 'wa-contacts', 'wa-deals', 'wa-tasks', 'wa-today', 'wa-sales', 'wa-goals']) void qc.invalidateQueries({ queryKey: [k] }) }
+  return () => { for (const k of ['wa-contact', 'wa-contacts', 'wa-deals', 'wa-tasks', 'wa-today', 'wa-sales', 'wa-goals', 'wa-news']) void qc.invalidateQueries({ queryKey: [k] }) }
 }
 
 export function useAgents() {

@@ -14,6 +14,7 @@ export interface WaContact {
   id: number; name: string; push_name: string; display_name: string; phone: string | null
   topic: string; tags: string[]; opted_out: boolean; blocked: boolean
   company: string; city: string; source: string; source_label: string; owner_id: number | null
+  news: { since: string; origin: string } | null
 }
 
 export interface WaDeal {
@@ -163,8 +164,9 @@ export const dayLabel = (ymd: string) => ymd.split('-').reverse().join('/')
 const INTENT: Record<string, string> = { greeting: 'Saudação', menu: 'Menu', onibus: 'Ônibus', anunciar: 'Quer anunciar', marceneiros_pedido: 'Pedido de móveis', marceneiros_orcamento: 'Orçamento de móveis',
   marceneiros_menu: 'Menu Marceneiros', jornal: 'Notícias', faq: 'Dúvida frequente', faq_list: 'Lista de dúvidas', humano: 'Pediu atendente', optout: 'Saiu do robô',
   optin: 'Voltou ao robô', thanks: 'Agradecimento', unknown: 'Não entendeu', midia: 'Arquivo ou áudio', pesquisa: 'Nota da pesquisa' }
+const NEWS_INTENT: Record<string, string> = { 'novidades:join': 'Entrou nas novidades', 'novidades:leave': 'Saiu das novidades' }
 /** "regras:onibus" vira "Ônibus"; o código interno nunca aparece na tela. */
-export const intentLabel = (x: string) => { const [src, i] = x.includes(':') ? x.split(':') : ['regras', x]; return `${INTENT[i] ?? i}${src === 'ia' ? ' (IA)' : ''}` }
+export const intentLabel = (x: string) => { if (NEWS_INTENT[x]) return NEWS_INTENT[x]; const [src, i] = x.includes(':') ? x.split(':') : ['regras', x]; return `${INTENT[i] ?? i}${src === 'ia' ? ' (IA)' : ''}` }
 
 export const fileSize = (b: number) => b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`
 export const plural = (n: number, one: string, many: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`

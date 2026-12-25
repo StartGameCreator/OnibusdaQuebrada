@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { CircleDollarSign, ListChecks, MessageCircle, Pencil, Plus, Star, StickyNote, Trophy, UserRound, XCircle } from 'lucide-react'
+import { CircleDollarSign, ListChecks, Megaphone, MessageCircle, Pencil, Plus, Star, StickyNote, Trophy, UserRound, XCircle } from 'lucide-react'
 import { ErrorState, Loading } from '@/components/States'
 import { wa } from '@/services/wacrm'
 import { useMove, type Board } from './Deals'
@@ -9,7 +9,7 @@ import { EcoPanel } from './EcoPanel'
 import { TaskList } from './Tasks'
 import { btnDark, btnLine, dueLabel, inp, inpBase, money, phoneFmt, type WaContactFull, type WaDeal, type WaMe } from './common'
 
-const ICON: Record<string, typeof MessageCircle> = { conversation: MessageCircle, note: StickyNote, deal: CircleDollarSign, won: Trophy, lost: XCircle, task: ListChecks, survey: Star }
+const ICON: Record<string, typeof MessageCircle> = { conversation: MessageCircle, note: StickyNote, deal: CircleDollarSign, won: Trophy, lost: XCircle, task: ListChecks, survey: Star, news: Megaphone }
 const H = ({ children, action }: { children: ReactNode; action?: ReactNode }) => <div className="mb-1 mt-5 flex items-center"><h3 className="font-black">{children}</h3><span className="ml-auto">{action}</span></div>
 
 /** Ficha do cliente: a mesma ao lado da conversa, no funil e na lista de contatos. */
@@ -24,6 +24,7 @@ export function ContactPanel({ id, me, onConversation, onErased }: { id: number;
   const mv = useMove(board.data?.meta.lost_reasons ?? [])
   const patch = useMutation({ mutationFn: (b: object) => wa(`/contacts/${id}`, { method: 'PATCH', body: b }), onSuccess: refresh })
   const addNote = useMutation({ mutationFn: () => wa(`/contacts/${id}/notes`, { method: 'POST', body: { body: note } }), onSuccess: () => { setNote(''); refresh() } })
+  const leave = useMutation({ mutationFn: () => wa(`/contacts/${id}/news`, { method: 'DELETE' }), onSuccess: refresh })
   const erase = useMutation({ mutationFn: () => wa(`/contacts/${id}`, { method: 'DELETE' }), onSuccess: () => { onErased?.(); refresh() } })
   if (r.isLoading) return <Loading />
   if (r.error) return <ErrorState error={r.error} />
@@ -40,6 +41,11 @@ export function ContactPanel({ id, me, onConversation, onErased }: { id: number;
         <form onSubmit={(e) => { e.preventDefault(); if (tag.trim()) { patch.mutate({ tags: [...c.tags, tag] }); setTag('') } }}>
           <input value={tag} onChange={(e) => setTag(e.target.value)} placeholder="+ etiqueta" maxLength={24} className={`${inpBase} w-28 rounded-full py-1 text-xs`} aria-label="Nova etiqueta" /></form>
       </div>
+
+      {c.news && <p className="mt-2 flex items-center gap-2 text-xs"><Megaphone className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
+        <span>Aceitou novidades em {new Date(c.news.since).toLocaleDateString('pt-BR')}{c.news.origin ? ` (${c.news.origin})` : ''}</span>
+        <button type="button" disabled={leave.isPending} className="underline" onClick={() => leave.mutate()}>Tirar da lista</button></p>}
+      {leave.error && <ErrorState error={leave.error} />}
 
       <H action={<button type="button" className={btnLine} onClick={() => setDeal('new')}><Plus className="h-3.5 w-3.5" /> Negócio</button>}>Negócios</H>
       {mv.error && <ErrorState error={mv.error} />}

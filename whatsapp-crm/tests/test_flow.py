@@ -1,3 +1,5 @@
+import time
+
 from tests.conftest import H
 
 
@@ -32,11 +34,11 @@ def test_expired_qr_is_replaced_when_admin_opens_connection(env):
 
     async def start():
         calls.append("start")
-        conn.qr, conn.qr_at = "2@novo", __import__("time").monotonic()
+        conn.qr, conn.qr_at = "2@novo", time.monotonic()
 
     conn.stop, conn.start = stop, start
-    conn.status, conn.qr, conn.qr_at = "qr", "2@velho", 0.0  # o WhatsApp parou de mandar QR há muito tempo
-    assert conn.qr_stale() and not conn.qr_stale(now=30.0)
+    conn.status, conn.qr, conn.qr_at = "qr", "2@velho", time.monotonic() - 66  # o WhatsApp parou de mandar QR há muito tempo
+    assert conn.qr_stale() and not conn.qr_stale(now=conn.qr_at + 30)
     client.get("/api/connection", headers=H("ana-token"))  # quem não é admin não reinicia nada
     assert calls == []
     r = client.get("/api/connection", headers=H("admin-token")).json()["data"]

@@ -87,6 +87,13 @@ O que o sistema faz para reduzir o risco:
 - **Metas do mês:** em Números › Vendas, o administrador define a meta da equipe e de cada atendente. Vale todo mês até mudar. Conta só negócio ganho com valor informado.
 - **Pesquisa de satisfação:** ligada em Ajustes › Robô e distribuição (vem **desligada**). Ao encerrar, o cliente recebe uma pergunta de 1 a 5, junto da mensagem de encerramento. Só vai para quem foi atendido por uma pessoa, no máximo uma vez a cada 7 dias, e o atendente pode escolher "Só encerrar". A nota fica na conversa encerrada; qualquer outra mensagem abre conversa nova. Nota 1 ou 2 vira tarefa para quem atendeu. O resultado fica em Números › Atendimento.
 
+## Lista de novidades (ADR-099)
+
+- **Entrar:** em Contatos › Lista de novidades, copie o link ou baixe o QR code e poste no grupo, nos sites ou na loja. Quem toca manda "Quero receber novidades" e entra na lista, com data e origem. Só funciona com o número conectado.
+- **Sair:** a pessoa responde SAIR ou "Não quero receber novidades". A equipe também pode tirar pela ficha, mas não pode incluir ninguém.
+- **Sem extração de grupos:** o CRM ignora grupos e não lê os participantes.
+- **Sem envio:** o CRM **não** manda mensagem para a lista (regra 22). O link de um canal do WhatsApp pode ir junto na confirmação.
+
 ## Acesso
 
 | Quem | O que faz |
@@ -138,7 +145,7 @@ sudo nginx -t && sudo systemctl reload nginx
 ## Testes
 
 ```bash
-cd whatsapp-crm && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q   # 38 testes
+cd whatsapp-crm && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q   # 45 testes
 cd ../backend && php artisan test --filter=WhatsappCrmInternal                                     # endpoint interno
 ```
 
@@ -154,6 +161,7 @@ Os testes Python cobrem:
 - arquivos recebidos e enviados, com criptografia, tipos recusados e reenvio;
 - negócios, tarefas, contatos, relatório, planilha e exclusão de dados;
 - pedidos e anúncios na ficha, metas do mês e pesquisa de satisfação;
+- entrada e saída da lista de novidades;
 - encerramento e reabertura;
 - SAIR;
 - criptografia no banco;

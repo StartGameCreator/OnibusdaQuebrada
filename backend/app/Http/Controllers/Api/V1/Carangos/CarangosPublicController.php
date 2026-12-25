@@ -15,6 +15,7 @@ use App\Domains\Carangos\Support\EventCatalog;
 use App\Domains\Geolocation\Models\AdministrativeRegion;
 use App\Domains\Geolocation\Models\Municipality;
 use App\Http\Controllers\Controller;
+use App\Support\Og\OgCoverImage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -250,7 +251,10 @@ class CarangosPublicController extends Controller
             $price = 'R$ '.number_format($l->price_cents / 100, 0, ',', '.');
             $title = "{$l->title} · {$price}";
             $desc = implode(' · ', array_filter(["{$l->year_manufacture}/{$l->year_model}", number_format($l->km, 0, ',', '.').' km', CarCatalog::FUELS[$l->fuel] ?? null, CarCatalog::TRANSMISSIONS[$l->transmission] ?? null, $l->region?->name ?? $l->municipality?->name]));
-            $img = $l->cover()?->toApiArray()['url'] ?? $site.'/og-image.png';
+            // Prévia em JPEG 1200×630 (WebP não aparece no WhatsApp e em parte das redes)
+            $cover = $l->cover();
+            $jpg = $cover && $cover->widths ? OgCoverImage::from((string) config('onibus.realestate.photo_disk'), $cover->path((int) max($cover->widths)), 'og/carangos') : null;
+            $img = $jpg['url'] ?? $site.'/og-image.png';
             $url = $site."/veiculo/{$l->slug}-{$l->id}";
         }
         $html = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'.$e($title).'</title>'
@@ -258,6 +262,7 @@ class CarangosPublicController extends Controller
             .'<meta property="og:type" content="website"><meta property="og:site_name" content="Carangos da Quebrada"><meta property="og:locale" content="pt_BR">'
             .'<meta property="og:title" content="'.$e($title).'"><meta property="og:description" content="'.$e($desc).'"><meta property="og:url" content="'.$e($url).'">'
             .'<meta property="og:image" content="'.$e($img).'"><meta property="og:image:alt" content="'.$e($title).'">'
+            .(! empty($jpg) ? '<meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' : '')
             .'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'.$e($title).'"><meta name="twitter:description" content="'.$e($desc).'"><meta name="twitter:image" content="'.$e($img).'">'
             .'</head><body><a href="'.$e($url).'">'.$e($title).'</a></body></html>';
 

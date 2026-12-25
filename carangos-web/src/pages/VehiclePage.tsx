@@ -55,12 +55,19 @@ export function VehiclePage() {
   const [reporting, setReporting] = useState(false)
   const [reason, setReason] = useState('scam')
   const [details, setDetails] = useState('')
+  const [copied, setCopied] = useState(false)
   const report = useMutation({ mutationFn: () => api(`/carangos/${id}/report`, { method: 'POST', body: { reason, details: details || null } }) })
   useEffect(() => { if (l) document.title = `${l.title} · ${brl(l.price_cents)} | Carangos da Quebrada` }, [l])
 
   if (q.isLoading) return <div className="mx-auto max-w-6xl animate-pulse px-4 py-6"><div className="h-[420px] rounded-2xl bg-white" /></div>
   if (q.error || !l) return <div className="mx-auto max-w-xl px-4 py-16 text-center"><h1 className="text-3xl font-black">{(q.error as Error | null)?.message?.includes('vendido') ? 'Este veículo foi vendido' : 'Anúncio não encontrado'}</h1><p className="mt-2 text-neutral-600">Veja outras ofertas parecidas.</p><Link to="/comprar" className="btn-dark mt-6">Ver ofertas</Link></div>
-  const share = () => { const url = location.href; if (navigator.share) void navigator.share({ title: l.title, url }).catch(() => {}); else void navigator.clipboard?.writeText(url) }
+  // Celular: abre a folha de compartilhar do aparelho (WhatsApp, Instagram…). Computador: copia o link.
+  const share = () => {
+    const url = `${location.origin}${l.url_path}`
+    if (navigator.share) void navigator.share({ title: l.title, text: `${l.title} · ${brl(l.price_cents)}`, url }).catch(() => {})
+    else void navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500) })
+  }
+  const waShare = `https://wa.me/?text=${encodeURIComponent(`${l.title} · ${brl(l.price_cents)} ${location.origin}${l.url_path}`)}`
   const where = [l.neighborhood, l.region && l.region !== l.neighborhood ? l.region : null, l.municipality].filter(Boolean).join(', ')
   const specs: [typeof Gauge, string, string | null][] = [
     [Calendar, 'Ano', years(l)], [Gauge, 'Quilometragem', km(l.km)], [Settings2, 'Câmbio', l.transmission_label], [Fuel, 'Combustível', l.fuel_label],
@@ -81,7 +88,7 @@ export function VehiclePage() {
           <header className="rounded-2xl bg-white p-5 ring-1 ring-black/5 lg:hidden">
             <h1 className="text-2xl font-black uppercase leading-tight">{l.brand} {l.model}</h1>
             <p className="text-neutral-600">{l.version}</p>
-            <p className="mt-2 text-3xl font-black">{brl(l.price_cents)}</p>
+            <div className="mt-2 flex items-center justify-between gap-2"><p className="text-3xl font-black">{brl(l.price_cents)}</p><button onClick={share} aria-label="Compartilhar anúncio" className="btn-dark min-h-10 px-3 text-sm"><Share2 size={16} /> {copied ? 'Copiado!' : 'Compartilhar'}</button></div>
             <FipeLine c={l} className="mt-1" />
           </header>
 
@@ -159,7 +166,8 @@ export function VehiclePage() {
               {l.accepts_trade && <span className="inline-flex items-center gap-1 rounded bg-mist px-2 py-1"><Repeat2 size={12} /> Aceita troca</span>}
               {l.accepts_financing && <span className="rounded bg-mist px-2 py-1">Facilita financiamento</span>}
             </div>
-            <div className="mt-3 flex items-center gap-2"><FavoriteButton id={l.id} initial={l.favorite} className="ring-1 ring-black/10" /><CompareToggle id={l.id} className="min-h-9" /><button onClick={share} className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-sm font-bold hover:bg-mist"><Share2 size={16} /> Compartilhar</button></div>
+            <div className="mt-3 flex items-center gap-2"><FavoriteButton id={l.id} initial={l.favorite} className="ring-1 ring-black/10" /><CompareToggle id={l.id} className="min-h-9" /><button onClick={share} className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-sm font-bold hover:bg-mist"><Share2 size={16} /> {copied ? 'Link copiado!' : 'Compartilhar'}</button></div>
+            <a href={waShare} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg bg-mist text-sm font-bold hover:bg-neutral-200"><MessageCircle size={16} /> Mandar para um amigo no WhatsApp</a>
           </div>
 
           {l.advertiser && (

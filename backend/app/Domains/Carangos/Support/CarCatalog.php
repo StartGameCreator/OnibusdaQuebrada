@@ -132,6 +132,35 @@ final class CarCatalog
     }
 
     /** CNPJ: só dígitos, com os dois dígitos verificadores conferidos. */
+    /** CPF com dígitos verificadores corretos (sequências repetidas são recusadas). */
+    public static function validCpf(?string $cpf): bool
+    {
+        $c = preg_replace('/\D+/', '', (string) $cpf);
+        if (strlen($c) !== 11 || preg_match('/^(\d)\1{10}$/', $c)) {
+            return false;
+        }
+        foreach ([9, 10] as $n) {
+            $s = 0;
+            for ($i = 0; $i < $n; $i++) {
+                $s += (int) $c[$i] * ($n + 1 - $i);
+            }
+            $d = ($s * 10) % 11 % 10;
+            if ((int) $c[$n] !== $d) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** CPF mascarado para mostrar ao dono: ***.456.789-** */
+    public static function maskCpf(?string $cpf): ?string
+    {
+        $c = preg_replace('/\D+/', '', (string) $cpf);
+
+        return strlen($c) === 11 ? '***.'.substr($c, 3, 3).'.'.substr($c, 6, 3).'-**' : null;
+    }
+
     public static function validCnpj(?string $cnpj): bool
     {
         $c = preg_replace('/\D+/', '', (string) $cnpj);

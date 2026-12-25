@@ -29,7 +29,7 @@ class CarangosMeController extends Controller
         $ids = CarListing::where('user_id', $r->user()->id)->pluck('id');
 
         return response()->json([
-            'data' => $a ? [...$a->publicCard(), 'phone' => $a->phone, 'cnpj' => $a->cnpj, 'municipality_id' => $a->municipality_id, 'suspended' => (bool) $a->suspended_at, 'pending_verification' => $a->kind === 'dealer' && ! $a->cnpj_verified_at] : null,
+            'data' => $a ? [...$a->publicCard(), 'phone' => $a->phone, 'cnpj' => $a->cnpj, 'cpf_masked' => CarCatalog::maskCpf($a->cpf), 'municipality_id' => $a->municipality_id, 'suspended' => (bool) $a->suspended_at, 'pending_verification' => $a->kind === 'dealer' && ! $a->cnpj_verified_at] : null,
             'meta' => ['unread_leads' => $ids->isEmpty() ? 0 : CarLead::whereIn('car_listing_id', $ids)->where('channel', 'form')->whereNull('read_at')->count()],
         ]);
     }
@@ -45,13 +45,14 @@ class CarangosMeController extends Controller
             'address' => ['nullable', 'string', 'max:160'],
             'hours' => ['nullable', 'string', 'max:120'],
             'maps_url' => ['nullable', 'string', 'max:300'],
+            'cpf' => ['nullable', 'string', 'max:14'],
             'municipality_id' => ['nullable', 'integer', 'exists:municipalities,id'],
             'adult' => ['nullable', 'boolean'],
             'accept_terms' => ['nullable', 'boolean'],
         ]);
         $a = $this->listings->saveAdvertiser($r->user(), $d);
 
-        return response()->json(['data' => [...$a->publicCard(), 'phone' => $a->phone, 'cnpj' => $a->cnpj, 'pending_verification' => $a->kind === 'dealer' && ! $a->cnpj_verified_at]]);
+        return response()->json(['data' => [...$a->publicCard(), 'phone' => $a->phone, 'cnpj' => $a->cnpj, 'cpf_masked' => CarCatalog::maskCpf($a->cpf), 'pending_verification' => $a->kind === 'dealer' && ! $a->cnpj_verified_at]]);
     }
 
     // Anúncios

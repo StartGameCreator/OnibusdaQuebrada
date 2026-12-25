@@ -15,12 +15,14 @@ class CarAdvertiser extends Model
 
     protected $fillable = [
         'user_id', 'kind', 'display_name', 'slug', 'cnpj', 'cnpj_verified_at', 'phone', 'whatsapp', 'address', 'hours', 'municipality_id',
-        'adult_confirmed_at', 'terms_accepted_at', 'suspended_at', 'suspended_reason', 'maps_url', 'store_lat', 'store_lng',
+        'adult_confirmed_at', 'terms_accepted_at', 'suspended_at', 'suspended_reason', 'maps_url', 'store_lat', 'store_lng', 'cpf', 'cpf_hash',
     ];
+
+    protected $hidden = ['cpf', 'cpf_hash'];
 
     protected function casts(): array
     {
-        return ['phone' => 'encrypted', 'whatsapp' => 'boolean', 'store_lat' => 'float', 'store_lng' => 'float', 'cnpj_verified_at' => 'datetime', 'adult_confirmed_at' => 'datetime', 'terms_accepted_at' => 'datetime', 'suspended_at' => 'datetime'];
+        return ['phone' => 'encrypted', 'cpf' => 'encrypted', 'whatsapp' => 'boolean', 'store_lat' => 'float', 'store_lng' => 'float', 'cnpj_verified_at' => 'datetime', 'adult_confirmed_at' => 'datetime', 'terms_accepted_at' => 'datetime', 'suspended_at' => 'datetime'];
     }
 
     public function user(): BelongsTo

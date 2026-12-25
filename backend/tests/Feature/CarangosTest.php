@@ -38,11 +38,43 @@ class CarangosTest extends TestCase
     {
         $u = User::factory()->withRole('passenger')->create();
         Sanctum::actingAs($u);
-        $this->putJson('/api/v1/carangos/me/advertiser', ['kind' => $kind, 'display_name' => $kind === 'dealer' ? 'Auto Quebrada Veículos' : 'Zé do Gol', 'phone' => '61999990000',
+        $this->putJson('/api/v1/carangos/me/advertiser', ['kind' => $kind, 'display_name' => $kind === 'dealer' ? 'Auto Quebrada Veículos' : 'Zé do Gol', 'phone' => '61999990000', 'cpf' => $kind === 'private' ? self::cpf() : null,
             'municipality_id' => $this->bsb, 'adult' => true, 'accept_terms' => true, ...($kind === 'dealer' ? ['cnpj' => '11.222.333/0001-81', 'address' => 'QNM 10, Ceilândia'] : []), ...$over])->assertOk();
         DB::table('car_advertisers')->where('user_id', $u->id)->update(['created_at' => now()->subMonth()]);
 
         return $u;
+    }
+
+    /** CPF válido e diferente a cada chamada (dígitos calculados pela regra oficial). */
+    private static function cpf(): string
+    {
+        static $n = 100000000;
+        $b = (string) ++$n;
+        foreach ([9, 10] as $len) {
+            $s = 0;
+            for ($i = 0; $i < $len; $i++) {
+                $s += (int) $b[$i] * ($len + 1 - $i);
+            }
+            $b .= ($s * 10) % 11 % 10;
+        }
+
+        return $b;
+    }
+
+    public function test_private_seller_needs_valid_unique_cpf_which_is_never_public(): void
+    {
+        $u = User::factory()->withRole('passenger')->create();
+        Sanctum::actingAs($u);
+        $base = ['kind' => 'private', 'display_name' => 'Zé do Gol', 'adult' => true, 'accept_terms' => true];
+        $this->putJson('/api/v1/carangos/me/advertiser', $base)->assertStatus(422)->assertJsonPath('error', 'cpf_required');
+        $this->putJson('/api/v1/carangos/me/advertiser', [...$base, 'cpf' => '529.982.247-24'])->assertStatus(422)->assertJsonPath('error', 'invalid_cpf');
+        $this->putJson('/api/v1/carangos/me/advertiser', [...$base, 'cpf' => '111.111.111-11'])->assertStatus(422)->assertJsonPath('error', 'invalid_cpf');
+        $this->putJson('/api/v1/carangos/me/advertiser', [...$base, 'cpf' => '529.982.247-25'])->assertOk()->assertJsonPath('data.cpf_masked', '***.982.247-**')->assertJsonMissingPath('data.cpf');
+        $this->assertNotSame('52998224725', DB::table('car_advertisers')->value('cpf'));   // criptografado no banco
+        $this->putJson('/api/v1/carangos/me/advertiser', ['kind' => 'private', 'display_name' => 'Zé do Gol 2'])->assertOk();   // já tem CPF: não precisa repetir
+
+        Sanctum::actingAs(User::factory()->withRole('passenger')->create());
+        $this->putJson('/api/v1/carangos/me/advertiser', [...$base, 'cpf' => '52998224725'])->assertStatus(422)->assertJsonPath('error', 'cpf_in_use');
     }
 
     private function as(User $u): static
@@ -260,7 +292,8 @@ class CarangosTest extends TestCase
         $this->seller();
         $id = $this->listing();
         $this->as(User::factory()->withRole('moderator')->create())->postJson("/api/v1/admin/carangos/listings/$id/decide", ['action' => 'approve'])->assertOk();
-        $this->get("/api/v1/carangos/og/$id")->assertOk()->assertSee('Volkswagen Gol 1.0 MPI 2020 · R$ 55.000', false)->assertSee('og:image', false);
+        $this->get("/api/v1/carangos/og/$id")->assertOk()->assertSee('Volkswagen Gol 1.0 MPI 2020 · R$ 55.000', false)->assertSee('og:image', false)
+            ->assertSee('og:image:type" content="image/jpeg', false)->assertDontSee('.webp"', false);   // WhatsApp não mostra WebP
         $this->getJson('/api/v1/carangos/fipe/car/brands')->assertStatus(503)->assertJsonPath('error', 'fipe_disabled');
         $this->getJson('/api/v1/carangos/catalog')->assertOk()->assertJsonPath('data.fipe_enabled', false);
 

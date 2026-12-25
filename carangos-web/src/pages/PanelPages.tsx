@@ -12,6 +12,7 @@ import { FipePicker, type FipeType } from '@/components/FipePicker'
 import { FipeSummary, useVehicle, VehicleFields } from '@/components/VehicleFields'
 import { fipeDiff, fipeDiffText } from '@/fipe'
 import { brl, km, parseMoney, useCatalog, years } from '@/lib'
+import { maskDoc, validCnpj, validCpf } from '@/doc'
 import { ECOSYSTEM } from '@/ecosystem'
 import { LoginPage } from './InfoPages'
 import type { Lead, Mine, MyAdvertiser, Status, VehicleType } from '@/types'
@@ -56,17 +57,22 @@ export function AdvertiserForm({ edit = false }: { edit?: boolean }) {
   const me = useAuthStore((s) => s.me)
   const cur = useAdvertiser().data?.data
   const qc = useQueryClient()
-  const [f, setF] = useState({ kind: 'private', display_name: me?.name ?? '', cnpj: '', phone: '', whatsapp: true, address: '', hours: '', maps_url: '', municipality_id: '', adult: false, accept_terms: false })
+  const [f, setF] = useState({ kind: 'private', display_name: me?.name ?? '', cnpj: '', phone: '', whatsapp: true, address: '', hours: '', maps_url: '', cpf: '', municipality_id: '', adult: false, accept_terms: false })
   useEffect(() => { if (cur) setF((s) => ({ ...s, kind: cur.kind, display_name: cur.name, cnpj: cur.cnpj ?? '', phone: cur.phone ?? '', whatsapp: cur.whatsapp || !cur.phone, address: cur.address ?? '', hours: cur.hours ?? '', maps_url: cur.maps_url ?? '', municipality_id: cur.municipality_id ? String(cur.municipality_id) : '' })) }, [cur])
-  const save = useMutation({ mutationFn: () => api('/carangos/me/advertiser', { method: 'PUT', body: { ...f, cnpj: f.kind === 'dealer' ? f.cnpj : null, phone: f.phone || null, address: f.address || null, hours: f.hours || null, maps_url: f.kind === 'dealer' ? f.maps_url || null : null, municipality_id: f.municipality_id ? Number(f.municipality_id) : null } }), onSuccess: () => void qc.invalidateQueries({ queryKey: ['advertiser'] }) })
-  const submit = (e: FormEvent) => { e.preventDefault(); save.mutate() }
+  const save = useMutation({ mutationFn: () => api('/carangos/me/advertiser', { method: 'PUT', body: { ...f, cnpj: f.kind === 'dealer' ? f.cnpj : null, phone: f.phone || null, address: f.address || null, hours: f.hours || null, maps_url: f.kind === 'dealer' ? f.maps_url || null : null, cpf: f.kind === 'private' && f.cpf ? f.cpf : null, municipality_id: f.municipality_id ? Number(f.municipality_id) : null } }), onSuccess: () => void qc.invalidateQueries({ queryKey: ['advertiser'] }) })
   const dealer = f.kind === 'dealer'
+  const cnpjBad = dealer && f.cnpj.replace(/\D/g, '').length === 14 && !validCnpj(f.cnpj)
+  const cpfBad = !dealer && f.cpf.replace(/\D/g, '').length === 11 && !validCpf(f.cpf)
+  const submit = (e: FormEvent) => { e.preventDefault(); if (!cnpjBad && !cpfBad) save.mutate() }
   return (
     <form onSubmit={submit} className={`mx-auto max-w-lg space-y-4 ${edit ? '' : 'px-4 py-10'}`}>
       {!edit && <><h1 className="text-3xl font-black">Cadastro de anunciante</h1><p className="text-neutral-600">É rapidinho. Seu telefone nunca aparece na página: o comprador clica e o WhatsApp abre com a mensagem pronta.</p></>}
       <div className="grid grid-cols-2 gap-2">{c && Object.entries(c.advertiser_kinds).map(([k, v]) => <button type="button" key={k} onClick={() => setF({ ...f, kind: k })} aria-pressed={f.kind === k} className={`rounded-xl border-2 p-3 text-left ${f.kind === k ? 'border-ink bg-brand' : 'border-transparent bg-white'}`}><b className="block">{v}</b><span className="text-xs">{k === 'dealer' ? 'Loja com CNPJ: estoque grande, 0 km e página própria' : 'Pessoa física, até 5 veículos'}</span></button>)}</div>
       <label className="block text-sm font-semibold">{dealer ? 'Nome da loja' : 'Nome que aparece'}<input required minLength={2} maxLength={80} value={f.display_name} onChange={(e) => setF({ ...f, display_name: e.target.value })} className="field mt-1" /></label>
-      {dealer && <label className="block text-sm font-semibold">CNPJ<input required inputMode="numeric" maxLength={18} value={f.cnpj} onChange={(e) => setF({ ...f, cnpj: e.target.value })} placeholder="00.000.000/0000-00" className="field mt-1" /><span className="text-xs font-normal text-neutral-500">A moderação confere antes de liberar o selo de revenda.</span></label>}
+      {dealer && <label className="block text-sm font-semibold">CNPJ<input required inputMode="numeric" maxLength={18} value={f.cnpj} onChange={(e) => setF({ ...f, cnpj: maskDoc(e.target.value, 'cnpj') })} placeholder="00.000.000/0000-00" aria-invalid={cnpjBad} className="field mt-1" />
+        {cnpjBad ? <span role="alert" className="text-xs font-normal text-red-700">CNPJ inválido. Confira os números.</span> : <span className="text-xs font-normal text-neutral-500">A moderação confere antes de liberar o selo de revenda.</span>}</label>}
+      {!dealer && <label className="block text-sm font-semibold">CPF<input required={!cur?.cpf_masked} inputMode="numeric" maxLength={14} value={f.cpf} onChange={(e) => setF({ ...f, cpf: maskDoc(e.target.value, 'cpf') })} placeholder={cur?.cpf_masked ? `${cur.cpf_masked} (já cadastrado)` : '000.000.000-00'} aria-invalid={cpfBad} className="field mt-1" />
+        {cpfBad ? <span role="alert" className="text-xs font-normal text-red-700">CPF inválido. Confira os números.</span> : <span className="text-xs font-normal text-neutral-500">Não aparece no anúncio. Fica guardado com criptografia e ajuda a evitar golpes.{cur?.cpf_masked && ' Deixe em branco para manter o atual.'}</span>}</label>}
       <label className="block text-sm font-semibold">WhatsApp / celular<input inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="(61) 9 9999-9999" className="field mt-1" /></label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-ink" checked={f.whatsapp} onChange={(e) => setF({ ...f, whatsapp: e.target.checked })} /> Receber contatos pelo WhatsApp</label>
       <label className="block text-sm font-semibold">Cidade<select value={f.municipality_id} onChange={(e) => setF({ ...f, municipality_id: e.target.value })} className="field mt-1"><option value="">Escolha</option>{c?.municipalities.map((m) => <option key={m.id} value={m.id}>{m.name} - {m.uf}</option>)}</select></label>

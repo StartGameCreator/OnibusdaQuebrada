@@ -61,6 +61,23 @@ class CarListingService
         if ($d['kind'] === 'dealer' && ! CarCatalog::validCnpj($cnpj)) {
             $this->fail('invalid_cnpj', 'Revenda precisa de um CNPJ válido.');
         }
+        // Particular: CPF válido (criptografado, nunca público). Revenda já informa o CNPJ.
+        $cpf = isset($d['cpf']) && $d['cpf'] !== '' ? preg_replace('/\D+/', '', (string) $d['cpf']) : null;
+        $cpfAttrs = [];
+        if ($d['kind'] === 'private') {
+            if ($cpf !== null) {
+                if (! CarCatalog::validCpf($cpf)) {
+                    $this->fail('invalid_cpf', 'CPF inválido. Confira os números.');
+                }
+                $hash = hash_hmac('sha256', 'cpf:'.$cpf, (string) config('app.key'));
+                if (CarAdvertiser::where('cpf_hash', $hash)->where('user_id', '!=', $u->id)->exists()) {
+                    $this->fail('cpf_in_use', 'Este CPF já está ligado a outra conta de anunciante.');
+                }
+                $cpfAttrs = ['cpf' => $cpf, 'cpf_hash' => $hash];
+            } elseif (! $a?->cpf_hash) {
+                $this->fail('cpf_required', 'Informe o seu CPF. Ele não aparece no anúncio e ajuda a evitar golpes.');
+            }
+        }
         $name = Str::limit(trim(strip_tags($d['display_name'])), 80, '');
         $attrs = [
             'kind' => $d['kind'], 'display_name' => $name, 'slug' => Str::limit(Str::slug($name), 80, '') ?: 'revenda',
@@ -70,6 +87,7 @@ class CarListingService
             'address' => isset($d['address']) ? Str::limit(strip_tags((string) $d['address']), 160, '') : null,
             'hours' => isset($d['hours']) ? Str::limit(strip_tags((string) $d['hours']), 120, '') : null,
             'municipality_id' => $d['municipality_id'] ?? null,
+            ...$cpfAttrs,
         ];
         // Revenda: link do Google Meu Negócio (só hosts do Google) e o ponto da loja lido dele
         if (array_key_exists('maps_url', $d)) {

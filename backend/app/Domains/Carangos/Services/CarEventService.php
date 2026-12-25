@@ -3,6 +3,7 @@
 namespace App\Domains\Carangos\Services;
 
 use App\Domains\Administration\Services\AuditLogger;
+use App\Domains\Administration\Services\PrepublishModeration;
 use App\Domains\Carangos\Models\CarEvent;
 use App\Domains\Carangos\Models\CarEventUpdate;
 use App\Domains\Carangos\Support\EventCatalog;
@@ -25,7 +26,7 @@ class CarEventService
 {
     public const WITH = ['photos', 'municipality:id,name,uf', 'region:id,name'];
 
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly PrepublishModeration $moderation) {}
 
     private function fail(string $code, string $msg, int $status = 422): never
     {
@@ -34,7 +35,8 @@ class CarEventService
 
     private function trusted(User $u): bool
     {
-        return $u->hasRole(RoleSlug::Moderator, RoleSlug::NewsEditor, RoleSlug::SuperAdmin);
+        // Análise prévia desligada no painel: todo mundo publica direto
+        return ! $this->moderation->on('carangos_events') || $u->hasRole(RoleSlug::Moderator, RoleSlug::NewsEditor, RoleSlug::SuperAdmin);
     }
 
     // Feed público
@@ -129,6 +131,10 @@ class CarEventService
         if ($e->status === 'rejected') {
             $e->status = 'pending';
             $e->rejection_reason = null;
+        }
+        if ($e->status === 'pending' && $this->trusted($u)) {
+            $e->status = 'published';
+            $e->published_at ??= now();
         }
         $e->save();
         if ($changes && $e->status === 'published') {

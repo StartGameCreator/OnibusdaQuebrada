@@ -136,6 +136,32 @@ class CarangosTest extends TestCase
         $this->assertCount(3, $show->json('data.photos'));
     }
 
+    public function test_superadmin_switch_turns_off_review_and_releases_waiting_listings(): void
+    {
+        $seller = $this->seller();
+        $waiting = $this->listing();
+        $this->assertSame('review', CarListing::find($waiting)->status);
+
+        $this->as(User::factory()->withRole('moderator')->create())->putJson('/api/v1/admin/moderacao-previa', ['sector' => 'carangos', 'enabled' => false])->assertForbidden();
+        $admin = User::factory()->withRole('super_admin')->create();
+        $this->as($admin)->getJson('/api/v1/admin/moderacao-previa')->assertOk()->assertJsonPath('data.0.key', 'carangos')->assertJsonPath('data.0.waiting', 1);
+        $this->putJson('/api/v1/admin/moderacao-previa', ['sector' => 'radio', 'enabled' => false])->assertUnprocessable();
+        $this->putJson('/api/v1/admin/moderacao-previa', ['sector' => 'carangos', 'enabled' => false])->assertOk()
+            ->assertJsonPath('meta.released', 1)->assertJsonPath('data.0.enabled', false)->assertJsonPath('data.2.enabled', true);
+        $this->assertSame('published', CarListing::find($waiting)->status);
+        $this->assertNotNull(CarListing::find($waiting)->published_at);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'moderation.prepublish.disabled']);
+
+        // Desligada: primeiro anúncio de outra conta vai direto ao ar
+        $this->seller();
+        $this->assertSame('published', CarListing::find($this->listing(['plate' => 'QWE4R56']))->status);
+
+        // Ligada de novo: sinal de risco volta a segurar o anúncio
+        $this->as($admin)->putJson('/api/v1/admin/moderacao-previa', ['sector' => 'carangos', 'enabled' => true])->assertOk()->assertJsonPath('meta.released', 0);
+        $this->as($seller);
+        $this->assertSame('review', CarListing::find($this->listing(['plate' => 'RTY7U89', 'description' => 'Carro de garagem, revisões em dia. Fotos em www.exemplo.com.br']))->status);
+    }
+
     public function test_scam_signs_and_same_plate_from_another_seller_go_to_review(): void
     {
         $a = $this->seller();

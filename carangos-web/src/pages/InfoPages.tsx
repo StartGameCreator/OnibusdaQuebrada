@@ -98,7 +98,7 @@ export function RulesPage() {
           <li>Telefone ou link no texto do anúncio: o contato é pelo portal.</li>
           <li><b>Peças e acessórios</b> vão no <a href={ECOSYSTEM.gambiras.url} className="font-bold underline">Gambiras da Quebrada</a>. Imóveis vão no <a href={ECOSYSTEM.imoveis.url} className="font-bold underline">Imóveis da Quebrada</a>.</li>
         </ul>
-        <p className="mt-3 text-sm text-neutral-600">O primeiro anúncio de cada conta, anúncios com sinais de golpe, preço muito abaixo dos parecidos no portal ou placa repetida passam pela moderação antes de ir ao ar.</p>
+        <p className="mt-3 text-sm text-neutral-600">Quando a moderação está ligada, o primeiro anúncio de cada conta, anúncios com sinais de golpe, preço muito abaixo dos parecidos no portal ou placa repetida passam por ela antes de ir ao ar.</p>
       </section>
     </div>
   )

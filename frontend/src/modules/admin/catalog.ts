@@ -42,6 +42,7 @@ export const SECTORS: Sector[] = [
       ] },
       { to: '/admin/logo', icon: Image, label: 'Logo do site', roles: SUPER, words: 'marca imagem' },
       { to: '/admin/google', icon: KeyRound, label: 'Chaves do Google', roles: SUPER, words: 'login mapas maps oauth api' },
+      { to: '/admin/moderacao-previa', icon: Gavel, label: 'Ligar e desligar moderação', roles: SUPER, words: 'aprovação análise anúncios liberar carangos gambiras' },
       { to: '/admin/marketing', icon: ChartNoAxesCombined, label: 'Integrações de marketing', roles: SUPER, words: 'pixel analytics meta facebook tiktok tags ads', tabs: [{ aba: 'sites', icon: Globe, label: 'Sites e verificação', words: 'search console bing' }] },
     ],
   },

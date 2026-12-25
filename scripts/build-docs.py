@@ -28,7 +28,7 @@ PARTS = [
                                                  'docs/MANUAL_ADMINISTRATIVO.md', 'docs/MANUAL_ANUNCIANTE.md', 'docs/MARKETPLACE_API.md']),
     ('Parte 7 — Sites do ecossistema', ['docs/SITE_CENTRAL.md', 'docs/RADIO_DA_QUEBRADA.md', 'docs/NOTICIAS_DA_QUEBRADA.md', 'docs/IMOVEIS_DA_QUEBRADA.md', 'docs/GAMBIRAS_DA_QUEBRADA.md',
                                         'docs/CARANGOS_DA_QUEBRADA.md', 'docs/CULTURA_DA_QUEBRADA.md', 'docs/PROFISSIONAIS_DA_QUEBRADA.md', 'docs/CURSOS_DA_QUEBRADA.md',
-                                        'docs/EVENTOS_DA_QUEBRADA.md', 'docs/POLITICA_DA_QUEBRADA.md', 'docs/MOTORISTA_DA_QUEBRADA.md', 'docs/BARBEIROS_DA_QUEBRADA.md']),
+                                        'docs/EVENTOS_DA_QUEBRADA.md', 'docs/POLITICA_DA_QUEBRADA.md', 'docs/MOTORISTA_DA_QUEBRADA.md', 'docs/BARBEIROS_DA_QUEBRADA.md', 'docs/BOTECOS_DA_QUEBRADA.md']),
     ('Parte 8 — Marceneiros da Quebrada', ['docs/MARCENEIROS_DA_QUEBRADA.md', 'docs/ERP_PDV_ARQUITETURA.md', 'docs/MANUAL_ERP_MARCENEIROS.md', 'docs/HOMOLOGACAO_ERP.md', 'docs/AUDITORIA_ERP.md', 'docs/AUDITORIA_MARCENEIROS.md']),
     ('Parte 9 — Recursos compartilhados', ['docs/MESSENGER.md', 'docs/COMPARTILHAMENTO.md', 'docs/ASSISTENTE_GEMINI.md', 'docs/REUNIOES.md', 'docs/WHATSAPP_CRM.md']),
     ('Parte 10 — Auditoria geral e pendências', ['docs/AUDITORIA.md', 'docs/PENDENCIAS.md']),
@@ -51,6 +51,7 @@ SITES = [
     ('motorista.daquebrada.app.br', 'motorista-web/', 'Motorista da Quebrada (corridas) — também `motorista-app/` (React Native/Expo)'),
     ('marceneiro.daquebrada.app.br', 'marceneiro-web/', 'Marceneiros da Quebrada (marketplace e ERP de marcenaria)'),
     ('barbeiros.daquebrada.app.br', 'barbeiros-web/', 'Barbeiros da Quebrada (barbearias, agenda, fila, feed e loja Nuvemshop)'),
+    ('botecos.daquebrada.app.br', 'botecos-web/', 'Botecos da Quebrada (guia gastronômico e concurso Comida de Boteco)'),
     ('—', 'mobile/', 'App nativo do Ônibus (Capacitor)'),
 ]
 

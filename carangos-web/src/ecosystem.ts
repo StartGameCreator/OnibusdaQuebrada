@@ -19,5 +19,6 @@ export const ECOSYSTEM = {
   motorista: { name: 'Motorista da Quebrada', url: 'https://motorista.daquebrada.app.br', tagline: 'Corridas, entregas e fretes com motoristas da região' },
   marceneiro: { name: 'Marceneiros da Quebrada', url: 'https://marceneiro.daquebrada.app.br', tagline: 'Móveis planejados com marceneiros da sua região' },
   barbeiros: { name: 'Barbeiros da Quebrada', url: 'https://barbeiros.daquebrada.app.br', tagline: 'Barbearias perto de você, horário marcado e fila no celular' },
+  botecos: { name: 'Botecos da Quebrada', url: 'https://botecos.daquebrada.app.br', tagline: 'Bares, restaurantes e o concurso de comida de boteco' },
   anuncie: { name: 'Anuncie na Daquebrada', url: 'https://onibus.daquebrada.app.br/anuncie', tagline: 'Seu negócio no app, na rádio e no portal' },
 } as const

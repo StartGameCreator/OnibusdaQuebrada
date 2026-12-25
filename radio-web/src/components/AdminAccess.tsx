@@ -6,12 +6,12 @@ import { api } from '@/services/api'
 import { useAuthStore, type Me } from '@/stores/authStore'
 
 /** Papéis com acesso ao /admin: iguais ao ADMIN_ROLES do frontend (tests/adminAccess.test.ts confere). */
-const ADMIN_ROLES = ['super_admin', 'regional_admin', 'transport_company', 'fleet_manager', 'inspector', 'commercial_manager', 'moderator', 'radio_admin', 'news_editor', 'news_reporter', 'culture_advisor', 'woodwork_admin']
+const ADMIN_ROLES = ['super_admin', 'regional_admin', 'transport_company', 'fleet_manager', 'inspector', 'commercial_manager', 'moderator', 'radio_admin', 'news_editor', 'news_reporter', 'culture_advisor', 'woodwork_admin', 'boteco_admin']
 
 /**
  * Atalho do menu lateral para o painel de controle, só para quem é da equipe. Abre o painel já
  * conectado com um código de uso único. Esconder aqui é conforto: quem autoriza é o servidor.
- * Arquivo idêntico nos 12 sites com menu lateral.
+ * Arquivo idêntico nos 13 sites com menu lateral.
  */
 export function AdminAccess() {
   const token = useAuthStore((s) => s.token)

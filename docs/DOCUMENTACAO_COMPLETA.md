@@ -1,6 +1,6 @@
 # Documentação completa — Ecossistema Daquebrada
 
-**Gerado em 19/12/2026** a partir dos arquivos do repositório (`scripts/build-docs.py`). Não edite este arquivo: edite a fonte indicada em cada seção e gere de novo.
+**Gerado em 25/12/2026** a partir dos arquivos do repositório (`scripts/build-docs.py`). Não edite este arquivo: edite a fonte indicada em cada seção e gere de novo.
 
 ## Resumo
 
@@ -24,9 +24,10 @@ O ecossistema **Daquebrada** é um conjunto de sites e apps para a periferia do 
 | motorista.daquebrada.app.br | `motorista-web/` | Motorista da Quebrada (corridas) — também `motorista-app/` (React Native/Expo) |
 | marceneiro.daquebrada.app.br | `marceneiro-web/` | Marceneiros da Quebrada (marketplace e ERP de marcenaria) |
 | barbeiros.daquebrada.app.br | `barbeiros-web/` | Barbeiros da Quebrada (barbearias, agenda, fila, feed e loja Nuvemshop) |
+| botecos.daquebrada.app.br | `botecos-web/` | Botecos da Quebrada (guia gastronômico e concurso Comida de Boteco) |
 | — | `mobile/` | App nativo do Ônibus (Capacitor) |
 
-**Números**: 70 migrações de banco, 88 decisões de arquitetura registradas (ADRs), 1168 operações de API documentadas.
+**Números**: 83 migrações de banco, 100 decisões de arquitetura registradas (ADRs), 1277 operações de API documentadas.
 
 **Situação**: todo o código está escrito; **nada foi implantado na VPS ainda**. Dependências (Composer/npm do backend) não foram instaladas no ambiente de desenvolvimento usado, então a bateria de testes do Laravel roda pela primeira vez no servidor. Já conferido fora do servidor: sintaxe de todo o PHP, motores do Marceneiros (`php scripts/marcenaria-selftest.php`), auditoria do banco (`scripts/audit-db.py`), imports (`scripts/audit-imports.mjs`) e build/tipos dos sites.
 
@@ -80,6 +81,7 @@ O ecossistema **Daquebrada** é um conjunto de sites e apps para a periferia do 
   - [Política da Quebrada](#política-da-quebrada) <small>`docs/POLITICA_DA_QUEBRADA.md`</small>
   - [Motorista da Quebrada](#motorista-da-quebrada) <small>`docs/MOTORISTA_DA_QUEBRADA.md`</small>
   - [Barbeiros da Quebrada (barbeiros.daquebrada.app.br, ADR-088)](#barbeiros-da-quebrada-barbeirosdaquebradaappbr-adr-088) <small>`docs/BARBEIROS_DA_QUEBRADA.md`</small>
+  - [Botecos da Quebrada](#botecos-da-quebrada) <small>`docs/BOTECOS_DA_QUEBRADA.md`</small>
 - [Parte 8 — Marceneiros da Quebrada](#parte-8-marceneiros-da-quebrada)
   - [Marceneiros da Quebrada](#marceneiros-da-quebrada) <small>`docs/MARCENEIROS_DA_QUEBRADA.md`</small>
   - [ERP/PDV Marceneiros da Quebrada — arquitetura e plano de integração](#erppdv-marceneiros-da-quebrada-arquitetura-e-plano-de-integração) <small>`docs/ERP_PDV_ARQUITETURA.md`</small>
@@ -218,7 +220,69 @@ Builds: `VITE_API_URL=https://api.daquebrada.app.br/api/v1` e `VITE_REVERB_HOST=
 <!-- fonte: PROJECT_STATUS.md -->
 ## PROJECT_STATUS — Ônibus da Quebrada
 
-Atualizado em 09/12/2026.
+Atualizado em 25/12/2026.
+
+> **25/12/2026 — Botecos da Quebrada (ADR-100):** site novo em `botecos-web/` com guia de bares e restaurantes, mapa, cardápio, WhatsApp e painel do lojista, mais o concurso Comida de Boteco's com inscrição, jurados pelo celular, notas protegidas, classificação, prêmios e certificados. Equipe em `/admin/botecos`. Mesma identidade visual dos outros sites, com menu lateral e mosaico do ecossistema. 12 testes do Botecos verdes. Precisa de `php artisan migrate` (000083), DNS e certificado antes de publicar. Guia em `docs/BOTECOS_DA_QUEBRADA.md`.
+
+> **24/12/2026 — situação do anúncio no Carangos:** o vendedor vê, no painel e na edição, se o anúncio é rascunho (falta publicar), espera a moderação, foi recusado, está pausado ou venceu, e o que fazer. A liberação é em `/admin/carangos`, aba Em análise.
+
+> **24/12/2026 — modelo por lista no Carangos:** na capa e nos filtros, o modelo deixou de ser digitado: a lista traz os modelos da marca pela Tabela FIPE, primeiro os que têm anúncio. No anúncio, marca, modelo, versão e ano-modelo são escolhidos nas listas, um depois do outro, e a escolha já liga o valor da FIPE. Digitar ficou só para o que a FIPE não tem. A busca por modelo agora compara a palavra inteira ("Gol" não traz "Golf"). Sem migração.
+
+> **24/12/2026 — logos das marcas no Carangos:** "Marcas mais buscadas" mostra a logo no lugar das iniciais. Marca sem arquivo continua com as iniciais. Origem e licença em `carangos-web/src/assets/brands/CREDITOS.md`.
+
+> **24/12/2026 — FIPE nos cartões do Carangos:** a busca, o comparador e o painel do vendedor mostram o valor FIPE do mês e quanto o preço está acima ou abaixo, calculado pelo sistema. O valor muda sozinho quando sai a tabela do mês (`carangos:fipe`). Precisa de `php artisan migrate` (000080).
+
+> **24/12/2026 — Tabela FIPE no Carangos (ADR-095):** `/tabela-fipe` mostra o preço médio do mês por marca, modelo e ano, pela Fipe API v2 (serviço de terceiros, sem credencial). No anúncio, a pessoa escolhe a versão nas listas e vê quanto o preço está acima ou abaixo; a página do veículo mostra o mesmo. Testado com a API real. Precisa de `php artisan migrate` (000079).
+
+> **24/12/2026 — taxa por km para o passageiro:** cada motorista da lista mostra quanto cobra por km, junto do total da corrida, e o passageiro define até quanto aceita pagar por km.
+
+> **24/12/2026 — valor do km no Motorista:** em Dirigir agora, o motorista muda o valor do km num botão deslizante e vê quantas corridas foram pedidas na última hora e quantos motoristas estão disponíveis perto. O passageiro vê primeiro o menor preço e continua escolhendo o motorista. Se o preço subir depois da cotação, o pedido não passa sem ele ver o novo valor.
+
+> **25/12/2026 — Lista de novidades no WhatsApp CRM (ADR-099):** link e QR code para a pessoa pedir novidades, com data e origem do aceite, filtro em Contatos e saída por mensagem. Sem extração de grupos e sem envio em massa. 45 testes verdes, com o simulador.
+
+> **25/12/2026 — WhatsApp CRM com ficha, metas e satisfação (ADR-098):** a ficha mostra os pedidos e anúncios do cliente nos sites, Números e Hoje mostram a meta do mês da equipe e de cada pessoa, e o encerramento pode pedir uma nota de 1 a 5 (desligado até o administrador ligar). 38 testes verdes no SQLite e no PostgreSQL, com o simulador.
+
+> **25/12/2026 — WhatsApp CRM com arquivos (ADR-097):** a conversa mostra foto, áudio, vídeo e documento recebidos, e a equipe envia arquivos e grava voz pelo painel. Tudo criptografado no servidor. 32 testes verdes com o simulador; o envio e o download reais dependem do número conectado.
+
+> **25/12/2026 — WhatsApp CRM com vendas (ADR-096):** `/atendimento` ganhou Hoje, Negócios (funil com valor, responsável, previsão e motivo de perda), tarefas com aviso, Contatos com linha do tempo, planilha e exclusão de dados, relatório de vendas e etapas editáveis, com menu próprio para o celular. Pedido de anúncio ou de orçamento feito ao robô vira negócio sozinho. 22 testes verdes no SQLite e no PostgreSQL; a conexão real com o WhatsApp continua dependendo do QR code.
+
+> **23/12/2026 — menus laterais em mosaico:** em todos os sites com menu lateral (Ônibus e 12 sites), o ecossistema aparece em ícones, 4 por fila, com o mesmo `EcosystemGrid` do rodapé. Lojas vem em primeiro, com destaque; no Ônibus, o cartão da Lojas no alto do menu continua. Barbeiros, que faltava nesses menus, passou a aparecer.
+
+> **23/12/2026 — o app do Ônibus abre nas linhas:** abrir o app pela raiz (ícone instalado, link ou site central) e entrar com a conta agora levam a `/linhas`. Antes, quem entrava, inclusive pelo "Entrar conectado" do site central, caía no Perfil. O Início e o Perfil continuam no menu de baixo, e o acesso da equipe ao painel não mudou.
+
+> **23/12/2026 — busca fixa em Linhas e horários:** em `/linhas`, o título, a busca e o filtro de município ficam fixos no topo e só a lista rola. O espaço de publicidade passou para baixo do filtro e rola com a lista. Mudar a busca ou o município volta ao início dos resultados.
+
+> **23/12/2026 — trajeto das linhas no mapa:** em `/admin/linhas`, cada linha ganhou "Sentidos e trajeto" (ida, volta e desenho do trajeto tocando no mapa); mudar o trajeto de uma linha validada pede nova validação. O mapa aberto por uma linha mostra o trajeto e as paradas. Continua no MapLibre/OpenStreetMap, sem Google. Corrigido também o mapa do passageiro, que ficava com altura zero (o CSS do MapLibre vencia o `absolute`). Nenhuma linha real cadastrada ainda.
+
+> **23/12/2026 — linhas internas do DF (ADR-094):** `php artisan onibus:import-df` baixa da SEMOB-DF (GeoServer público) as linhas, tarifas e horários internos do DF e importa, sem trajeto. Com os arquivos de 23/12/2026: 922 linhas e 42.889 partidas. Horário com fim de validade some do site no dia seguinte ao vencimento, e linha circular aparece como "Circular". Operador pessoa física entra sem o nome.
+
+> **23/12/2026 — trajeto gerado pelo rastreio (ADR-093):** toda madrugada (02:30) o sistema monta o trajeto de cada sentido com as viagens reais dos últimos 30 dias, quando pelo menos 3 viagens passam pelo mesmo caminho; o painel também gera na hora. Trajeto oficial ou desenhado pela equipe nunca é trocado. Testado com viagens simuladas; falta conferir com ônibus de verdade. Precisa de `php artisan migrate` (000078).
+
+> **23/12/2026 — horários oficiais do Entorno:** `php artisan onibus:import-horarios` cadastra 7 empresas, 507 linhas e 7.186 partidas do Quadro de Horários da ANTT de 14/12/2026, com as tarifas da ANTT da mesma data (`database/data/horarios-entorno.json`), sem trajeto. Tudo entra no ar com o aviso "aguardando validação". Reimportar só muda o que mudou na tabela. Validar a linha valida também os horários. Painel e lista pública de linhas ganharam páginas.
+
+> **22/12/2026 — acesso ao painel pelo menu lateral (ADR-091):** botão de engrenagem "Configurações Administrativas" no menu que abre da esquerda, no Ônibus e em 12 sites, só para a equipe; dos outros sites abre o painel já conectado (`POST /auth/handoff` com `to=painel`). No site central, o botão fica no menu e em Minha conta. A lista "Seus serviços" de Minha conta virou mosaico de ícones, 4 por fila. Barbeiros ficou de fora: o menu abre da direita.
+>
+> **22/12/2026 — painel de controle único (ADR-091):** `/admin` abre num mosaico de ícones (4 por fila) com todos os setores do ecossistema, busca por função e o número de pendências em cada um; tocar no setor (`?setor=`) mostra as funções dele, também em mosaico (`GET /admin/pending`, só contagens e só do que a pessoa pode tratar). O menu virou um menu por setor (gaveta no celular) e cada aba tem endereço próprio (`?aba=`). Cada papel vê só os seus setores; as permissões do servidor não mudaram. Os indicadores do Ônibus ficam em `/admin/painel`. A Lojas da Quebrada entra por atalhos para o painel dela.
+
+> **22/12/2026 — círculo da página inicial com links:** no site central, as seis áreas em volta da logo agora são botões que abrem a página de cada área (`/servicos/<área>`). No celular o círculo continua oculto; os cartões das áreas já fazem esse papel.
+
+> **21/12/2026 — senha do superadmin:** o superadmin entra com e-mail e senha mesmo com o Google ligado (`/entrar` › Acesso da administração); as outras contas, só pelo Google. A senha é cadastrada por ele num link de uso único de 30 minutos (`php artisan auth:password-link email`), que também encerra as sessões abertas.
+
+> **21/12/2026 — logo editável:** o site central e a tela "Entrar com Daquebrada" usam a logo da Lojas da Quebrada, e o superadmin troca em `/admin/logo` (PNG, JPG ou WebP, com opção de esconder o nome ao lado).
+
+> **21/12/2026 — conta central para as lojas (ADR-090), desligada:** a Lojas da Quebrada e a Loja na Rua poderão usar "Entrar com Daquebrada" (só Google), sem unir bancos. Tela `/auth/conectar` no site central com aviso dos dados enviados, código de uso único com PKCE e segredo, e desconexão em Minha conta. 401 testes verdes. Falta o lado das lojas e o teste com credenciais reais.
+
+> **21/12/2026 — Integrações de marketing no painel (só superadmin, `/admin/marketing`, ADR-089):** Google (Analytics 4, Measurement Protocol, Tag Manager, Google Ads, AdSense, Search Console), Microsoft (Clarity, UET, Bing Webmaster), Meta (Pixel e API de Conversões), TikTok (Pixel e Events API), Pinterest, LinkedIn e X, com escolha dos sites e pausa geral. Valores criptografados como as chaves do Google; tokens nunca voltam inteiros. Os 15 sites ganharam um aviso único de cookies (medição e publicidade separadas, escolha válida em todo o domínio) e só carregam as tags com consentimento e fora das telas operacionais. Search Console e Bing verificam por arquivo servido pelo nginx; "Testar conexão" manda um evento de teste ao Meta, TikTok e GA4. Testes: `MarketingSettingsTest` e `frontend/tests/marketing.test.ts`; **393 testes do backend verdes**, `pint --test` ok, `typecheck` dos 15 sites ok.
+
+> **21/12/2026 — tela "Chaves do Google" no painel (só superadmin, `/admin/google`):** ID e chave secreta do cliente OAuth, chave de servidor do Google Maps, chave de navegador do mapa e Map ID passam a ser editados no painel, guardados criptografados (`integration_settings`) e aplicados ao `config()` no boot e antes de cada job, por cima do .env (apagar no painel volta ao .env). Segredos nunca voltam inteiros pela API (só os 4 últimos caracteres); a auditoria guarda só os nomes das chaves. A chave de navegador sai pela API (`/motorista/catalog`) e o `motorista-web` deixa de depender do build. O acesso de teste por senha continua desligando sozinho quando há ID do cliente, agora também vindo do painel. Teste: `GoogleSettingsTest`; **386 testes verdes**, `pint --test` ok, `typecheck` do `frontend/` e do `motorista-web/` ok.
+
+> **21/12/2026 — Open Graph no portal de notícias e na rádio** (`docs/COMPARTILHAMENTO.md`): a capa da matéria vai para as redes como JPEG 1200×630 (antes ia o arquivo enviado, que podia ser WebP e não aparecer no WhatsApp); vídeos, últimas, estados/cidades do IBGE, nacional, busca, expediente, pauta e privacidade ganharam prévia própria (também no Política); a rádio ganhou prévia por página e por sala (sem "tocando agora" e sem mensagens). Corrigido o portal (`?portal=`) lido no construtor do controller de notícias, que podia vazar entre requisições. **375 testes verdes**, `pint --test` ok; regras do Nginx conferidas com `nginx -t` e simulação de robô e pessoa. Não testado nas redes reais (depende do DNS).
+
+> **20/12/2026 — auditoria de rotas da API** (`docs/AUDITORIA.md`): 1.274 rotas conferidas contra controllers, nomes, parâmetros, autenticação e as chamadas dos 14 frontends. Corrigidos 2 erros 500 (`/eventos/og-img` sempre quebrava; bloquear pessoa inexistente no Messenger) e 22 nomes de rota fora do padrão. Novo `RouteSmokeTest` chama todas as rotas e falha se alguma responder 500. **360 testes verdes.** Pendente: 691 rotas sem teste de comportamento (`docs/ROTAS_SEM_TESTE.md`).
+
+> **19/12/2026 — backend executado de verdade no CI:** `vendor/bin/pint --test` passa (158 arquivos formatados) e `php artisan test` roda inteiro: **358 testes verdes** (1 aviso: o teste do clamd por socket é pulado quando o ambiente não tem socket unix). Foram corrigidas 33 falhas, entre elas: datas comparadas como texto no SQLite (`whereDate` em campanhas e horas trabalhadas), padrões do banco que o model não carregava (`status` de usuário, alerta e horas), `$source` faltando no importador GTFS, materiais do plano de corte perdidos na validação, limites de requisição compartilhados entre relatórios e assistente, demo do ERP deixando vínculos de contas reais, e testes desatualizados. As tabelas abaixo ainda são do levantamento de 09/12.
+
+> **20/12/2026 — conferência do fluxo principal do Ônibus:** cadastro de linhas, empresa operadora, login/operação do motorista e do cobrador e rastreamento rodados de novo: 362 testes verdes no backend (4 novos em `LineRegistrationTest`, que cobrem as rotas de cadastro manual de linhas e variantes, que estavam sem teste), `npm run typecheck` e `npm test` do `frontend/` verdes. Continua pendente o teste de ponta a ponta com credenciais reais do Google OAuth e com o Reverb.
 
 ### Situação: fases 1 a 6 + Rádio e Notícias da Quebrada com código escrito — **dependências não instaladas, nada executado**
 
@@ -278,6 +342,7 @@ Atualizado em 09/12/2026.
 | **Rádio da Quebrada — integração AzuraCast (programação, locutores, músicas, controle)** | ✓ | ✓ painel | ✓ (HTTP simulado) | ✗ |
 | **Rádio — containers AzuraCast, vigia, reinício automático e backup** | ✓ scripts | — | ✓ (reinício) | ✗ (não instalado) |
 | **Rádio — site radio.daquebrada.app.br (player, programação, pedidos)** | ✓ | ✓ (`radio-web/`) | ✓ | ✗ |
+| **Rádio — câmera do estúdio (janela de vídeo do locutor no topo do site; YouTube/Vimeo/Facebook pela lista fechada ou HLS/MP4 próprio, sem som)** | ✓ | ✓ (`radio-web/`, painel Rádio web) | ✓ | ✗ (falta testar com a live real) |
 | **Rádio — salas de bate-papo públicas com moderação** | ✓ | ✓ | ✓ | ✗ |
 | **Notícias — redação (repórter/editor, revisão, agendamento, errata, editorias, pautas)** | ✓ | ✓ painel | ✓ | ✗ |
 | **Notícias — portal noticias.daquebrada.app.br (capa, matéria, editorias, busca, pauta, RSS, prévia social)** | ✓ | ✓ (`news-web/`) | ✓ | ✗ |
@@ -291,7 +356,7 @@ O `tsc` 7 já presente no ambiente foi usado para checar o frontend: **nenhum er
 ### Próximos passos imediatos
 1. `composer install` e `npm install` (Packagist estava **bloqueado** pela rede deste ambiente; npm acessível).
 2. `php artisan test`, `npm run typecheck`, `npm test`, `npm run build` — corrigir o que aparecer.
-3. Validar migrations em PostgreSQL (padrão do projeto desde o ADR-061).
+3. ~~Validar migrations em PostgreSQL~~ — feito em 19/12/2026 no PostgreSQL 16: `migrate --seed`, `migrate:fresh --seed` e `migrate:rollback` sem erro. A suíte rodada contra o PostgreSQL mostrou 14 testes que só falhavam lá, corrigidos: `FOR UPDATE` junto com `max()` (versão do projeto e do orçamento agora travam a linha do projeto), colunas de situação curtas demais (migração 000071) e sentidos da linha sem `ORDER BY`. As 32 falhas que restam acontecem igual no SQLite e não têm relação com o banco.
 4. Configurar Google OAuth e Reverb; testar login e WebSocket de ponta a ponta.
 
 ### Adiantado da Fase 2 (pedido em 09/12/2026)
@@ -362,6 +427,7 @@ Ver `docs/PENDENCIAS.md`.
 - **Banco padrão PostgreSQL** (ADR-061, migração 000046): `.env.example`, Docker, deploy (`pg_dump`/`pg_restore`), saúde do sistema e documentação; SQL do código ajustado para o PostgreSQL e busca sem diferenciar acentos (`unaccent`). Migrações ainda não executadas (dependem do Composer).
 - **Auditoria código × banco** (`docs/AUDITORIA_BANCO.md`, `scripts/audit-db.py`): 189 tabelas, 375 FKs e 155 models conferidos; corrigidos `rides.delivery` (json → text por ser criptografado), limite de precisão do GPS (smallint do PostgreSQL) e busca de e-mail no login sem diferenciar maiúsculas.
 - **Auditoria do banco na Saúde do Sistema** (ADR-062): aba Banco de dados, comando `db:audit` (diário 04:45 e no deploy), verificação na Visão geral, registro no log e migração 000047 (índices das chaves estrangeiras no PostgreSQL). Não executado (depende do Composer).
+- **Saúde do Sistema no Docker** (dez/2026): agente 1.1 também roda como container (`health-agent` + `docker-proxy` só leitura no `docker-compose.yml`, funciona no Docker Desktop do Windows); manda logs de todos os containers, uso de disco do Docker e o journal da VPS. Aba Containers com CPU/memória por container, disco do Docker e "Ver log"; aba Logs agrupada (Laravel, arquivos, containers, sistema) com modo ao vivo. Testado com `php artisan test` e um Docker simulado; falta ligar na máquina com Docker real.
 - **Marceneiros da Quebrada — fase 1** (ADR-063, migrações 000048–000050, `marceneiro-web/`, 13º frontend, porta 5185): banco completo de todas as fases (tabelas `mc_*`), multiempresa com papéis e permissões, vitrine, busca com filtros (cidade IBGE, bairro, especialidade, tipo, nota, preço, “perto de mim”), portfólio com fotos WebP e vídeos, pedidos de orçamento com funil, CRM, agenda de visitas técnicas, conversa, equipe por convite, avaliações, painel do superadmin (indicadores, moderação, regras comerciais, planos, especialidades). Frontend: `tsc` e `vite build` ok. Backend: não executado (sem Composer aqui). Fases 2–6 (IA, motor paramétrico, 3D, plano de corte, orçamento, Mercado Pago, ERP) ainda não implementadas — ver `docs/MARCENEIROS_DA_QUEBRADA.md`.
 - **Marceneiros da Quebrada — fase 2** (ADR-064): motor paramétrico (balcão, aéreo, guarda-roupa, estante) com testes de projetos de referência — **executados aqui**: `php scripts/marcenaria-selftest.php` → 23 ok; interpretação da descrição por regras e por IA (Gemini da pessoa) com trava anti-invenção; projetos com versões, requisitos com origem/confiança/validação, geração, estados e validação técnica; editor de módulos, 3D (Three.js) e vista frontal no painel; assistente público e “Meus projetos” para o cliente. Camada Laravel (rotas, gravação, seeders) não executada (sem Composer).
 - **Marceneiros da Quebrada — fase 3** (ADR-065, migração 000051): plano de corte MaxRects e guilhotina (serra, refilo, veio, retalhos, sequência de cortes), sobras viram retalhos ao finalizar, lista de materiais com custo do catálogo, manual de montagem pelo grafo, etiquetas com QR, impressão/PDF pelo navegador, catálogo da marcenaria (chapas, fitas, ferragens ligadas ao motor, preços) e liberação de documentos com checksum só após validação. Motores executados aqui: `php scripts/marcenaria-selftest.php` → 35 ok (7 casos de corte, 5 de manual/BOM). Camada Laravel não executada (sem Composer).
@@ -382,6 +448,7 @@ Ver `docs/PENDENCIAS.md`.
 - **Marceneiros — ERP/PDV Fase 8** (ADR-084, migração 000068): empresa demonstrativa (`php artisan marceneiro:demo`, pelos serviços reais, sem pagamento real nem fiscal, contas reais ligadas por papel), bateria `scripts/erp-bateria.sh`, auditoria de isolamento (333 métodos, 0 achados), auditoria das 47 seções (`AUDITORIA_ERP.md`), manual por função, roteiro de homologação e comentários internos em projetos/ordens. **Os testes Laravel (14 suítes do ERP, incluindo o ponta a ponta com a demo) estão escritos e precisam rodar no servidor.**
 - **Marceneiros — lacunas da auditoria do ERP** (ADR-085, migração 000069): importação de produtos por Excel (.xlsx) com leitor próprio (sem biblioteca, com trava contra XXE), superadmin com uso por empresa, log de segurança e suporte, e chamados de suporte da marcenaria para a plataforma. Leitor testado aqui (95 casos ok no total); `ErpSupportTest` escrito para o servidor.
 - **WhatsApp CRM com IA** (ADR-086, `whatsapp-crm/` em Python + painel `/atendimento`): até 4 atendentes num número, robô com dados reais (ônibus, pedidos do Marceneiros com telefone conferido, Jornal, dúvidas frequentes), IA opcional só para entender, fila com distribuição, funil, notas, indicadores e auditoria. Conexão por QR code (não oficial, risco de bloqueio). 13 testes Python verdes e painel testado no navegador com o simulador; **conexão real com o WhatsApp não testada** aqui.
+- **Botecos da Quebrada** (ADR-100, `botecos-web/` em botecos.daquebrada.app.br): guia gastronômico e concurso com jurados. Pronto no código; falta publicar.
 - **Barbeiros da Quebrada** (ADR-088, `barbeiros-web/` em barbeiros.daquebrada.app.br): marketplace de barbearias com busca por perto, agendamento com o barbeiro, fila pelo celular, sinal pelo Mercado Pago da própria barbearia (desligado até testar em sandbox), avaliações e feed de cortes; painel com agenda, fila, caixa e comissão, clientes e campanhas com aceite; loja de produtos masculinos pela Nuvemshop; superadmin com moderação. Motores testados aqui e site percorrido com API simulada; `BarbeirosTest` (8) escrito para o servidor; **Mercado Pago e Nuvemshop não testados com credenciais reais**.
 - **Site central daquebrada.app.br** (ADR-087, `hub-web/`): site institucional em páginas (Início, Sobre, Serviços por área, Uma conta para tudo) e **login central** (entra uma vez e abre qualquer site já conectado; sair de todos de uma vez). Testado no navegador (computador e celular) com API simulada; `HubLoginTest` escrito para o servidor.
 - **Marceneiros — ERP/PDV Fase 5A** (ADR-078, migração 000063): financeiro completo sobre os títulos existentes (plano de contas, centros de custo, contas e saldos, baixa parcial, estorno sem exclusão, recorrências, renegociação, inadimplência, fluxo e projeção, DRE por competência e caixa, comissões), conciliação OFX/CSV/Mercado Pago (relatório de dinheiro liberado, documentação consultada) e custeio previsto × realizado por projeto com margem e markup separados. Motores `Finance`, `StatementParser`, `ProjectCost` testados aqui (80 casos ok no total); `ErpFinanceTest` escrito para o servidor. Telas conferidas com API simulada.
@@ -405,7 +472,7 @@ Estas regras valem para qualquer agente ou pessoa que trabalhe neste repositóri
 - Código de negócio vive em `backend/app/Domains/<Domínio>/{Models,Services,Events,Enums,Support}`.
 - Integrações externas vivem em `backend/app/Integrations/<Provedor>` e são acessadas por interfaces.
 - Controllers HTTP ficam em `backend/app/Http/Controllers/Api/V1/{Public,Auth,Operational,Admin,Network,Advertising}` e são finos.
-- Frontend organizado por módulo em `frontend/src/modules/<módulo>`. O site da rádio fica em `radio-web/`, o portal de notícias em `news-web/` e o portal de imóveis em `imoveis-web/`, os classificados em `gambiras-web/`, o portal de veículos em `carangos-web/`, a rede da cultura em `cultura-web/` o marketplace de serviços em `profissionais-web/`, os cursos em vídeo em `cursos-web/`, as coberturas de festas em `eventos-web/` o portal de política em `politica-web/` e o app de corridas em `motorista-web/` (mesma API e mesmo design; o Eventos em versão noturna; o Política é o portal de notícias com `?portal=politica` e filtros do IBGE). As pastas `messenger/` e o arquivo `ecosystem.ts` são idênticos nos doze frontends; `LessonContent.tsx` é idêntico em cursos-web, eventos-web e no admin. Veículos e imóveis não entram no Gambiras; peças e acessórios não entram no Carangos. No Carangos, a placa completa nunca é pública (só o final) e nenhuma taxa de juros ou preço de referência é inventado: FIPE só vem da integração configurada, e o simulador usa a taxa informada por quem simula. `news-web/src/components/Markdown.tsx` e `frontend/src/modules/news/Markdown.tsx` devem ficar idênticos.
+- Frontend organizado por módulo em `frontend/src/modules/<módulo>`. O site da rádio fica em `radio-web/`, o portal de notícias em `news-web/` e o portal de imóveis em `imoveis-web/`, os classificados em `gambiras-web/`, o portal de veículos em `carangos-web/`, a rede da cultura em `cultura-web/` o marketplace de serviços em `profissionais-web/`, os cursos em vídeo em `cursos-web/`, as coberturas de festas em `eventos-web/` o portal de política em `politica-web/` o guia gastronômico em `botecos-web/` e o app de corridas em `motorista-web/` (mesma API e mesmo design; o Eventos em versão noturna; o Política é o portal de notícias com `?portal=politica` e filtros do IBGE). As pastas `messenger/` e o arquivo `ecosystem.ts` são idênticos nos doze frontends; a pasta `src/marketing/` é idêntica nos 16 sites web; `LessonContent.tsx` é idêntico em cursos-web, eventos-web e no admin. Veículos e imóveis não entram no Gambiras; peças e acessórios não entram no Carangos. No Carangos, a placa completa nunca é pública (só o final) e nenhuma taxa de juros ou preço de referência é inventado: FIPE só vem da integração configurada, e o simulador usa a taxa informada por quem simula. `news-web/src/components/Markdown.tsx` e `frontend/src/modules/news/Markdown.tsx` devem ficar idênticos.
 - O AzuraCast é um sistema externo em containers próprios: integrar só pela API (`app/Integrations/AzuraCast`), nunca editar o banco dele.
 
 ### Regras invioláveis
@@ -421,7 +488,7 @@ Estas regras valem para qualquer agente ou pessoa que trabalhe neste repositóri
 7. Isolamento entre empresas: dados operacionais privados filtrados por `company_id` via policies/escopos; testes cobrem isso.
 8. Sem segredos no repositório. Só `.env.example` com valores vazios ou marcados `CHANGE_ME`.
 9. Integração externa só é "concluída" depois de testada com credenciais reais. Até lá: estrutura + teste simulado + entrada em `docs/PENDENCIAS.md`.
-10. Não modificar o Marketplace Lojas da Quebrada nem compartilhar banco com ele.
+10. Não modificar o Marketplace Lojas da Quebrada nem compartilhar banco com ele. Única exceção, aprovada por Jones em 21/12/2026: o botão "Entrar com Daquebrada" e o vínculo de conta (ADR-090), com backup antes e OK dele para publicar.
 11. Valores comerciais (planos, preços) vêm do banco/painel, nunca do código.
 
 ### Convenções
@@ -439,9 +506,13 @@ Estas regras valem para qualquer agente ou pessoa que trabalhe neste repositóri
 19. **Motorista da Quebrada** (motorista.daquebrada.app.br, `motorista-web/`, ADR-059): cada motorista define a própria tabela de preço por categoria (valores só do banco); o passageiro escolhe o motorista vendo o preço de cada um. Pagamento direto ao motorista (dinheiro, Pix, maquininha); o app não cobra nem intermedeia dinheiro nesta fase e o checkout do Mercado Pago (OAuth por motorista, tokens criptografados) fica desligado até ser testado com credenciais reais. Só motorista aprovado (CNH com EAR, CRLV, antecedentes, selfie, conferidos pela equipe em disco privado com auditoria) aparece no radar, e só com o app aberto: posição apagada ao ficar indisponível; o radar público mostra posição aproximada e sem identificação. Telefones nunca são mostrados (chat da corrida); o Pix aparece ao passageiro só com a viagem em andamento; a viagem começa só com o PIN do passageiro. Chaves do Google Maps só em `.env` (servidor e navegador separadas). Promoções com lojistas ligadas por link; o projeto Lojas da Quebrada não é alterado; desconto na corrida só com adesão do motorista.
 20. **Banco PostgreSQL** (ADR-061): SQL escrito à mão precisa rodar no PostgreSQL (e no SQLite dos testes): booleano comparado com `TRUE`/`FALSE` (nunca `= 1`), sem `HAVING` em apelido sem `GROUP BY`, sem funções só do MySQL (`TIMESTAMPDIFF`, `IFNULL`, `IF()`, `GROUP_CONCAT`, `FIELD()`), coluna qualificada pela tabela nos incrementos de `upsert` e busca de texto com `whereLikeText`/`orWhereLikeText` (sem diferenciar maiúsculas nem acentos). Lembrar que no PostgreSQL `NULL` vem por último em ordem crescente.
 21. **Marceneiros da Quebrada** (marceneiro.daquebrada.app.br, `marceneiro-web/`, ADR-063, tabelas `mc_*`): SaaS multiempresa — toda consulta do painel passa por `WorkshopAccess::member()` (vínculo ativo + permissão do papel) e filtra por `workshop_id`; nunca confiar em id vindo do cliente sem esse filtro. Valores comerciais (comissão em pontos-base, destaque, crédito de IA, planos) só do banco (`mc_settings`, `mc_plans`), editados pelo superadmin/woodwork_admin com auditoria; nada de percentual fixo no código. Medidas em milímetros e dinheiro em centavos (inteiros). A IA nunca inventa medida: todo requisito guarda origem, confiança e validação; projeto preliminar fica marcado e nada vai para produção sem validação técnica. Pagamento nunca é aprovado pelo retorno do navegador — só por webhook autenticado com idempotência (fase 4, desligado até testar com credenciais reais). CPF/CNPJ, telefones, endereços e tokens criptografados; documento só mascarado na vitrine; localização só por toque em "Perto de mim", uma leitura arredondada, sem guardar. Avaliação só de pedido concluído. Motor paramétrico (ADR-064): `app/Domains/Marcenaria/Engine` é PHP puro (não importar Laravel ali) e determinístico; toda mudança no motor precisa manter `php scripts/marcenaria-selftest.php` verde — os valores esperados de `backend/tests/Marcenaria/reference_projects.php` são contas feitas à mão, não copie a saída do motor para o teste. Plano de corte (ADR-065): nada sai como liberado para produção sem validação técnica da mesma versão (número + hash); preços só do catálogo da marcenaria. Pagamento (ADR-066): aprovar só pelo webhook com assinatura válida + consulta a /v1/payments/{id} conferindo referência, valor e moeda; checkout fica desligado até teste real no sandbox. Gestão (ADR-067): estoque, financeiro, produção e garantias sempre filtrados pela marcenaria do `WorkshopAccess`; lançamentos gerados por pagamento são imutáveis; anexos da conversa ficam no disco `local` (nunca `public`) e só saem pela rota autenticada; todo texto do cliente que vai para a IA passa pelo `Redactor`. Fornecedores e digitais (ADR-068): cotação nunca leva preço da marcenaria nem dado do cliente; total da proposta sempre recalculado no servidor; arquivo de projeto digital só sai por link assinado de curta duração para pedido pago do próprio comprador; plano pago só ativado pela equipe depois de receber (nada de cobrança simulada). WhatsApp (ADR-069): nenhum envio sem provedor real testado, consentimento registrado e modelo aprovado; mensagem só com o assunto, nunca dado pessoal. Segundo nível (ADR-070): serviço novo que possa ser cobrado entra em `McCatalog::PAID_FEATURES` + linha desligada em `mc_charge_rules` (migração) e passa por `ChargeService::run()`; preço, pagador e franquia só do banco; nada é cobrado com a regra desligada. Integrações (ADR-071): todo upload privado passa por `PrivateFiles::put()` (antivírus + disco configurado); nenhuma integração liga sem credencial e flag; a tela de prontidão nunca exibe segredo; chamadas não gravam áudio/vídeo. Tutorial (ADR-072): tela nova ou função nova importante ganha `data-tour` no elemento e um passo no roteiro da tela em `marceneiro-web/src/tour/tours.ts` (texto curto, linguagem simples); mudou muito um roteiro, suba a `version`. ERP (ADR-073): tela nova do ERP entra em `NAV` (`marceneiro-web/src/pages/erp/ErpNav.tsx`) com permissão e módulo; permissão nova vai para `McCatalog::PERMISSION_GROUPS` com rótulo; endpoint que concede acesso usa `assertCanGrant`; indicador sem dado real ainda vai para `not_available_yet`, nunca número estimado. PDV (ADR-074): preço e total sempre recalculados no servidor (`PosService`); toda conta nova de balcão vai para `Engine/PosPricing` com caso feito à mão em `tests/Marcenaria/erp_pos_cases.php` e o espelho TS (`marceneiro-web/src/pages/pos/pricing.ts`) acompanha — rode `node --experimental-strip-types scripts/pos-pricing-check.mjs`; pagamento conferido pelo operador fica `confirmation=operator` e nunca é mostrado como confirmado pela API; forma nova de pagamento entra em `McCatalog::PAYMENT_METHODS` dizendo se vale offline; movimento de caixa não se edita nem se apaga; cupom sem módulo fiscal sempre traz “documento sem valor fiscal”. Mercado Pago no PDV (ADR-075): toda chamada nova à API de Orders vai em `MercadoPagoMarketplace` com `X-Idempotency-Key`, e toda regra (corpo, status, valor) em `Payments/MpOrders.php` com caso em `tests/Marcenaria/erp_mp_orders_cases.php`; nunca aprovar cobrança sem consulta à API conferindo referência e valor; estorno externo sempre antes da mudança local; antes de usar outra modalidade, ler a documentação oficial e anotar a data no cabeçalho de `MpOrders`. Crédito do cliente é razão imutável (só lançamentos novos); vale-compra só muda por `CreditService`. CRM: todo dado de cliente filtrado pela marcenaria; documento e endereço sempre criptografados e mostrados mascarados. Estoque e compras (ADR-076): toda entrada/saída passa por `OperationsService::move` (saldo agregado) e, se for chapa, também por `StockService` (evento em `mc_sheet_events`); custo de sobra só por `SheetCosting::split` (nunca custo em dobro); reserva de chapa sempre com `lockForUpdate`; XML de terceiros só por `Engine/NfeParser` (sem DTD/entidade, sem rede); fornecedor e custo nunca na API pública; aprovação de compra respeita `purchasing.approve` e o limite da marcenaria. PCP e qualidade (ADR-077): fabricação só inicia em ordem liberada (`PcpService::releaseBlock` = validação técnica); toda mudança de etapa passa por `PcpService::act` (evento imutável, tempo por `ShopFloor::minutes`); conta nova de programação, MRP ou custo de erro vai para `Engine/Scheduler`, `Engine/Mrp` ou `Engine/ShopFloor` com caso feito à mão em `tests/Marcenaria/erp_pcp_cases.php`; tempo padrão de etapa, custo/hora e preço nunca vêm inventados (vazio = não medido, e a tela avisa); foto da produção só em disco privado; nunca enviar comando a máquina. Financeiro (ADR-078): título liquidado nunca se apaga nem muda de valor — só estorno (`FinanceService::reverse`) e novo lançamento; dinheiro em conta só por `mc_fin_movements` (imutável); conta nova de baixa, DRE, projeção, conciliação ou custeio vai para `Engine/Finance`, `Engine/StatementParser` ou `Engine/ProjectCost` com caso em `tests/Marcenaria/erp_finance_cases.php`; plano de contas não traz alíquota; leitura de extrato nunca usa parser XML; número de conta bancária só com os 4 últimos dígitos; margem e markup sempre separados. Propostas, contratos e fiscal (ADR-079): proposta enviada e contrato enviado não mudam (hash em `ProposalService::contentHash`/`content_hash`); link público só por token aleatório com o SHA-256 no banco; decisão do cliente é imutável e guarda documento só mascarado + HMAC; aceite pela conta e pelo link passam por `CommerceService::orderFromQuote`; modelo de contrato é rascunho sujeito à revisão jurídica; fiscal nunca traz alíquota, CFOP ou CST no código (só `mc_fiscal_rules` do contador), certificado e CSC sempre criptografados, e nada de emissão fingida — sem biblioteca homologada e `MARCENARIA_FISCAL_ENABLED`, emitir responde `fiscal_disabled`. Entregas e assistência (ADR-080): montador/motorista só acessa trabalho da própria equipe (`LogisticsService::assertCrew`); mudança de status de entrega só por `LogisticsService::act`, e o pedido só anda pelas transições do `CommerceService::moveOrder` (nunca forçar status); conta nova de rota, garantia, custo de atendimento ou termo vai para `Engine/RoutePlan` ou `Engine/AfterSales` com caso feito à mão em `tests/Marcenaria/erp_logistics_cases.php`; endereço/telefone da entrega criptografados, documento de quem recebeu só mascarado, fotos e assinatura em disco privado; cobertura de garantia é sugestão — quem decide é a pessoa, e cobrança ao cliente só por ação explícita com `finance.manage`; custo sem preço fica incompleto, nunca estimado. Pessoas e portal (ADR-081): acesso ao painel continua só pelo vínculo/papel; ficha de colaborador não dá permissão; custo/hora só com `costs.view` e nunca inventado; ninguém aprova as próprias horas ou despesas; bonificação e reembolso só viram conta a pagar por ação com `finance.manage`; conta nova de horas, ocupação, validade ou planilha da folha vai para `Engine/Workforce` com caso em `tests/Marcenaria/erp_workforce_cases.php`; nada é enviado a sistema de folha sem integração homologada. Portal do cliente usa a conta única do ecossistema (não criar cadastro/login próprio nem link mágico) e só mostra o que é do usuário (`customer_user_id`), nunca custo/margem, e nota fiscal só autorizada. Assistente e avisos (ADR-082): ferramenta nova do assistente entra em `AssistantRouter::TOOLS` (com caso em `tests/Marcenaria/erp_assistant_cases.php`), em `AssistantService::PERMS` e em `run()` como leitura pelos serviços existentes — nunca escrita, nunca SQL vindo da IA, e a resposta é montada no servidor; aviso novo entra em `McCatalog::AUTOMATIONS` e sai só por `AutomationService::fire` (depois do commit, uma vez por referência + marco). Relatórios (ADR-083): relatório novo entra em `ReportService::REPORTS` (com permissões) e lê pelos serviços existentes; coluna de custo/margem leva `cost => true`; formatação e exportação só por `Engine/Report` e `Engine/Xlsx` — sem lib de planilha/PDF nova sem autorização. Homologação (ADR-084): dados de demonstração só pela `Erp/DemoCompany` (nunca pagamento registrado como real, nunca documento fiscal, vitrine em rascunho, pessoas fictícias sem senha); controller novo do painel precisa passar no `scripts/audit-tenant.py`; suíte nova do ERP entra na lista do `scripts/erp-bateria.sh` e na tabela do `docs/HOMOLOGACAO_ERP.md`. Lacunas (ADR-085): leitura de .xlsx só por `Engine/XlsxReader` (nunca desligar a trava de DTD/entidades); superadmin vê contagens e trilha de ações, nunca o conteúdo privado das marcenarias; consulta ao log de segurança é auditada.
-22. **WhatsApp CRM** (`whatsapp-crm/`, ADR-086): o robô nunca inventa resposta — texto sai de dados do ecossistema (API pública ou endpoint interno com token) ou das dúvidas frequentes; a IA só classifica e sua saída é validada; nunca criar rota de disparo em massa nem de início de conversa com número que não escreveu; todo envio passa pelo `Sender` (limites); telefone e mensagem sempre por `Crypto` (nunca em texto no banco); situação de pedido só com telefone conferido no Laravel; acesso só por atendente cadastrado (máx. 4) ou papel de administrador, sempre validando o token no `/me` do ecossistema; ação de gestão vai para `wa_audit_logs`; testes em `whatsapp-crm/tests` (`pytest`) precisam ficar verdes.
+22. **WhatsApp CRM** (`whatsapp-crm/`, ADR-086): o robô nunca inventa resposta — texto sai de dados do ecossistema (API pública ou endpoint interno com token) ou das dúvidas frequentes; a IA só classifica e sua saída é validada; nunca criar rota de disparo em massa nem de início de conversa com número que não escreveu; todo envio passa pelo `Sender` (limites); telefone e mensagem sempre por `Crypto` (nunca em texto no banco); situação de pedido só com telefone conferido no Laravel; acesso só por atendente cadastrado (máx. 4) ou papel de administrador, sempre validando o token no `/me` do ecossistema; ação de gestão vai para `wa_audit_logs`; vendas (ADR-096): valor de negócio só o informado pela equipe, nunca estimado; tarefa nunca manda mensagem; cadastro à mão não abre conversa e o telefone do contato não é editável; exportar e apagar contato só administrador, com auditoria; coluna nova entra em `ADDED_COLUMNS`; arquivos (ADR-097) só por `wacrm/media.py`: criptografados fora da pasta pública, foto enviada sem EXIF/GPS, documento só da lista fechada, nunca guardar visualização única; ficha, metas e pesquisa (ADR-098): pedidos e anúncios do cliente só de quem já escreveu, consultados na hora pelo endpoint interno e nunca copiados para o CRM; meta só a informada pela equipe; pesquisa de satisfação só no encerramento de conversa atendida por pessoa, no máximo uma a cada 7 dias, nunca depois nem em lista; lista de novidades (ADR-099): só entra quem manda a mensagem do link pelo próprio WhatsApp, a equipe só pode tirar, sair funciona por mensagem, nunca ler participantes de grupo, e o CRM não envia para a lista; testes em `whatsapp-crm/tests` (`pytest`) precisam ficar verdes.
 23. **Site central e login central** (`hub-web/`, ADR-087): destino de login e de handoff só pela lista fechada `GoogleAuthController::FRONTS` (nunca URL vinda do navegador); handoff sempre com o código de uso único do login e auditado; site novo do ecossistema entra em `FRONTS`, no CORS (`*_FRONTEND_URL`) e em `hub-web/src/services/catalog.ts`; o site central não mostra número inventado — dado ao vivo só das APIs públicas, com aviso quando vazio.
 24. **Barbeiros da Quebrada** (`barbeiros-web/`, ADR-088): toda rota do painel chama `ShopAccess::member()` e confere a permissão (`BbCatalog::PERMS`); horário de agendamento sai sempre do motor `Engine\Slots` dentro de transação com trava no barbeiro; sinal só aprovado pelo webhook assinado; campanha só para `offers=true`, só como aviso no site, nunca WhatsApp/SMS/e-mail; telefone e e-mail de cliente não aparecem no painel; a loja só lê da Nuvemshop (`read_products`) e a compra é feita lá; preço e taxa nunca no código.
+25. **Integrações de marketing** (`/admin/marketing`, ADR-089): IDs e tokens só pelo painel do superadmin ou `.env` (`IntegrationSettings`, criptografados); token de servidor nunca vai ao navegador nem volta inteiro pela API. Nenhuma tag carrega sem consentimento (medição e publicidade separadas, cookie `dq_consent` do domínio), nem em painel, tela operacional, login ou link com token; página enviada sem query string. Matéria de política continua sem patrocínio e a tela de condução sem nada disso. Evento de servidor (CAPI, Events API, Measurement Protocol) só com consentimento de publicidade e sem dado pessoal em texto; plataforma nova entra em `IntegrationSettings::KEYS` + `MarketingCatalog` + `src/marketing/marketing.ts` dos 16 sites + CSP do nginx onde houver.
+26. **Conta central** (ADR-090, `config/connect.php`): Lojas da Quebrada e Loja na Rua entram com a conta Daquebrada, e a conta Daquebrada só entra pelo Google. Única exceção, pedida por Jones em 21/12/2026: o superadmin listado em `TEST_LOGIN_EMAILS` também entra com senha, cadastrada por ele no link de uso único (`auth:password-link`, 30 min); senha nunca em mensagem nem definida por outra pessoa. O outro sistema recebe só identificador próprio, nome e e-mail confirmado, nunca um token do Daquebrada; enviar outro dado exige aprovação. Endereço de retorno só da configuração, nunca do navegador; troca do código só de servidor para servidor, com segredo e PKCE. Primeira entrada sempre com aviso e confirmação. Conta antiga com o mesmo e-mail nunca é ligada sem a senha antiga. No ERP, nunca criar usuário, empresa ou permissão. Desligada por `CONNECT_ENABLED` até ser testada com os sistemas reais.
+27. **Painel de controle único** (`/admin`, ADR-091): tela ou aba nova do painel entra em `frontend/src/modules/admin/catalog.ts` com setor e papéis iguais aos do controller (o `tests/adminCatalog.test.ts` confere), e aba usa `useTab` (`?aba=`). Fila nova de moderação ou aprovação entra em `PendingWork` e em `PENDING`, só como contagem e só para quem pode tratá-la.
+28. **Botecos da Quebrada** (`botecos-web/`, ADR-100, tabelas `bt_*`): ficha de jurado enviada nunca muda, só é anulada com motivo (HMAC encadeado, `EvaluationService::verify`); nota individual e comentário de jurado nunca saem na API pública nem no painel do lojista; jurado não avalia estabelecimento próprio; conta nova de nota, desempate ou horário vai para `Engine/Scoring` ou `Engine/Hours` com caso feito à mão em `tests/Botecos/engine_cases.php` (`php scripts/botecos-selftest.php`). WhatsApp só por redirecionamento do servidor; responsável, e-mail e razão social só para o dono e a equipe; posição do visitante não é guardada e a do jurado vira só distância. Link do Google Meu Negócio não dá acesso à conta. Destaque pago sempre "Patrocinado"; preço de plano só no banco, sem cobrança simulada. Permissão da equipe em `BtCatalog::PERMS`.
 
 # Parte 3 — Arquitetura e decisões (ADRs)
 
@@ -576,6 +647,18 @@ flowchart LR
 - **ADR-086** WhatsApp CRM com IA (`whatsapp-crm/`, Python/FastAPI, painel em `frontend/` › `/atendimento`). Um número de WhatsApp Business atendido por até 4 atendentes (contas Google do ecossistema, vinculadas pelo e-mail no 1º acesso; superadmin administra). **Conector por QR code (WhatsApp Web, `neonize`/whatsmeow), não oficial, escolhido pelo responsável ciente do risco de bloqueio**; o conector é uma interface (`connectors/base.py`) com simulador para testes, e a Cloud API oficial (ADR-069) continua preparada no backend. Proteções: sem disparo em massa nem início de conversa, limite por minuto, intervalo por conversa, “digitando…”, SAIR, grupos/status fora. Robô: regras sem IA + Gemini opcional que **só classifica** (saída validada); resposta sempre montada com dados reais — linhas/horários (`/lines`), notícias (`/news/articles`), situação de pedido do Marceneiros pelo endpoint interno `POST /internal/whatsapp/order-status` (token próprio `WHATSAPP_CRM_INTERNAL_TOKEN`, 404 sem token, só responde se o telefone do WhatsApp for o do cliente do pedido, comparando DDD + 8 dígitos) e dúvidas frequentes cadastradas; sem dado, passa para pessoa. Fila com distribuição automática (menos conversas primeiro, limite por atendente), horário de atendimento, transferência, assinatura do atendente, reenvio de falha, funil de 6 etapas, etiquetas, notas, histórico, indicadores e auditoria. Telefone e mensagens criptografados (Fernet, `WACRM_DATA_KEY`) e busca por HMAC; tempo real por WebSocket com ticket de uso único. Tabelas `wa_*` no mesmo PostgreSQL, criadas pelo serviço; processo único (`--workers 1`), Supervisor + Nginx em `/whatsapp-crm/`. Conexão real com o WhatsApp não testada neste ambiente.
 - **ADR-087** Site central `daquebrada.app.br` (`hub-web/`) com login central. Site institucional em páginas (Início, Sobre, Serviços por área, Uma conta para tudo, Minha conta), com visual suave (fundo creme, amarelo só de destaque, mesma marca), cada página leva à seguinte; notícias e rádio ao vivo pelas APIs públicas só na área Informação. Login: Google com `?app=hub`; a ida para outro site já conectado usa `POST /auth/handoff {app}`, que gera o mesmo código de uso único do login (lista fechada `GoogleAuthController::FRONTS`, sem URL vinda do navegador, sem `hub`/app nativo, auditado `identity.handoff`) e manda para `/auth/retorno` do site, que já existia em todos — nenhum site foi alterado. `POST /auth/logout-all` encerra todos os tokens (auditado). A lista de destinos do login passou a ser uma constante (`FRONTS`), com o mesmo comportamento de antes. Nginx com `www` → raiz e CSP restrita à API.
 - **ADR-088** Barbeiros da Quebrada (`barbeiros.daquebrada.app.br`, `barbeiros-web/`, domínio `App\Domains\Barbearia`, tabelas `bb_*`, migração 000070). Marketplace de barbearias com agendamento (motor puro de horários livres em minutos do dia, fuso America/Sao_Paulo, reserva com `lockForUpdate` no barbeiro), fila pelo celular por token de 24 caracteres, caixa com comissão (desconto rateado, comissão arredondada para baixo) e fechamento do dia, clientes e campanhas só dentro do site e só para quem aceitou ofertas (`bb_follows.offers`, limite 4 a cada 30 dias), avaliações e feed de cortes (selo verificado por atendimento concluído; 3 denúncias escondem). Sinal pelo Mercado Pago com OAuth de cada barbearia (Checkout Pro com o token dela, taxa da plataforma zero, aprovação só por webhook assinado + consulta de `/v1/payments/{id}`), desligado por `BARBEARIA_CHECKOUT_ENABLED=false`. Loja de produtos masculinos por app Nuvemshop da plataforma (`read_products`, API 2025-03, cópia em `bb_store_products` a cada 30 min, compra feita na Nuvemshop pelo `canonical_url`; a Storefront API foi descartada por depender de liberação manual). Superadmin em `/admin/barbeiros` sem acesso a agenda, caixa ou clientes das barbearias.
+- **ADR-089** Integrações de marketing (`/admin/marketing`, só superadmin). Google (GA4, Measurement Protocol, Tag Manager, Google Ads, AdSense, arquivo do Search Console), Microsoft (Clarity, UET, BingSiteAuth.xml), Meta (Pixel, token da API de Conversões, código de teste), TikTok (Pixel, Events API, código de teste), Pinterest, LinkedIn e X. Valores na mesma `integration_settings` (criptografados, grupo `marketing` em `IntegrationSettings::KEYS`), aplicados ao `config('marketing.*')` por cima do .env; catálogo em `App\Domains\Marketing\Support\MarketingCatalog`. Os sites recebem só IDs públicos por `GET /marketing/tags/{site}`, separados em `analytics` e `marketing`; o componente `src/marketing/` (idêntico nos 15 sites) só carrega cada categoria depois do consentimento, guardado no cookie `dq_consent` do domínio `.daquebrada.app.br` (vale para todos os sites), nunca nas rotas excluídas (painéis, telas operacionais, login, links com token) e manda as páginas sem query string. Verificação de propriedade: arquivo HTML do Google e `BingSiteAuth.xml` servidos pelo nginx de cada site via API; meta tags não, porque os robôs não executam o JavaScript dos sites (DNS TXT é o caminho recomendado). Tokens de servidor só são usados, por ora, no "Testar conexão" (evento único com código de teste e `external_id` fixo, `App\Integrations\Marketing\HttpServerEventsClient`); eventos de conversão pelo servidor ficam pendentes. O aviso único substitui o antigo `ConsentBanner` do app do Ônibus (o AdSense continua só com consentimento de publicidade).
+- **ADR-100** Botecos da Quebrada (`botecos.daquebrada.app.br`, `botecos-web/`, domínio `App\Domains\Botecos`, tabelas `bt_*`, migração 000083). Um só frontend com três áreas (site, lojista e jurado) e o painel da equipe dentro do `/admin` único, com o papel novo `boteco_admin`. Reaproveita login, municípios e bairros, anúncios (`botecos_banner`), marketing com consentimento e o conversor de fotos; não repete nada do ERP da Lojas. Ficha do jurado imutável com HMAC encadeado por edição, em vez de assinatura digital com certificado, que exigiria um certificado por jurado. Notas em inteiros (décimos na ficha, centésimos na média) para a conta não depender de arredondamento de ponto flutuante. Resultado congelado na publicação; reabrir exige motivo. WhatsApp e rota por redirecionamento do servidor, para contar o clique e não expor o número. Planos e destaques ligados à mão pela equipe até existir cobrança testada. A identidade visual é a do ecossistema, por decisão de Jones em 25/12/2026, no lugar da identidade própria da primeira versão. Descartado: ler dados do Google Meu Negócio, que exigiria autorização da conta do lojista.
+- **ADR-099** Lista de novidades no WhatsApp CRM (`services/news.py`). Pedido original: extrair contatos de grupos para uma lista de transmissão. Não foi feito, porque quem está em um grupo não autorizou receber mensagem e o envio em massa pela conexão não oficial pode bloquear o número. No lugar, um link `wa.me` (e QR code) com a frase "Quero receber novidades (origem)": a pessoa escreve primeiro, e o CRM grava `news_at` e `news_origin` e confirma. A própria mensagem é a prova do aceite. SAIR tira da lista sem desligar o robô. A equipe pode tirar, nunca incluir. O CRM não envia para a lista; o canal do WhatsApp pode ir junto na confirmação.
+- **ADR-098** Ficha do ecossistema, metas e satisfação no WhatsApp CRM. A ficha consulta `POST /internal/whatsapp/customer` (mesmo token da situação de pedido) e mostra pedidos do Marceneiros, campanhas e anúncios do Carangos, Imóveis e Gambiras das contas com aquele telefone, sem valor de pedido, e-mail, documento ou sobrenome. Como o telefone fica criptografado, `Identity\Services\PhoneAccounts` monta um índice HMAC em cache por 10 min (sem número aberto); com muitas contas, trocar por coluna de hash. Só vale para quem já escreveu: um número digitado pela equipe não abre dados de ninguém. O telefone do cadastro é declarado, e a tela avisa. O CRM não guarda cópia. Metas mensais ficam em `wa_settings` (`goals`) e contam só negócios ganhos com valor. A pesquisa (`services/survey.py`) é uma pergunta de 1 a 5 na mensagem de encerramento, desligada por padrão; só a nota sozinha, em até 24 h, conta como resposta; nota 1 ou 2 cria tarefa interna.
+- **ADR-097** Arquivos no WhatsApp CRM (`wacrm/media.py`). Guardados criptografados em disco, um por mensagem, com nome sorteado e fora do banco, para não inchar o PostgreSQL. O download roda depois de a mensagem entrar, para não atrasar a conversa nem o robô. O envio recebe o arquivo puro no corpo, com nome e legenda em cabeçalho (sem dependência de formulário e sem dado pessoal no log). Foto enviada é refeita sem EXIF, voz vira OGG/Opus pelo ffmpeg e documento segue uma lista fechada de extensões. Só tipos conhecidos saem como `inline`. Visualização única não é guardada, em respeito a quem mandou.
+- **ADR-096** Vendas no WhatsApp CRM (`wacrm/services/sales.py`, `wacrm/sales_routes.py`). O funil deixa de ser uma etapa do contato e passa a ser de **negócios** (`wa_deals`), porque a mesma pessoa pode ter mais de uma compra em andamento. Valor em centavos e opcional: sem valor aparece como "Sem valor" e é contado à parte, nunca estimado, e por isso não há previsão por probabilidade. Etapas abertas e motivos de perda ficam no banco, "Ganho" e "Perdido" são fixas e perder exige motivo. Tarefa é lembrete interno e nunca manda mensagem. Cliente cadastrado à mão não abre conversa; ao escrever, é reconhecido pelo telefone (com ou sem o nono dígito), que não pode ser editado porque confere a identidade na situação de pedido. Colunas novas em tabela existente entram sozinhas na subida (`ADDED_COLUMNS`, só acréscimo). Exportar contatos e apagar os dados de um cliente (LGPD): só administrador, com auditoria.
+- **ADR-095** Tabela FIPE no Carangos pela Fipe API v2 (Parallelum), serviço de terceiros, porque a FIPE não tem API oficial. Só o servidor consulta (`FipeClient`), sempre com o mês de referência no pedido, já que o provedor guarda cada endereço por até 24 dias; a resposta fica em cache até a referência seguinte, com teto diário próprio e pausa após falha. O anúncio guarda código e ano/combustível escolhidos nas listas (`fipe_code`, `fipe_year`) e uma cópia do valor do mês com a referência, para os cartões da busca não consultarem o provedor; o agendador troca essa cópia a cada tabela nova. Consulta por placa ficou de fora. Detalhes em `docs/CARANGOS_DA_QUEBRADA.md`.
+- **ADR-094** Linhas internas do DF pela SEMOB (`Integrations/Semob/SemobTimetable` + `TimetableImporter`). Lê duas camadas do GeoServer público, horários e nome/tarifa, sem o desenho do trajeto. O fim de validade e os dias fora do padrão viram calendários próprios (`SSSSSNN|2026-12-27`), com `ends_on`; tabela vencida não aparece ao passageiro. Domingo vale também para feriado. Linha dividida entre empresas fica com a que tem mais partidas. Operador pessoa física não tem o nome guardado (LGPD): a linha entra sem empresa. Arquivo com colunas diferentes ou menos de 500 linhas não importa nada.
+- **ADR-093** Trajeto da linha gerado pelo rastreio (`RouteFromTracking` + `RouteTrace`, PHP puro). Usa só operações encerradas dos últimos 30 dias: descarta GPS ruim, corta onde faltou sinal e a volta feita na mesma operação, exige pelo menos 3 viagens no mesmo sentido e guarda só os trechos por onde a maioria passou. Se a maioria das viagens recentes sair do trajeto gerado, ele é refeito. `line_variants.route_source` diz a origem (`tracking`, `manual`, vazio = importado); só `tracking` é trocado sozinho. O passageiro vê "Trajeto feito pelo rastreio dos ônibus", e a validação da linha (dado oficial) não muda. Guarda o caminho e o número de viagens, nunca veículo ou profissional. Sentido sem trajeto grava o histórico a cada 10 s, em vez de 30 s; a retenção é a mesma.
+- **ADR-092** Câmera do locutor no servidor de vídeo próprio (sem YouTube, para não arriscar bloqueio por direitos autorais). O AzuraCast só trabalha com áudio, então o vídeo roda num MediaMTX em container separado (`deploy/video`): recebe RTMP do OBS em `live/<slug>`, só repassa (sem recodificar) e entrega HLS pelo nginx em `radio.daquebrada.app.br/video/`. Publicar exige a chave da rádio, conferida pela API (`POST /radio-web/video-auth`, com segredo do `.env`); só o SHA-256 da chave fica no banco e ela aparece uma vez ao ser gerada. Assistir é público e sem som (o áudio continua no player da rádio). Sem gravação e sem API do MediaMTX ligada.
+- **ADR-091** Painel de controle único. `frontend/src/modules/admin/catalog.ts` é o mapa de setores, telas, abas e papéis; dele saem a página inicial do painel, o menu e a busca, e um teste falha se uma tela de `/admin` ficar fora. `GET /admin/pending` (`PendingWork`) soma as filas por setor com a mesma regra de acesso de cada controller; gestor de empresa conta só a própria. O mapa só esconde o que a pessoa não usa: quem autoriza continua sendo o servidor. Descartado: juntar os painéis da Lojas, das barbearias e das marcenarias numa tela só (são de cada empresa ou de outro sistema; entram como atalho). Acesso pelo menu lateral: botão de engrenagem "Configurações Administrativas" no Ônibus e nos 12 sites com menu que abre da esquerda (`src/components/AdminAccess.tsx`, idêntico), só para os papéis de `ADMIN_ROLES`; abre já conectado por `POST /auth/handoff {app: onibus, to: painel}`, com destino por nome em lista fechada. O site central tem o mesmo botão no menu e em Minha conta (`hub-web/src/components/AdminAccess.tsx`).
+- **ADR-090** Conta central para a Lojas da Quebrada e a Loja na Rua (ERP), sem unir bancos. Código de autorização com PKCE (S256) sobre o login central: o sistema manda a pessoa para `daquebrada.app.br/auth/conectar`, ela confirma o envio de nome e e-mail, e o servidor do sistema troca o código (60 s, uso único, guardado por hash) em `POST /auth/connect/{client}/token` com o segredo dele. A resposta traz só `sub`, `name`, `email` e `email_verified`; `sub` é um UUID por pessoa e por sistema (`connect_links`). Descartados: copiar cadastros entre bancos (cada site gravaria no banco do outro) e Laravel Passport (o `/oauth/authorize` dele usa sessão, e os sites usam token). Lista fechada em `config/connect.php`, desligada por `CONNECT_ENABLED=false`.
 - **ADR-078** Marceneiros — ERP/PDV, Fase 5A (financeiro e custeio). Migração 000063. **Sem tabela paralela**: `mc_financial_transactions` ganha plano de contas, centro de custo, conta prevista, projeto, competência, principal baixado, documento, recorrência, renegociação e motivo de estorno; títulos antigos continuam valendo (categoria antiga cai na conta pelo `legacy_category`; liquidado sem movimento conta pela data de pagamento). **Plano de contas gerencial** (`mc_chart_accounts`, modelo inicial `McCatalog::DEFAULT_CHART`, grupos do DRE receita/deduções/custo/despesa/financeiro/fora; editável, **sem alíquota**), **centros de custo**, **contas** (banco, caixa, carteira, Mercado Pago, cartão; número só com os 4 últimos dígitos; saldo = inicial + movimentos). **Movimentos imutáveis** (`mc_fin_movements`): baixa parcial com juros e desconto (`Engine/Finance::settle`, nunca passa do saldo), estorno = movimento oposto e título "estornado" (nada é apagado; título com baixa só muda por estorno; título de venda só pela própria venda), cancelamento só sem baixa, transferências em par. Situações separadas: previsto, vencido, parcial, liquidado, cancelado, estornado, renegociado. **Recorrências** geram os títulos dos próximos 60 dias (idempotente por recorrência + vencimento). **Renegociação** troca títulos em aberto por novas parcelas (originais ficam "renegociados"). **Inadimplência** por idade (`Finance::aging`). **Fluxo** realizado × previsto por mês e **projeção diária** de saldo (`Finance::projection`); **DRE gerencial** por competência ou caixa, por centro de custo (`Finance::dre`; adiantamentos/aportes fora). **Comissões** de vendedores pelo percentual informado na hora (nada fixo). **Conciliação** (`mc_bank_statements`/`_lines`): OFX 1.x/2.x lido por texto (sem parser XML), CSV com colunas escolhidas e o **relatório de dinheiro liberado do Mercado Pago** (colunas da documentação oficial consultada em 18/12/2026; só `RECORD_TYPE=release`; líquido = `NET_CREDIT_AMOUNT − NET_DEBIT_AMOUNT`, tarifa `MP_FEE_AMOUNT`) em `Engine/StatementParser`; linha repetida não entra (`fitid` único por conta); sugestões por valor exato + data ± 7 dias + texto (`Finance::match`) e, no Mercado Pago, pelo `SOURCE_ID` do pagamento (pedido ou cobrança do PDV); conciliar baixa o título (líquido + tarifa fecham o bruto e a tarifa vira despesa, sem duplicar a do pedido), lança novo, registra transferência/saque ou ignora. **Custeio por projeto** (`Erp/CostingService` + `Engine/ProjectCost`): previsto pela lista de materiais do motor e tempos estimados; realizado pelas chapas físicas (parte do custo após o rateio das sobras), sobras usadas, etapas apontadas (estação = trabalho, máquina = hora de máquina + energia pela potência e preço do kWh), retrabalho, contas a pagar do projeto pelo plano de contas (terceiros, frete, consumíveis, montagem, impostos, tarifas, comissões) e despesas indiretas (% configurável); margem (lucro ÷ preço) e markup (lucro ÷ custo) separados; dado faltante marca incompleto, nunca vira zero. Rentabilidade por tipo de móvel, modalidade e material principal.
 - **ADR-077** Marceneiros — ERP/PDV, Fase 4 (engenharia e produção). Migração 000062. **PCP** (seção 20): etapas configuráveis por marcenaria (`mc_operation_types`; 16 etapas do prompt criadas no primeiro uso com tempo e máquina **em branco** — nada inventado), cada ordem de produção ganha etapas (`mc_production_operations`) com responsável, máquina/estação, datas previstas e reais, tempo estimado e executado (pelos eventos imutáveis `mc_operation_events` e `Engine/ShopFloor::minutes`), checklist, fotos (WebP em disco **privado**, servidas só pelo painel autenticado), observações, registro de materiais usados (a baixa de estoque continua pelo plano de corte e pelo pedido) e dependências. **Liberação da fabricação** só com a validação técnica do projeto (`technical_validated_at` e não preliminar) e etapas definidas; iniciar exige ordem liberada, dependências concluídas e máquina ativa; concluir exige checklist completo e, se a etapa pede, inspeção aprovada. O Kanban antigo (`stage`) segue a primeira etapa aberta pelo mesmo `moveCard` (baixa das chapas em corte, ADR-076). **Programação** por capacidade finita (`Engine/Scheduler`: uma etapa por vez em cada máquina, janela diária = capacidade da máquina, dias úteis e início do expediente da marcenaria, prioridade → prazo → ordem; dependência circular fica de fora e é avisada; etapa sem tempo conta 0 e é listada). Visões: prioridades, quadro de etapas, calendário, cronograma (Gantt), capacidade por máquina (% do dia) e carga por pessoa (minutos; jornada individual entra com o módulo de funcionários). **Máquinas** (seção 22, `mc_work_centers`, `mc_maintenances`): dados técnicos, custo/hora (`costs.view`), potência (kWh estimado do uso), capacidade diária, uso pelas etapas apontadas, preventiva por horas de uso ou data e corretiva que para a máquina (o PCP não deixa iniciar etapa nela). **Nenhum comando é enviado a equipamentos**; `integration_note` só registra o formato oficial previsto. **Qualidade** (seção 23): checklists por tipo (10 tipos, itens iniciais editáveis), inspeções imutáveis; reprovada abre não conformidade (`mc_nonconformities`, NC-) com causa, gravidade, peça perdida, retrabalho como nova etapa da mesma ordem e custo do erro (`ShopFloor::reworkCost`: área da peça × custo da chapa física ou preço do catálogo + minutos do retrabalho × custo/hora da máquina + extras; sem preço marca incompleto, nunca estima); Pareto das causas (`ShopFloor::pareto`). **Rastreio por peça** (seção 24): cada peça do plano de corte **final** vira `mc_production_pieces` com código único PC-0000001 e QR `mc:pc:{código}`, ligada à chapa física de origem; leitura no chão de fábrica registra o passo uma vez (`mc_piece_events`, único por peça+passo), concluir uma etapa registra o passo nas peças restantes (anotado); histórico da chapa (lote) ao pedido e ao cliente. **MRP** (seção 21, `Erp/MrpService` + `Engine/Mrp`, sem tabela própria e sem cálculo paralelo): chapas do plano de corte (motor de engenharia) e ferragens do resultado da versão (pela `engine_key`, mesmo caminho da baixa); demanda de pedidos aguardando pagamento/pagos (chapas + ferragens) e em produção (só chapas enquanto o plano não é final); atende por reserva do projeto → estoque livre → pedidos de compra aprovados/enviados pela data → compra nova em hoje + prazo do último fornecedor; mostra necessidade bruta e líquida, data ideal de compra, disponibilidade e atraso por ordem; gera rascunhos de pedido (mesmo `ordersFromSuggestions`, origem `mrp`) e reserva chapas para o projeto.
 - **ADR-076** Marceneiros — ERP/PDV, Fase 3 (estoque e compras). Migração 000061. **Chapas individuais** (`mc_sheets`, código CH-000001 com etiqueta Code 39): material do catálogo técnico (sem segundo cadastro), medidas, veio, lote, custo, depósito e local; situação disponível → reservada → em corte → consumida (ou danificada/descartada, com baixa no estoque) e histórico imutável (`mc_sheet_events`). **Reserva exclusiva** por projeto com trava de linha (chapa de outro projeto = 409; sem chapas livres suficientes = 422). Ao finalizar o plano de corte (`ProductionService::finalize`) a chapa reservada do projeto — ou a disponível mais antiga — vai para “em corte” e as sobras geradas herdam **custo proporcional à área** (`Engine/SheetCosting::split`: sobras arredondadas para baixo, o resto fica no projeto), sem custo em dobro; mover o cartão para depois do corte consome a chapa. **Sobras** ganham código SB-, veio, depósito, condição (boa, com marcas, danificada), origem, custo, descarte com motivo e anúncio opcional com preço (`prices.edit`) que aparece na vitrine (`GET /marceneiro/profissionais/{slug}/sobras`, sem custo); o PDV lê o código SB-. Economia com reaproveitamento por período (`SheetCosting::savings`). **Inventário** (`mc_stock_counts`): foto do saldo na abertura, contagem, fechamento que ajusta só o que diferiu (`stock.adjust`), diferença em valor pelo custo médio. **Compras**: fornecedores privados da marcenaria (`mc_vendors`; CPF/CNPJ validado, criptografado, mascarado e com hash para achar duplicado), código do item no fornecedor com fator de conversão (`mc_vendor_items`, aprendido no recebimento), histórico de preços; pedido de compra PC- (rascunho → aguardando aprovação → aprovado → enviado → recebido em parte/recebido), aprovado na hora por quem tem `purchasing.approve` ou até o limite configurado (`purchase_auto_approve_cents`, vazio = sempre pede aprovação). **Recebimento** RC- a partir do pedido ou do **XML da NF-e** (`Engine/NfeParser`: recusa DOCTYPE/ENTITY, `LIBXML_NONET`, chave com dígito verificador; a mesma chave não entra duas vezes; aviso se o destinatário não for a marcenaria): aceita/recusa por item, lote, custo médio ponderado (`mc_inventory.avg_cost_cents`, `SheetCosting::weightedAverage`), chapas criadas por unidade, contas a pagar pelas duplicatas da nota (se a soma bater) ou parcelas mensais, avaliação do fornecedor (prazo e qualidade). **Devolução ao fornecedor** com baixa de estoque e crédito a receber. **Sugestão de compra** (`Engine/PurchaseNeeds`): abaixo do mínimo ou comprometido por projeto, descontando pedidos em aberto, agrupada por fornecedor em rascunhos de pedido. A NF-e importada é só leitura de dados — nenhum documento fiscal é emitido.
@@ -894,6 +977,12 @@ Medidas em milímetros (inteiros), dinheiro em centavos, percentuais em pontos-b
 - `mc_fin_movements` (imutável): `account_id`, `transaction_id`, `transfer_group`, `direction` (in, out), `amount_cents`, `principal_cents`, `interest_cents`, `discount_cents`, `on`, `description`, `reversal_of_id`, `reversed`, `user_id`, `created_at`.
 - `mc_bank_statements` (`account_id`, `source` ofx/csv/mercadopago, `filename`, `from_on`, `to_on`, `lines`, `duplicates`) e `mc_bank_statement_lines` (`fitid` único por conta, `posted_on`, `amount_cents` com sinal, `fee_cents`, `description`, `reference`, `status` unmatched/matched/ignored, `movement_id`, `transaction_id`).
 
+#### Migração 000083 (Botecos da Quebrada, ADR-100)
+- Guia: `bt_categories` (12 iniciais), `bt_plans` (preço só aqui; vazio = a definir), `bt_places` (slug único; `status` draft/pending/published/rejected/paused/suspended; `legal_name`, `responsible_name` e `email` criptografados; lat/lng; `hours` e `payments` json; `featured_until` e `featured_kind` paid/prize), `bt_place_photos` (facade/ambience/dish, `hidden` pela equipe), `bt_menu_items` (centavos; vazio = consulte), `bt_metrics` (visitas, WhatsApp, mapa e redes por dia; sem pessoa).
+- Concurso: `bt_editions` (datas, regulamento, `live_ranking`, `min_visits`, `weights`, `tiebreakers`, `results_at`), `bt_edition_categories`, `bt_entries` (código CB-, um por estabelecimento e edição, colocação e nota congeladas no resultado), `bt_jurors` (convite por e-mail), `bt_visits` (única por inscrição e jurado).
+- `bt_evaluations` (imutável): `scores` em décimos por item, `score` em centésimos, `comment` criptografado, `photos` com sha256 em disco privado, `distance_m`, `prev_hash` e `hash` (HMAC encadeado por edição), anulação com autor e motivo.
+- Prêmios: `bt_sponsors` (cotas master/ouro/prata/apoio), `bt_prizes` (por colocação geral ou da categoria, ou manual), `bt_awards` (código PR-, entrega).
+
 #### Migração 000070 (Barbeiros da Quebrada, ADR-088)
 - Barbearia e equipe: `bb_shops` (slug único, `status` draft/published/suspended, endereço, lat/lng, `hours` jsonb, `booking` jsonb com regras de agendamento, `queue_enabled`/`queue_open`, nota média), `bb_shop_photos`, `bb_members` (`role` owner/manager/barber/reception, `perms`, `schedule` jsonb, comissão em pontos-base de serviço e de produto, convite por e-mail), `bb_services` (duração, preço, "a partir de", comissão própria opcional), `bb_blocks` (bloqueios de agenda).
 - Agenda e pagamento: `bb_appointments` (código BB-, cliente com conta ou de balcão com nome/telefone criptografados, `starts_at`/`ends_at` em UTC, status, sinal, cupom), `bb_appointment_items`, `bb_payment_accounts` (OAuth Mercado Pago da barbearia, tokens criptografados), `bb_payments` (modelo `DepositPayment`: preferência, id do pagamento, status, estorno).
@@ -950,13 +1039,16 @@ Medidas em milímetros (inteiros), dinheiro em centavos, percentuais em pontos-b
 Criadas pelo próprio serviço Python (`whatsapp-crm/wacrm/models.py`, `create_all` na subida), no mesmo PostgreSQL. Telefone e textos criptografados com Fernet (`WACRM_DATA_KEY`); busca exata por HMAC.
 
 - `wa_agents`: `user_id` (conta do ecossistema, preenchido no 1º acesso), `name`, `email` (único), `active`, `online`, `max_open`, `last_seen_at`. No máximo 4 ativos.
-- `wa_contacts`: `jid_hash` (único) + `jid_enc`, `phone_hash` + `phone_enc`, `push_name`, `display_name`, `tags` (json), `stage` (novo, em_atendimento, qualificado, proposta, ganho, perdido), `topic`, `opted_out`, `blocked`, `last_message_at`.
-- `wa_conversations`: `contact_id`, `status` (bot, queue, assigned, closed), `agent_id`, `topic`, `bot_state` (json), `unread`, `close_reason`, `opened_at`, `queued_at`, `first_response_at`, `closed_at`, `last_message_at`.
-- `wa_messages`: `conversation_id`, `direction` (in, out), `author` (contact, bot, agent, system, phone), `agent_id`, `body_enc`, `kind`, `wa_id` (único, evita duplicar), `status` (received, pending, sent, delivered, read, failed), `error`, `intent`.
+- `wa_contacts`: `jid_hash` (único) + `jid_enc`, `phone_hash` + `phone_enc`, `push_name`, `display_name`, `tags` (json), `stage` (legado; o funil agora é dos negócios), `topic`, `email_enc`, `company`, `city`, `source`, `owner_id`, `news_at` (quando aceitou novidades), `news_origin`, `opted_out`, `blocked`, `last_message_at`.
+- `wa_conversations`: `contact_id`, `status` (bot, queue, assigned, closed), `agent_id`, `topic`, `bot_state` (json), `unread`, `close_reason`, `opened_at`, `queued_at`, `first_response_at`, `closed_at`, `last_message_at`, `survey_sent_at`, `survey_score` (1 a 5), `survey_at`.
+- `wa_messages`: `conversation_id`, `direction` (in, out), `author` (contact, bot, agent, system, phone), `agent_id`, `body_enc`, `kind`, `wa_id` (único, evita duplicar), `status` (received, pending, sent, delivered, read, failed), `error`, `intent`, `media_state` (pending, ready, failed, too_big, once), `media_key` (arquivo criptografado no disco), `media_mime`, `media_name_enc`, `media_size`.
 - `wa_notes`: `contact_id`, `agent_id`, `author_name`, `body_enc`.
+- `wa_deals` (ADR-096): `contact_id`, `title`, `value_cents` (vazio = não informado), `status` (open, won, lost), `stage`, `topic`, `agent_id`, `expected_close`, `lost_reason`, `stage_at`, `closed_at`.
+- `wa_tasks` (ADR-096): `contact_id`, `deal_id`, `agent_id`, `kind`, `title_enc`, `due_at`, `done_at`, `notified_at`.
+- `wa_activities` (ADR-096): `contact_id`, `deal_id`, `kind`, `body_enc`, `author_name`. Linha do tempo do cliente.
 - `wa_faq`: `question`, `answer`, `keywords`, `topic`, `active`, `position`.
 - `wa_quick_replies`: `shortcut` (único), `body`.
-- `wa_settings`: `key` (bot, distribution), `value` (json).
+- `wa_settings`: `key` (bot, distribution, sales, legacy_funnel), `value` (json).
 - `wa_audit_logs`: `user_id`, `action`, `target`, `context` (json).
 
 <!-- fonte: docs/AUDITORIA_BANCO.md -->
@@ -1028,7 +1120,7 @@ Legenda: 🔴 obrigatório para subir · 🟡 necessário para a função citada
 
 ### 1. Servidor e DNS 🔴
 
-- [ ] DNS (registro A) apontando para o IP da VPS: a raiz `daquebrada.app.br` e `www` (site central, ADR-087), `api`, `onibus`, `radio`, `noticias`, `imoveis`, `gambiras`, `carangos`, `cultura`, `profissionais`, `cursos`, `eventos`, `politica`, `motorista`, `marceneiro`, `barbeiros` (`.daquebrada.app.br`)
+- [ ] DNS (registro A) apontando para o IP da VPS: a raiz `daquebrada.app.br` e `www` (site central, ADR-087), `api`, `onibus`, `radio`, `noticias`, `imoveis`, `gambiras`, `carangos`, `cultura`, `profissionais`, `cursos`, `eventos`, `politica`, `motorista`, `marceneiro`, `barbeiros`, `botecos` (`.daquebrada.app.br`)
 - [ ] Pacotes: PHP 8.3 (+ `php8.3-pgsql`, `redis`, `gd`/`imagick`, `intl`, `zip`), PostgreSQL 17, Redis, Nginx, Supervisor, Node 22, Composer, cron
 - [ ] Banco: criar usuário e base `onibus_da_quebrada` com senha forte
 - [ ] Nginx: `infrastructure/nginx/production.conf` (+ `infrastructure/azuracast/nginx-radio.conf` para a rádio)
@@ -1053,7 +1145,7 @@ Não dependem de terceiros — gere e cole no `backend/.env` (copiado de `.env.e
 ### 3. Contas externas essenciais 🔴
 
 #### Google Cloud — login de todos os sites
-- [ ] Criar cliente OAuth (Web) → `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+- [ ] Criar cliente OAuth (Web) → `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (podem ser coladas pelo superadmin em Admin → Chaves do Google, que vale por cima do .env)
 - [ ] URIs de retorno autorizados:
   - `https://api.daquebrada.app.br/api/v1/auth/google/callback` (login)
   - `https://api.daquebrada.app.br/api/v1/ai/google/callback` (Gemini e Google Meet)
@@ -1063,11 +1155,11 @@ Não dependem de terceiros — gere e cole no `backend/.env` (copiado de `.env.e
 
 #### Google Maps Platform
 - [ ] `GOOGLE_MAPS_SERVER_KEY` (Routes, Places, Geocoding) restrita pelo IP da VPS 🟡 Motorista e endereços
-- [ ] `motorista-web`: `VITE_GOOGLE_MAPS_BROWSER_KEY` (restrita por domínio) e `VITE_GOOGLE_MAPS_MAP_ID` 🟡
+- [ ] Chave de navegador (restrita a motorista.daquebrada.app.br) e Map ID: em Admin → Chaves do Google (vai ao `motorista-web` pela API, sem novo build); `VITE_GOOGLE_MAPS_BROWSER_KEY` só como alternativa 🟡
 - [ ] `motorista-app`: `GOOGLE_MAPS_ANDROID_KEY` / `GOOGLE_MAPS_IOS_KEY` e `EAS_PROJECT_ID` 🟡 só para gerar o APK/IPA
 
 #### Mapas (tiles)
-- [ ] 🟡 Escolher provedor de tiles e preencher `VITE_MAP_STYLE_URL` nos sites que usam mapa (`frontend`, `imoveis-web`, `gambiras-web`, `carangos-web`, `cultura-web`, `motorista-web`). Sem isso usam o estilo de demonstração (não serve para produção)
+- [ ] 🟡 Escolher provedor de tiles e preencher `VITE_MAP_STYLE_URL` nos sites que usam mapa (`frontend`, `imoveis-web`, `gambiras-web`, `carangos-web`, `cultura-web`, `motorista-web`, `botecos-web`). Sem isso usam o estilo de demonstração (não serve para produção)
 
 ### 4. `.env.production` de cada site 🔴
 
@@ -1080,7 +1172,7 @@ VITE_REVERB_HOST=api.daquebrada.app.br
 VITE_REVERB_PORT=443
 VITE_REVERB_SCHEME=https
 ```
-- [ ] frontend · radio-web · news-web · imoveis-web · gambiras-web · carangos-web · cultura-web · profissionais-web · cursos-web · eventos-web · politica-web · motorista-web · marceneiro-web · **barbeiros-web** · hub-web
+- [ ] frontend · radio-web · news-web · imoveis-web · gambiras-web · carangos-web · cultura-web · profissionais-web · cursos-web · eventos-web · politica-web · motorista-web · marceneiro-web · **barbeiros-web** · **botecos-web** · hub-web
 - [ ] `motorista-app/.env` (`EXPO_PUBLIC_*`) se for gerar o app
 
 ### 5. Primeira implantação 🔴
@@ -1113,6 +1205,14 @@ VITE_REVERB_SCHEME=https
 - [ ] Download de projeto digital pelo link assinado (confere `APP_URL` https)
 
 ### 8. Pagamentos 🟡
+
+#### Botecos da Quebrada (ADR-100), nesta ordem
+- [ ] DNS de `botecos.daquebrada.app.br` e certificado com o novo domínio (`certbot … --expand`, lista completa no topo do `production.conf`)
+- [ ] `BOTECOS_FRONTEND_URL=https://botecos.daquebrada.app.br` no `backend/.env` e `VITE_API_URL` no `botecos-web/.env.production`
+- [ ] `php artisan migrate --force` (000083) e `php artisan db:seed --class=RolesAndPermissionsSeeder --force`
+- [ ] Build do `botecos-web` e, só depois, dos outros sites (o link do Botecos já aparece neles); `nginx -t` e recarregar
+- [ ] Dar o papel Administrador do Botecos a quem vai aprovar cadastros e organizar o concurso
+- [ ] Entrar com Google no site, cadastrar um estabelecimento de teste, aprovar, abrir a página e mandar o link no WhatsApp para ver a prévia
 
 #### Nuvemshop — loja do Barbeiros da Quebrada
 - [ ] Criar o app no portal de parceiros Nuvemshop com permissão `read_products` e redirect `https://api.daquebrada.app.br/api/v1/barbeiros/nuvemshop/retorno` → `NUVEMSHOP_APP_ID`, `NUVEMSHOP_CLIENT_SECRET`, `NUVEMSHOP_USER_AGENT` (nome do app + e-mail de contato)
@@ -1153,7 +1253,7 @@ Admin → Marceneiros:
 - [ ] **Antivírus**: clamd (`infrastructure/clamav/README.md`) e `CLAMAV_ADDRESS=unix:///run/clamav/clamd.ctl`; testar com o arquivo EICAR
 - [ ] **WhatsApp**: conta WhatsApp Business na Meta, número registrado, token de usuário do sistema → `WHATSAPP_PROVIDER=meta_cloud`, `WHATSAPP_META_TOKEN`, `WHATSAPP_META_PHONE_NUMBER_ID`; criar e aprovar os 6 modelos (1 variável cada) → `WHATSAPP_TPL_*`; testar com seu número (conector não testado)
 - [ ] **Recarga de carteira e planos pelo site**: Access Token de produção da aplicação Mercado Pago da plataforma → `MERCADOPAGO_PLATFORM_ACCESS_TOKEN` (+ `MERCADOPAGO_PLATFORM_USER_ID`); testar no sandbox (token `TEST-…`) e então `MARCENARIA_PLATFORM_CHECKOUT_ENABLED=true`
-- [ ] FIPE (`FIPE_API_URL`, `FIPE_API_TOKEN`) — já integrada, não testada
+- [ ] FIPE — testada com a API real em 24/12/2026; funciona sem credencial (token gratuito opcional em `FIPE_API_TOKEN`)
 - [ ] Facebook App ID da Cultura (`CULTURA_FACEBOOK_APP_ID`) — já integrado
 
 ---
@@ -1309,6 +1409,25 @@ python3 daquebrada-health-agent.py --print   # confere o que seria enviado, sem 
 systemctl start daquebrada-health-agent.service && journalctl -u daquebrada-health-agent -n 20
 ```
 
+### Agente como container (Docker local, inclusive Windows, ou servidor só com Docker)
+
+O `docker-compose.yml` traz dois serviços:
+
+- `docker-proxy` (`ghcr.io/tecnativa/docker-socket-proxy`): expõe a API do Docker **só para leitura** (`POST=0`), liberando só containers e `/system/df`. O agente nunca recebe o socket direto.
+- `health-agent` (`python:3.13-alpine`): roda o mesmo script com `--loop 60`. No Docker Desktop ele mede a máquina virtual do Docker (CPU, memória e disco onde os containers rodam), não o Windows.
+
+```bash
+openssl rand -hex 32                      # gere o token (ou qualquer texto longo e aleatório)
+# .env da raiz do projeto (lido pelo docker compose):  HEALTH_AGENT_TOKEN=<token>
+# backend/.env (lido pelo Laravel):                    HEALTH_AGENT_TOKEN=<o mesmo token>
+docker compose up -d docker-proxy health-agent
+docker compose logs -f health-agent       # sem erro = chegando no painel
+```
+
+Se a API não estiver no serviço `nginx` do compose, ajuste `HEALTH_AGENT_API_URL` no `.env` da raiz (ex.: `http://host.docker.internal:8000/api/v1/internal/health/agent`). Sem token, o agente fica parado esperando, sem reiniciar sem parar.
+
+O que ele manda, além de CPU, memória e disco: estado, health, CPU, memória e reinícios de cada container, as últimas 80 linhas de log de **todos** os containers (`CONTAINER_LOGS=all`) e quanto o Docker ocupa (imagens, containers, volumes, cache de build; atualizado a cada 10 min). Na VPS (systemd) ele também manda os avisos e erros da última hora do journal (`JOURNAL=1`).
+
 Sem `HEALTH_AGENT_TOKEN`, o endpoint `POST /api/v1/internal/health/agent` responde 404 e o painel mostra só a parte da aplicação.
 
 ### Estados e limites
@@ -1335,6 +1454,7 @@ Serviços listados em `HEALTH_EXPECTED_SERVICES` ficam **críticos** se pararem.
 ### Logs
 
 - Lê o fim (2 MB) de `storage/logs/*.log` e dos arquivos em `HEALTH_EXTRA_LOGS` (Supervisor). O arquivo é escolhido por um id, nunca por caminho vindo do navegador.
+- Também lista, agrupados, os logs enviados pelo agente: um por container (`container/<nome>`, últimas linhas, nível deduzido do texto ou do cabeçalho do Laravel) e o journal do sistema (`sistema/journal`). A aba Containers tem um botão "Ver log" por container, e a aba Logs tem o modo "Ao vivo" (15 s).
 - Filtro por nível mínimo e busca por texto; mensagem, contexto e rastro de pilha separados.
 - **Mascaramento** antes de sair do servidor: tokens Bearer/Basic, senhas e chaves (`password=`, `"token":`, `api_key` …), JWT, chaves Google (`AIza…`), Asaas, GitHub, e-mails (`f***@dominio`), CPF e o último bloco de IPs. Os logs dos containers são mascarados de novo ao chegar.
 - Cada consulta de log fica registrada na auditoria (`system_health.logs_viewed`). Reenviar ou apagar tarefas com falha também.
@@ -1349,8 +1469,9 @@ Serviços listados em `HEALTH_EXPECTED_SERVICES` ficam **críticos** se pararem.
 ### Segurança
 
 - Painel e API só para `super_admin`.
-- O agente roda como root porque precisa do Docker; o serviço do systemd usa `ProtectHome=read-only`, `PrivateTmp` e `NoNewPrivileges`. O token fica em `/etc/daquebrada/health-agent.env` com `chmod 600`.
-- O relatório do agente é saneado (só campos conhecidos, textos curtos, até 512 KB) e o endpoint tem limite de 10 chamadas por minuto.
+- No modo container, o agente fala com o Docker só pelo `docker-proxy` (só GET; containers e `/system/df`).
+- Na VPS, o agente roda como root porque precisa do Docker; o serviço do systemd usa `ProtectHome=read-only`, `PrivateTmp` e `NoNewPrivileges`. O token fica em `/etc/daquebrada/health-agent.env` com `chmod 600`.
+- O relatório do agente é saneado (só campos conhecidos, textos curtos, até 3 MB, no máximo 200 linhas de log por container) e o endpoint tem limite de 10 chamadas por minuto.
 
 ### Banco de dados (auditoria)
 
@@ -1529,19 +1650,20 @@ Em **Veículos → Rastreadores**, cadastre o GPS embarcado do ônibus. O token 
 O painel fica em **/admin**. Todo acesso é verificado no servidor; empresas não enxergam dados umas das outras.
 
 ### Rotina
-1. **Painel**: os cartões amarelos mostram pendências (vínculos, veículos, linhas a validar).
+1. **Painel de controle** (`/admin`): abra pelo botão de engrenagem **Configurações Administrativas**, no menu que desliza da esquerda no Ônibus e nos sites (só aparece para quem é da equipe). a busca acha qualquer função pelo nome; o mosaico mostra os setores, e o número vermelho é o que está pendente em cada um. Toque no setor para ver as pendências e as funções dele. O menu lateral segue os mesmos setores. Cada pessoa vê só o que o seu perfil alcança.
 2. **Empresas → Vínculos**: aprove motoristas/cobradores somente após conferir a identidade e a matrícula. Aprovar concede o papel correspondente; revogar retira.
 3. **Veículos**: aprove veículos pedidos por motoristas (situação *Aguardando aprovação*). Placa duplicada é bloqueada automaticamente.
-4. **Linhas**: cadastre manualmente apenas com **fonte oficial** (ex.: SEMOB-DF, ANTT, operadora). Toda linha entra *Aguardando validação*; valide depois de conferir com a fonte.
+4. **Linhas**: cadastre manualmente apenas com **fonte oficial** (ex.: SEMOB-DF, ANTT, operadora). Toda linha entra *Aguardando validação*; valide depois de conferir com a fonte. Em **Sentidos e trajeto**, dentro da linha, cadastre a ida e a volta. O trajeto é gerado sozinho pelas viagens reais (pelo menos 3 pelo mesmo caminho); para corrigir, desenhe tocando no mapa, na ordem em que o ônibus passa. Mudar o trajeto de uma linha validada devolve a linha para *Aguardando validação*.
 
 5. **Ocorrências** (administradores, moderadores e fiscais): **Oficializar** transforma um relato em informação oficial (vermelho no mapa); **Resolvida** e **Descartar** retiram o alerta. Quem relatou só é visível aqui, nunca para o público.
-6. **Pontos de parada:** cadastrados pela API (`POST /admin/stops`, `PUT /admin/variants/{id}/stops`) com fonte oficial. Sem pontos cadastrados, a contagem de passageiros aguardando não aparece. Tela de edição: pendente.
+6. **Pontos de parada:** cadastrados em Terminais e pontos, com fonte oficial. Sem pontos cadastrados, a contagem de passageiros aguardando não aparece.
 
 7. **Importar GTFS** (Painel → Importar GTFS ou `php artisan onibus:import-gtfs arquivo.zip --source=SEMOB-DF`): traz pontos, terminais, linhas, trajetos, sequência de paradas, calendários e horários. Tudo entra "aguardando validação". Reenviar o mesmo feed atualiza.
 8. **Terminais e pontos:** cadastro manual tocando no mapa; aba "Sequência de paradas" define a ordem dos pontos de cada sentido.
-9. **Horários e feriados:** cole a grade ("05:10 05:40 …") por sentido e calendário, com a fonte; cadastre feriados distritais, municipais e móveis.
-10. **Rádio web:** URL oficial do streaming, API Now Playing do AzuraCast e grade de programação (perfil Administrador da rádio).
-11. **Convite:** cada empresa tem um código de convite (Empresas); os profissionais o informam no Perfil. Gere um novo se vazar.
+9. **Horários das empresas:** `php artisan onibus:import-horarios` cadastra empresas, linhas, tarifas e horários da ANTT para o Entorno. A linha aparece ao passageiro com o aviso "aguardando validação": confira a grade e toque em **Validar** para tirar o aviso. As **linhas internas do DF** vêm de outro comando, `php artisan onibus:import-df`, que baixa da SEMOB e atualiza linhas, tarifas e horários internos do DF. Rode de novo quando a SEMOB trocar a tabela: horário vencido some do site sozinho.
+10. **Horários e feriados:** cole a grade ("05:10 05:40 …") por sentido e calendário, com a fonte; cadastre feriados distritais, municipais e móveis.
+11. **Rádio web:** URL oficial do streaming, API Now Playing do AzuraCast e grade de programação (perfil Administrador da rádio).
+12. **Convite:** cada empresa tem um código de convite (Empresas); os profissionais o informam no Perfil. Gere um novo se vazar.
 
 ### Regras de dados
 - **Nunca** cadastrar linha, itinerário ou horário sem fonte. Na dúvida, deixe pendente.
@@ -1659,7 +1781,7 @@ O app conta, de forma agregada e sem identificar o usuário, quantos toques leva
 O endereço principal do ecossistema mostra todos os serviços da Daquebrada num lugar só e cuida do **login central**.
 
 - **Código:** pasta `hub-web/` (React, Vite e Tailwind, como os outros sites). Porta de desenvolvimento: 5190.
-- **Identidade:** a mesma dos outros sites. Amarelo `#FFD500`, preto `#171717`, superfícies no estilo Fluent e a fonte do sistema. A marca é o quadrado amarelo com "DQ".
+- **Identidade:** a mesma dos outros sites. Amarelo `#FFD500`, preto `#171717`, superfícies no estilo Fluent e a fonte do sistema. A logo, por enquanto, é a da Lojas da Quebrada (`hub-web/public/logo-lojas-da-quebrada.webp`), e o superadmin troca em **Admin → Logo do site** sem publicar de novo.
 
 ### Páginas
 
@@ -1690,6 +1812,19 @@ O cadastro de serviços fica em `hub-web/src/services/catalog.ts`, com os mesmos
 Cada site continua com o próprio token, e o login direto em cada site continua funcionando como antes.
 
 **O que não foi feito:** os sites não leem o login do site central sozinhos, sem clique. O login é guardado separadamente em cada endereço, e fazer isso sem clique exigiria mudar todos os sites. O caminho é o site central: entrar uma vez e abrir os serviços por ele.
+
+### Entrar com Daquebrada em outros sistemas (ADR-090)
+
+Vale para a Lojas da Quebrada (`lojas`) e a Loja na Rua (`lojanarua`). Está desligado até ser testado com cada sistema.
+
+1. O sistema cria `state` e `code_verifier` aleatórios, guarda os dois na sessão da pessoa e abre:
+   `https://daquebrada.app.br/auth/conectar?client=lojas&state=…&code_challenge=…&code_challenge_method=S256`
+2. A pessoa entra com o Google, se preciso, e na primeira vez confirma o envio do nome e do e-mail.
+3. Ela volta ao endereço configurado com `?code=…&state=…`. O sistema precisa conferir se o `state` é o mesmo que guardou.
+4. O servidor do sistema chama `POST /api/v1/auth/connect/lojas/token` com `client_secret`, `code` e `code_verifier`. O código vale 60 segundos e uma única vez.
+5. A resposta é `{ sub, name, email, email_verified }`. O sistema procura a conta por `sub`. Se não achar e já existir conta com o mesmo e-mail, pede a senha antiga antes de ligar.
+
+Para ligar, no `backend/.env`: `CONNECT_ENABLED=true`, o segredo (`openssl rand -hex 32`, igual no outro sistema) e o endereço de retorno. Depois, `php artisan migrate` e `php artisan config:cache`. Para desligar, `CONNECT_ENABLED=false`. A pessoa desconecta um sistema em **Minha conta**.
 
 ### Implantação
 
@@ -1728,6 +1863,7 @@ Rádio web com foco no público jovem, usando o **mesmo backend** do Ônibus da 
 - **Salas:** leitura livre; para escrever, login Google + apelido + aceite das regras + declaração de idade mínima.
 - **Moderação** (`/moderacao` e ações direto na sala) para os perfis *Moderador* e *Administrador da rádio*.
 - Login Google pelo mesmo backend (`/auth/google/redirect?app=radio` volta para o site da rádio).
+- **Prévia de links (Open Graph):** robôs do WhatsApp, Facebook, X e outros recebem do Nginx uma página da API com título, descrição e imagem de cada página (início, programação, pedidos, salas, regras, privacidade) e de cada sala. Sem "tocando agora" e sem mensagens. Veja `docs/COMPARTILHAMENTO.md`.
 
 ### Layout do site e ecossistema Daquebrada
 
@@ -1774,7 +1910,7 @@ Painel: **Administração → Rádio: audiência** (`/admin/radio/audiencia`; r�
 
 ### Endpoints
 
-Públicos: `GET /radio-web/now`, `/radio-web/schedule`, `/radio-web/requests`, `/radio-web/chat/rooms`, `/radio-web/chat/rooms/{sala}/messages`.
+Públicos: `GET /radio-web/now`, `/radio-web/schedule`, `/radio-web/requests`, `/radio-web/chat/rooms`, `/radio-web/chat/rooms/{sala}/messages`, `/radio-web/og/{página?}` e `/radio-web/og/sala/{sala}` (prévia para robôs, HTML).
 Com login: `POST /radio-web/requests/{id}`, `GET|PUT /radio-web/chat/me`, `POST /radio-web/chat/rooms/{sala}/messages`, `POST /radio-web/chat/messages/{id}/report`, moderação em `/radio-web/chat/moderation/*`.
 Administração: `/admin/radio/azuracast/*` e `/admin/radio/chat-rooms`. Detalhes em `docs/openapi.yaml`.
 
@@ -1836,7 +1972,7 @@ Identidade própria (amarelo #FFD500, preto e branco da Daquebrada); só a organ
 - **Envie sua pauta:** exige login; só a redação vê. O e-mail do leitor só aparece para os jornalistas se ele autorizar contato.
 - **Expediente e política editorial** e **Privacidade** (textos para revisão jurídica).
 - **RSS** em `https://api.daquebrada.app.br/api/v1/news/feed.xml` (também em `/rss` no portal).
-- **Prévia no WhatsApp e redes sociais:** o Nginx encaminha robôs de prévia de `/materia/{slug}` e `/editoria/{slug}` para uma página da API com as tags Open Graph e X/Twitter. Leitores recebem o site normal. Matéria sem capa usa a imagem padrão do portal. Veja `docs/COMPARTILHAMENTO.md`.
+- **Prévia no WhatsApp e redes sociais:** o Nginx encaminha robôs de prévia de `/materia/{slug}`, `/editoria/{slug}` e das demais páginas (vídeos, últimas, estados/cidades, nacional, busca, expediente, pauta, privacidade) para uma página da API com as tags Open Graph e X/Twitter. Leitores recebem o site normal. A capa vai como JPEG 1200×630 (WebP não aparece no WhatsApp); matéria sem capa usa a imagem padrão do portal. Veja `docs/COMPARTILHAMENTO.md`.
 
 ### Redação (fluxo editorial)
 
@@ -1853,7 +1989,7 @@ Editorias iniciais (editáveis): Quebrada, Mobilidade, Cidade e serviços, Segur
 
 ### Endpoints
 
-Públicos: `GET /news/home`, `/news/categories`, `/news/articles`, `/news/articles/{slug}`, `POST /news/articles/{slug}/view`, `GET /news/feed.xml`, `/news/og/{slug}`.
+Públicos: `GET /news/home`, `/news/categories`, `/news/articles`, `/news/articles/{slug}`, `POST /news/articles/{slug}/view`, `GET /news/feed.xml`, `/news/og/{slug}`, `/news/og/editoria/{slug}`, `/news/og/pagina/{página}/{uf?}/{id?}`.
 Com login: `POST /news/tips`.
 Redação: `/admin/news/articles` (+ `submit`, `publish`, `unpublish`, `cover`), `/admin/news/images`, `/admin/news/categories`, `/admin/news/tips`.
 
@@ -1986,7 +2122,7 @@ Portal de compra e venda de **carros, motos, caminhões e utilitários** do DF e
 - **Página do veículo:**
   - galeria e ficha técnica;
   - itens e histórico (com avisos claros para leilão, sinistro e alienação);
-  - descrição e, quando a integração estiver ligada, o valor de referência da FIPE com a diferença em %;
+  - descrição e, quando o anunciante escolheu a versão, o valor de referência da FIPE com a diferença em %;
   - área aproximada (só para particular), terminal de ônibus validado para o primeiro encontro e simulador de financiamento;
   - contato, denúncia e veículos parecidos.
 - **Contato:**
@@ -1998,7 +2134,7 @@ Portal de compra e venda de **carros, motos, caminhões e utilitários** do DF e
   - CNPJ validado no dígito e **conferido pela moderação**;
   - depois disso a loja ganha selo, página própria com estoque, endereço e horário, 0 km e limite maior de anúncios.
 - **Painel do anunciante:** cadastro, veículos (rascunho, publicar, pausar, renovar, vendi, apagar), fotos e contatos recebidos.
-- **Tabela FIPE:** página de consulta. Só funciona com a integração configurada (ver abaixo).
+- **Tabela FIPE:** página de consulta. Preço por marca, modelo e ano, com o mês de referência (ver abaixo).
 - **Simulador de financiamento** pela Tabela Price, calculado no navegador.
 - **Páginas de ajuda:** compra segura (checklist, golpe do intermediário, vistoria cautelar), regras e privacidade.
 
@@ -2028,12 +2164,20 @@ Portal de compra e venda de **carros, motos, caminhões e utilitários** do DF e
   - revenda mostra o endereço da loja.
 - **Destaque:** o prazo é definido no painel. **Valores comerciais ficam no banco, nunca no código.**
 
-### Tabela FIPE (opcional, NÃO testada)
+### Tabela FIPE
 
-- `FipeClient` consulta uma API de terceiros no formato "FIPE API v2" (`/{cars|motorcycles|trucks}/brands/...`), com cache de 24 h.
-- **Desligada por padrão:** sem `FIPE_API_URL`, o portal esconde a FIPE e as rotas `/carangos/fipe/*` respondem 503.
-- Nenhum preço é inventado: se a consulta falhar, a página não mostra valor de referência.
-- Antes de ligar, decida o provedor (há opções gratuitas com limite e pagas com token), confira os termos de uso e **teste a integração**.
+A FIPE não tem API oficial. `FipeClient` usa a **Fipe API v2** (`https://fipe.parallelum.com.br/api/v2`), serviço de terceiros, testada com dados reais em 24/12/2026.
+
+- **Onde aparece:** página `/tabela-fipe`; no formulário do anúncio, a pessoa escolhe marca, modelo, versão e ano-modelo nas listas e o anúncio guarda `fipe_code` + `fipe_year` (ano e combustível, ex.: `2020-5`; `32000-5` é 0 km); na página do veículo, o valor do mês e a diferença em %.
+- **Modelos por lista:** a FIPE lista versões ("COMPASS LIMITED 2.0 4x2 Flex"), não modelos. `Support/VehicleModels` separa em modelo ("Compass") e versão, e liga a marca do portal à da FIPE. `GET /carangos/models?brand=jeep&type=car` devolve a lista com o número de anúncios (`versions=1` traz as versões). Modelo com nome de duas palavras que saiu cortado: incluir em `PHRASES` e no `VehicleModelsTest`. FIPE desligada ou sem resposta: a busca lista só os modelos anunciados e o anúncio aceita digitar.
+- **Cartões, comparador e painel do vendedor:** mostram o valor FIPE do mês e quanto o preço está acima ou abaixo. O valor fica guardado no anúncio (`fipe_price_cents`, `fipe_month`): a busca nunca consulta o provedor. É gravado ao salvar o anúncio, e o agendador (`carangos:fipe`, de hora em hora) troca quando sai a tabela do mês. Anúncio sem versão escolhida não mostra FIPE.
+- **Mês de referência:** o provedor guarda cada endereço por até 24 dias. Por isso todo pedido leva `reference=<código do mês>` e a lista de meses leva o dia (`d=AAAAMMDD`). Não tirar isso: o preço do mês passado passaria por atual.
+- **Cache próprio:** a resposta vale até sair a referência seguinte (conferida a cada 6 horas).
+- **Limites do provedor:** 500 consultas por dia sem token, 1.000 com o token gratuito (fipe.api.br). O teto próprio (`FIPE_DAILY_LIMIT`) para antes: 480 ou 950.
+- **Falha:** as consultas param por 2 minutos (30 se o provedor avisar excesso) e vale a última resposta guardada, que mostra o próprio mês de referência. Sem nada guardado, o site não mostra valor. Nenhum preço é inventado.
+- **Dúvida de combustível:** anúncio só com o código e mais de um combustível no ano usa o combustível declarado; se ainda houver dúvida, não mostra valor.
+- **Fora do escopo:** consulta por placa (o provedor trata como experimental e a placa é dado sensível aqui) e histórico de preços.
+- **Desligar:** `FIPE_ENABLED=false`.
 
 ### Financiamento
 
@@ -2047,7 +2191,9 @@ O simulador **não sugere taxa de juros**: quem simula informa a taxa que o banc
 | `CARANGOS_LISTING_DAYS` | 60 | dias no ar (renovável a partir de 7 dias antes) |
 | `CARANGOS_LISTINGS_PER_DAY` | 10 | anúncios criados por dia por conta |
 | `CARANGOS_ACTIVE_PRIVATE` / `CARANGOS_ACTIVE_DEALER` | 5 / 300 | veículos ativos |
-| `FIPE_API_URL` / `FIPE_API_TOKEN` | vazio | integração FIPE (opcional) |
+| `FIPE_ENABLED` | true | liga ou desliga a Tabela FIPE |
+| `FIPE_API_URL` / `FIPE_API_TOKEN` | vazio (usa a Fipe API v2, sem token) | provedor e token gratuito, se precisar de mais consultas |
+| `FIPE_DAILY_LIMIT` | 480 sem token, 950 com token | teto diário de consultas ao provedor |
 
 Fotos usam o mesmo disco e qualidade do Imóveis (`REALESTATE_PHOTO_DISK`, `REALESTATE_WEBP_QUALITY`) e a fila `media`. O agendador expira anúncios de hora em hora (`carangos:expire`).
 
@@ -2577,7 +2723,7 @@ Os mesmos filtros (estado → cidade → esfera, `/estados`, `/estado/{uf}/{cida
 **Passageiro**
 1. Abre o site: o mapa mostra os motoristas disponíveis por perto (radar com posição aproximada, sem nome) e quantos há em cada categoria.
 2. Marca embarque e destino (busca do Google pelo backend, lugares recentes ou "marcar no mapa" arrastando o pino).
-3. Vê a lista de motoristas disponíveis com o **preço de cada um** (tabela própria), tempo até chegar, nota, veículo e formas de pagamento. Ordena por mais perto, mais barato ou melhor nota.
+3. Vê a lista de motoristas disponíveis com o **preço de cada um** (tabela própria), tempo até chegar, nota, veículo e formas de pagamento. A lista abre com o **menor preço primeiro** (empate: o mais perto) e pode ser ordenada por mais perto ou melhor nota; quem escolhe é o passageiro. Cada motorista mostra a taxa por km ao lado do total, e o passageiro pode definir até quanto aceita pagar por km para ver só quem está dentro do limite. Se o preço subir depois da cotação, o pedido é recusado e a tela mostra o novo valor.
 4. Escolhe o motorista e a forma de pagamento (dinheiro, Pix ou maquininha do motorista). Entregas e fretes pedem o que será levado, quem recebe e o tamanho; fretes podem ter ajudantes.
 5. O motorista tem 40 s para aceitar. Se recusar ou não responder, o passageiro escolhe outro.
 6. Acompanha o carro no mapa, confere a placa e diz o **PIN de 4 números** para a viagem começar. Chat da corrida, "Compartilhar viagem" (link para família, válido até 1 h depois do fim) e botão de emergência 190.
@@ -2585,7 +2731,7 @@ Os mesmos filtros (estado → cidade → esfera, `/estados`, `/estado/{uf}/{cida
 
 **Motorista**
 1. Entra com a conta Google, preenche dados (cidade pelo IBGE), veículos (placa antiga ou Mercosul, categorias que atende) e envia CNH com EAR, CRLV de cada veículo, antecedentes e selfie com a CNH.
-2. Monta a tabela de preço por categoria (bandeirada, km, minuto, mínima e ajudante no frete) com simulação.
+2. Monta a tabela de preço por categoria (bandeirada, km, minuto, mínima e ajudante no frete) com simulação. Em **Dirigir agora**, um botão deslizante muda só o valor do km, com a contagem real de corridas pedidas na última hora e de motoristas disponíveis perto. Corrida já pedida mantém o preço.
 3. Escolhe formas de pagamento e a chave Pix. Pode ligar a conta Mercado Pago (estrutura para a próxima fase; nada é cobrado pelo app agora).
 4. Manda para a equipe. Aprovado, fica **Disponível** no painel "Dirigir": o site envia a posição a cada 10 s só com a tela aberta (tela fica acesa), recebe o pedido com contagem regressiva, aceita, navega pelo Google Maps ou Waze, marca "Cheguei", digita o PIN, conclui (pode baixar o valor, nunca aumentar) e avalia o passageiro.
 5. Vê corridas feitas, ganhos por dia e por forma de pagamento e adere (ou não) a promoções de desconto.
@@ -2707,6 +2853,62 @@ Documentação oficial lida em 19/12/2026 (nuvemshop.dev): API `https://api.nuve
 - `php scripts/barbearia-selftest.php` — motores puros (horários livres, comissão, cupom, fila, regras de sinal e cancelamento, leitura da Nuvemshop): 7 grupos, 0 falhas aqui.
 - `php artisan test --filter=Barbeiros` — 8 testes de fluxo (publicação e isolamento, agendamento sem duplicidade, caixa e comissão, fila, campanha com aceite e cupom, avaliação/feed/moderação, sincronização Nuvemshop com `Http::fake`, webhook com assinatura errada). **Rodar no servidor.**
 - Site percorrido no navegador (computador e celular) com API simulada: todas as páginas sem erro de console.
+
+<!-- fonte: docs/BOTECOS_DA_QUEBRADA.md -->
+## Botecos da Quebrada
+
+Guia de bares, restaurantes e lanches da quebrada, com o concurso gastronômico **Comida de Boteco's da Quebrada**. Endereço: `botecos.daquebrada.app.br`. Código: `botecos-web/` (site, painel do lojista e área do jurado), `App\Domains\Botecos` (regras), tabelas `bt_*` (migração 000083) e `/admin/botecos` (equipe). Decisão: ADR-100.
+
+Visual: o padrão do ecossistema (amarelo `#FFD500`, preto `#171717`, cinza claro, fonte do sistema), com a barra amarela, o menu lateral e o mosaico iguais aos do Gambiras. A marca é a caneca de chopp no quadrado amarelo; a imagem de compartilhamento sai de `scripts/generate-og-images.py`.
+
+### Quem usa o quê
+
+| Pessoa | Onde | O que faz |
+|---|---|---|
+| Visitante | site público, sem login | busca por prato, lugar ou bairro, categorias, "perto de mim", mapa, página do estabelecimento, concurso |
+| Lojista | `/cadastrar` e `/painel` (conta Google do ecossistema) | dados, ponto no mapa, horário, fotos, cardápio, números da página, inscrição no concurso, prêmios e selos |
+| Jurado | `/jurado` (conta Google do e-mail convidado) | aceita o convite, vê as visitas e envia a ficha pelo celular |
+| Equipe | `/admin/botecos` e `/admin/botecos/concurso` | aprovação, listas, patrocinadores, planos, edições, jurados, visitas, notas, resultado, prêmios e relatórios |
+
+Papéis da equipe (além do superadministrador): **Administrador do Botecos** faz tudo; **Moderador** cuida só dos cadastros e fotos; **Comercial** cuida de patrocinadores, planos, destaques e relatórios. As notas só aparecem para quem organiza o concurso.
+
+### Caminho completo
+
+1. O lojista preenche o cadastro e envia. Falta algo obrigatório: a tela diz o quê.
+2. A equipe aprova, ou pede ajuste com o motivo.
+3. O estabelecimento aparece na busca, no mapa e no sitemap, com página própria em `/estabelecimento/nome-do-boteco`.
+4. O visitante chama no WhatsApp ou abre a rota. O clique é contado no servidor, e o número nunca vai na página.
+5. A equipe cria a edição (datas, regulamento, categorias, pesos e desempates) e publica.
+6. O lojista inscreve um prato e aceita o regulamento. A equipe aprova a inscrição.
+7. A equipe convida os jurados e distribui as visitas. O sistema não deixa jurado avaliar o próprio estabelecimento.
+8. O jurado visita, preenche 16 notas (4 critérios com 4 itens, de 0 a 10, de meio em meio ponto) e envia.
+9. O sistema calcula médias e classificação. Terminado o período, a equipe publica o resultado, que fica congelado.
+10. Os prêmios por colocação são entregues automaticamente aos vencedores, com certificado, selo e, se o prêmio tiver, destaque no portal por um período.
+
+### Regras que não mudam sem aprovação
+
+- **Ficha enviada não se altera.** Cada ficha tem uma assinatura (HMAC) encadeada com a anterior da mesma edição, e o painel avisa se algo foi mexido no banco. Engano se resolve com anulação com motivo, que libera uma ficha nova e fica no histórico.
+- **Notas individuais e comentários dos jurados são internos.** O público vê só a média. Cada consulta às fichas é auditada.
+- **Classificação parcial** só aparece se a edição permitir.
+- **Privacidade:** responsável, e-mail e razão social são criptografados. A posição do visitante serve só para calcular a distância e não é guardada; a do jurado vira só a distância até o endereço. As fotos da visita ficam em disco privado.
+- **Google Meu Negócio:** é só um link. O cadastro não dá acesso à conta Google do estabelecimento.
+- **Destaque pago** aparece como "Patrocinado"; destaque ganho no concurso, como "Destaque premiado". Preço só no banco, e nada é cobrado pelo sistema: a equipe liga o plano depois de receber.
+
+### Nota e desempate
+
+Média do critério = média dos 4 itens. Média da ficha = média dos critérios pelo peso da edição (peso 1 para todos, se nada for mudado). Nota do participante = média das fichas válidas, com 2 casas. O empate segue a ordem escolhida na edição. As contas de conferência foram feitas à mão em `backend/tests/Botecos/engine_cases.php` e rodam com `php scripts/botecos-selftest.php`.
+
+### Busca e compartilhamento
+
+O nginx entrega a robôs (Google, WhatsApp, Facebook) uma página pronta com título, foto, texto e dados schema.org, por `/api/v1/botecos/og/...`. O sitemap sai de `/sitemap.xml`. Painel, área do jurado e certificados ficam fora da busca. A análise de visitas usa as integrações de marketing do ecossistema, só com consentimento.
+
+### Para publicar
+
+Siga a seção Botecos em `docs/CHECKLIST_VPS.md`.
+
+### Testes
+
+`php artisan test --filter=Botecos` (fluxo completo, permissões, integridade das fichas, todas as rotas) e `php scripts/botecos-selftest.php` (notas, desempates e horários).
 
 # Parte 8 — Marceneiros da Quebrada
 
@@ -3602,8 +3804,10 @@ Os três sites usam **o mesmo bloco de tags, na mesma ordem**, e imagens de pré
 | Site | Imagem padrão (1200×630) | Tags |
 |---|---|---|
 | onibus.daquebrada.app.br | `frontend/public/og-image.png` | fixas no `frontend/index.html` |
-| radio.daquebrada.app.br | `radio-web/public/og-image.png` | fixas no `radio-web/index.html` |
-| noticias.daquebrada.app.br | `news-web/public/og-image.png` | fixas no `news-web/index.html` + dinâmicas por matéria e editoria |
+| radio.daquebrada.app.br | `radio-web/public/og-image.png` | fixas no `radio-web/index.html` + dinâmicas por página e por sala |
+| noticias.daquebrada.app.br | `news-web/public/og-image.png` | fixas no `news-web/index.html` + dinâmicas por matéria, editoria e demais páginas |
+| politica.daquebrada.app.br | `politica-web/public/og-image.png` | as mesmas do portal de notícias, com `?portal=politica` |
+| botecos.daquebrada.app.br | `botecos-web/public/og-image.png` | fixas no `botecos-web/index.html` + dinâmicas por estabelecimento e por edição do concurso |
 
 As imagens são geradas por `python3 scripts/generate-og-images.py`: fundo escuro, marca à esquerda, nome em duas linhas, frase e faixa amarela com o endereço. Para mudar uma frase, edite a lista `SITES` e rode de novo.
 
@@ -3618,11 +3822,27 @@ Os sites são montados no navegador e os robôs de prévia não executam JavaScr
 - `og:type` = `article`; imagem = capa da matéria com tamanho e tipo reais (se o armazenamento for local) e legenda como texto alternativo; sem capa, a imagem padrão do portal;
 - `article:published_time`, `article:modified_time`, `article:section` (editoria), um `article:tag` por tag e `author` (assinatura).
 
+A capa da matéria vai para as redes como **JPEG 1200×630** (recorte central, abaixo de 300 KB, sem metadados), gerado na primeira prévia em `news/og/` no disco `public` (`App\Support\Og\OgCoverImage`). Motivo: a redação aceita capa em WebP e PNG grandes, e o WhatsApp e outros robôs não mostram WebP nem imagem pesada. O nome do arquivo vem do caminho da capa: trocou a capa, a prévia antiga é apagada e a URL muda, então as redes buscam a nova. Se o servidor não conseguir gerar (sem GD com JPEG/WebP), vai a capa original.
+
+As demais páginas do portal também têm prévia própria, por `GET /api/v1/news/og/pagina/{página}`: `videos`, `ultimas`, `estados`, `nacional`, `busca`, `expediente`, `envie-sua-pauta`, `privacidade` e `estado/{UF}` ou `estado/{UF}/{id do município}` (nome do estado ou "Município - UF" só da lista do IBGE; fora dela, a prévia padrão). O Política da Quebrada usa as mesmas rotas com `?portal=politica`.
+
+### Rádio (dinâmico)
+
+O Nginx da rádio (`infrastructure/azuracast/nginx-radio.conf`, mapa próprio `$radio_preview_bot` com a mesma lista de robôs) entrega aos robôs `GET /api/v1/radio-web/og/{página}`:
+
+- início: título padrão e a descrição da estação cadastrada no painel;
+- `programacao` (com até 4 nomes de programas da grade), `pedidos`, `salas`, `regras` e `privacidade`;
+- `salas/{slug}` → `/og/sala/{slug}`: nome e descrição da sala ativa. Nunca leva mensagens, apelidos ou quem está na sala.
+
+A prévia nunca mostra "tocando agora": as redes guardam a prévia em cache e a música já teria mudado. Imagem: a padrão da rádio (1200×630).
+
+O código das páginas mínimas é um só (`App\Support\Og\OgHtml`), usado pelo portal e pela rádio, para o bloco sair igual e na mesma ordem.
+
 ### Como testar depois do DNS
 
 1. Depurador de compartilhamento do Facebook: cole o link e clique em "Buscar novamente" (também atualiza a prévia do WhatsApp com o tempo).
 2. Mande o link para você mesmo no WhatsApp e no Telegram.
-3. `curl -A "WhatsApp/2.23" https://noticias.daquebrada.app.br/materia/<slug>` deve devolver as tags.
+3. `curl -A "WhatsApp/2.23" https://noticias.daquebrada.app.br/materia/<slug>` deve devolver as tags. O mesmo vale para `https://noticias.daquebrada.app.br/videos`, `https://radio.daquebrada.app.br/programacao` e `https://radio.daquebrada.app.br/salas/<slug>`.
 
 Prévias ficam em cache nas redes: depois de trocar a capa ou o título, use "Buscar novamente" no depurador.
 
@@ -3757,9 +3977,9 @@ O que o sistema faz para reduzir o risco:
    - Mensagens que falham ficam marcadas e podem ser reenviadas.
    - Uma resposta dada direto pelo celular aparece no histórico como "Pelo celular" e também tira o robô da conversa.
 5. **CRM.** Cada contato tem:
-   - nome no CRM, etapa do funil (Novo, Em atendimento, Qualificado, Proposta, Ganho, Perdido), etiquetas e assunto;
-   - notas internas;
-   - histórico de todos os atendimentos;
+   - nome, empresa, cidade, e-mail, origem, responsável, etiquetas e assunto;
+   - negócios, tarefas e notas internas;
+   - linha do tempo com conversas, negócios, tarefas e notas;
    - opção de bloqueio.
 
    Respostas rápidas são usadas digitando `/atalho`.
@@ -3772,11 +3992,45 @@ O que o sistema faz para reduzir o risco:
    - o que o robô entendeu.
 7. **Auditoria.** Atribuições, transferências, encerramentos, mudanças de configuração, atendentes, perguntas frequentes e ações de conexão ficam registrados.
 
+### Vendas (ADR-096)
+
+- **Hoje:** primeira tela. Mostra quem espera resposta e há quanto tempo, as tarefas atrasadas e do dia, os negócios sem próximo passo e os que passaram da data prevista. Para o administrador, também o que falta configurar.
+- **Negócios:** cada oportunidade tem cliente, valor, responsável, previsão e etapa. No computador, arraste o cartão; no celular, use o seletor. Perder pede o motivo. O valor é opcional e nunca é estimado.
+- **Negócio automático:** quando o cliente pede ao robô para anunciar ou um orçamento de móveis, o negócio entra na primeira etapa. Quem assume a conversa vira responsável. Pode ser desligado em Ajustes › Vendas.
+- **Tarefas:** lembrete para a equipe, com aviso no aparelho enquanto o painel estiver aberto. **O cliente não recebe nada.**
+- **Contatos:** busca, filtros, cadastro à mão e planilha (só administrador). Cadastrar não abre conversa: só dá para responder depois que a pessoa escrever.
+- **Números › Vendas:** vendido, em aberto, taxa de fechamento, valor médio, tempo até fechar, motivos de perda e resultado por pessoa.
+- **Ajustes › Vendas:** etapas do funil e motivos de perda.
+- **Apagar dados (LGPD):** na ficha, só administrador. Apaga cadastro, conversas, negócios, tarefas e notas; fica só o registro na auditoria, sem dados da pessoa.
+
+**Atualização:** ao reiniciar o serviço, as tabelas e colunas novas são criadas sozinhas, e cada contato que já tinha sido movido no funil antigo vira um negócio, uma única vez.
+
+### Arquivos na conversa (ADR-097)
+
+- **Receber:** foto, áudio, vídeo, documento e figurinha são baixados do WhatsApp e aparecem na conversa. A mensagem entra na hora; o arquivo chega logo depois.
+- **Enviar:** foto (JPG, PNG, WebP), vídeo MP4, áudio, gravação de voz pelo microfone, PDF, Word, Excel, PowerPoint, ODT, ODS, TXT e CSV, com legenda. Sempre há uma prévia antes de enviar, e o envio conta no mesmo limite por minuto.
+- **Privacidade:** a foto enviada vira um JPEG novo, sem os dados do aparelho nem a posição do GPS. Os arquivos ficam criptografados com a `WACRM_DATA_KEY` em `WACRM_MEDIA_PATH` (vazio = `/var/lib/wacrm/media`), fora da pasta pública, e só saem para quem tem acesso ao atendimento. Apagar os dados do cliente apaga também os arquivos.
+- **Segurança:** só foto, áudio e vídeo de tipos conhecidos abrem na tela; qualquer outro arquivo é apenas baixado.
+- **Servidor:** precisa do `ffmpeg` (áudio e vídeo) e do bloco do Nginx que aceita até 17 MB só nessa rota. A pasta cresce com o uso: acompanhe o disco e **inclua-a no backup**.
+
+### Ficha, metas e satisfação (ADR-098)
+
+- **Pedidos e anúncios nos sites:** a ficha mostra os pedidos do Marceneiros, as campanhas de publicidade e os anúncios do Carangos, Imóveis e Gambiras das contas com o telefone do cliente. Só aparece para quem já escreveu, e o CRM não guarda cópia. O telefone do cadastro é informado pela própria pessoa: confirme quem é antes de passar informação. Telefone novo ou trocado pode levar 10 minutos para aparecer. Usa o mesmo token interno da situação de pedido.
+- **Metas do mês:** em Números › Vendas, o administrador define a meta da equipe e de cada atendente. Vale todo mês até mudar. Conta só negócio ganho com valor informado.
+- **Pesquisa de satisfação:** ligada em Ajustes › Robô e distribuição (vem **desligada**). Ao encerrar, o cliente recebe uma pergunta de 1 a 5, junto da mensagem de encerramento. Só vai para quem foi atendido por uma pessoa, no máximo uma vez a cada 7 dias, e o atendente pode escolher "Só encerrar". A nota fica na conversa encerrada; qualquer outra mensagem abre conversa nova. Nota 1 ou 2 vira tarefa para quem atendeu. O resultado fica em Números › Atendimento.
+
+### Lista de novidades (ADR-099)
+
+- **Entrar:** em Contatos › Lista de novidades, copie o link ou baixe o QR code e poste no grupo, nos sites ou na loja. Quem toca manda "Quero receber novidades" e entra na lista, com data e origem. Só funciona com o número conectado.
+- **Sair:** a pessoa responde SAIR ou "Não quero receber novidades". A equipe também pode tirar pela ficha, mas não pode incluir ninguém.
+- **Sem extração de grupos:** o CRM ignora grupos e não lê os participantes.
+- **Sem envio:** o CRM **não** manda mensagem para a lista (regra 22). O link de um canal do WhatsApp pode ir junto na confirmação.
+
 ### Acesso
 
 | Quem | O que faz |
 |---|---|
-| Superadmin (papel `super_admin`, configurável em `WACRM_ADMIN_ROLES`) | Vê tudo. Conecta e desconecta o número (QR code). Cadastra até 4 atendentes. Configura o robô, os horários e a distribuição. Edita as dúvidas frequentes e as respostas rápidas. Consulta a auditoria. Só responde clientes se também estiver cadastrado como atendente. |
+| Superadmin (papel `super_admin`, configurável em `WACRM_ADMIN_ROLES`) | Vê tudo. Pode se cadastrar como atendente em "Quero atender". Conecta e desconecta o número (QR code). Cadastra até 4 atendentes. Configura o robô, os horários e a distribuição. Edita as dúvidas frequentes e as respostas rápidas. Consulta a auditoria. Só responde clientes se também estiver cadastrado como atendente. |
 | Atendente (cadastrado pelo e-mail da conta Google) | Atende as conversas, assume, transfere as próprias, devolve à fila, encerra, atualiza o funil e escreve notas. O vínculo com a conta é feito no primeiro acesso, pelo e-mail. |
 | Qualquer outra conta | Não tem acesso. Vê a mensagem "Seu acesso ao atendimento não foi liberado". |
 
@@ -3792,7 +4046,7 @@ sudo install -d -o wacrm -g wacrm -m 700 /var/lib/wacrm
 # 2) Ambiente Python
 cd /var/www/onibus-da-quebrada/whatsapp-crm
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-sudo apt install ffmpeg          # o neonize avisa se faltar (usado para mídia)
+sudo apt install ffmpeg          # obrigatório para enviar áudio e vídeo
 
 # 3) Configuração
 cp .env.example .env && chmod 600 .env && sudo chown wacrm .env
@@ -3812,20 +4066,22 @@ sudo nginx -t && sudo systemctl reload nginx
 
 **Primeiro uso:**
 
-1. Deixe `WACRM_CONNECTOR=simulator` e teste tudo em **Configurações › Simulador**.
+1. Deixe `WACRM_CONNECTOR=simulator` e teste tudo em **Ajustes › Simulador**.
 2. Mude para `WACRM_CONNECTOR=whatsapp_web` e reinicie o processo.
-3. Em **Configurações › Conexão**, leia o QR code com o celular do atendimento (WhatsApp Business › Aparelhos conectados).
+3. Em **Ajustes › Conexão**, leia o QR code com o celular do atendimento (WhatsApp Business › Aparelhos conectados).
 
 **Rodar um processo só:** `--workers 1`. A sessão do WhatsApp vive dentro do processo; com dois processos, a conexão cai.
 
-**Backup:** inclua as tabelas `wa_*` no backup do banco. A sessão em `/var/lib/wacrm/` é opcional: sem ela, basta ler um novo QR code.
+**Backup:** inclua as tabelas `wa_*` no backup do banco e a pasta `/var/lib/wacrm/media`. A sessão em `/var/lib/wacrm/` é opcional: sem ela, basta ler um novo QR code.
 
 ### Testes
 
 ```bash
-cd whatsapp-crm && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q   # 13 testes
+cd whatsapp-crm && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q   # 45 testes
 cd ../backend && php artisan test --filter=WhatsappCrmInternal                                     # endpoint interno
 ```
+
+Para rodar no PostgreSQL, crie um banco **só de teste** (ele é apagado a cada caso) e informe `WACRM_TEST_DATABASE_URL`.
 
 Os testes Python cobrem:
 
@@ -3834,7 +4090,10 @@ Os testes Python cobrem:
 - respostas do robô com dados de ônibus, pedido e notícias;
 - proteção do pedido de outra pessoa;
 - fila, distribuição, tentativa de "roubar" conversa, transferência, falha e reenvio;
-- funil e notas;
+- arquivos recebidos e enviados, com criptografia, tipos recusados e reenvio;
+- negócios, tarefas, contatos, relatório, planilha e exclusão de dados;
+- pedidos e anúncios na ficha, metas do mês e pesquisa de satisfação;
+- entrada e saída da lista de novidades;
 - encerramento e reabertura;
 - SAIR;
 - criptografia no banco;
@@ -3846,8 +4105,8 @@ Os testes Python cobrem:
 
 ### Limites conhecidos
 
-- **Mídia:** fotos, áudios e documentos que chegam aparecem como "[imagem]", "[áudio]" etc. O atendente vê o conteúdo no celular. Baixar e mostrar mídia no painel não foi feito.
-- **Esquema do banco:** as tabelas são criadas pelo próprio serviço (`create_all`). Mudanças futuras de esquema precisam de migração manual, documentada aqui.
+- **Arquivos:** até 16 MB. Mensagem de visualização única não é guardada; localização e contato aparecem só como aviso. Arquivo que falhar ao baixar continua no celular do atendimento.
+- **Esquema do banco:** as tabelas são criadas pelo próprio serviço (`create_all`). Coluna nova opcional entra em `ADDED_COLUMNS` (`wacrm/db.py`); outras mudanças de esquema precisam de migração manual, documentada aqui.
 - **Processo único:** um processo atende um número; mais de um número exige mais de uma instância.
 - **IA:** usa a `GEMINI_API_KEY` do servidor. O uso entra na conta Google dessa chave.
 
@@ -3857,6 +4116,15 @@ Os testes Python cobrem:
 ## Relatório de auditoria — Fase 1
 
 Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (MySQL ausente) · **Sem `vendor/` e sem `node_modules/`** (decisão do responsável).
+
+### 25/12/2026 — Botecos da Quebrada (ADR-100)
+
+- Nomes e rotas: 85 rotas `api.v1[.admin].botecos.*`, todas com controller e chamadas por teste de comportamento. `audit-imports`, `audit-db` e `audit-tenant` sem achado novo do Botecos (três relações `visits()` são falso positivo por nome curto repetido, registradas no script).
+- Acesso: dono só vê o próprio cadastro (404 para o resto), jurado só as próprias visitas, moderador não vê notas nem dinheiro.
+- Privacidade: a API pública não devolve WhatsApp, responsável, e-mail, notas individuais nem comentários (testado).
+- Banco: rodado em SQLite (testes) e PostgreSQL 16 (migração, carga de exemplo e uso pelo navegador).
+- Nginx: configuração validada com `nginx -t` e o bloco do Botecos exercitado localmente (prévia para robôs, sitemap, noindex, CSP).
+- Não testado: login real do Google, tiles do mapa (rede bloqueada no ambiente) e aparelho físico.
 
 ### O que foi verificado
 
@@ -3928,6 +4196,40 @@ Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (My
 - Gemini: conta Google autorizada precisa ser a do login (testado, inclusive e-mail com maiúsculas); `state` de uso único (testado); tokens e chave criptografados e nunca devolvidos (testado); renovação automática do token (testado); limite diário (testado); só perfis da redação (testado); dados do leitor da pauta nunca enviados; resposta passa por `strip_tags`; sugestões do Google em iframe `sandbox` sem scripts.
 - Leituras contadas 1 vez por IP a cada 6 h, só total diário (testado). RSS e páginas Open Graph com escape de HTML/XML; tags de artigo, imagem padrão e prévia de editoria testadas. Os três `index.html` têm exatamente as mesmas tags (conferido por script).
 
+### Auditoria de rotas da API (20/12/2026)
+
+Ambiente: PHP 8.3.6 com `vendor/` instalado, `php artisan route:list`, reflexão sobre as rotas registradas e varredura dos 14 frontends.
+
+| Verificação | Resultado |
+|---|---|
+| Rotas em `/api/v1` | 1.274 (mais 21 do Horizon fora do prefixo, do pacote) |
+| Controller e método existem e são públicos | ✓ todas |
+| Nome de rota: todas nomeadas, sem nome repetido, no padrão `api.v1.<area>.<recurso>.<ação>` | ✓ (exceções do framework: `broadcasting/auth`; `api.v1.health` e `api.v1.config` sem área, por serem globais) |
+| Mesmo método + URI registrado duas vezes | ✓ nenhum |
+| Rota encoberta por outra registrada antes (`/x/{id}` antes de `/x/novo`) | ✓ nenhuma |
+| Parâmetro `{x}` × assinatura do método (model binding com nome diferente, `int` sem `whereNumber`) | ✓ nenhum caso que quebre (2 casos de nome diferente, mas posicionais e corretos) |
+| Rotas privadas (`/admin`, `/me`, `/painel`, moderação, operação) sem `auth:sanctum` | ✓ nenhuma |
+| Escrita pública sem limite de requisições | só `POST /payments/webhook` (esperado: chamado pelo provedor) |
+| Chamadas dos frontends (`api()`, `apiUpload()`, `upload()`, `apiDownload()`) × rotas existentes e método HTTP | ✓ 1.228 chamadas literais em 14 apps, todas casam; 65 caminhos montados em variável conferidos à mão |
+| WhatsApp CRM → API (`/me`, `/lines`, `/news/articles`, `/internal/whatsapp/order-status`) | ✓ |
+| Login central: `FRONTS`, CORS, `config/onibus.php`, `?app=` de cada site e `hub-web/src/services/catalog.ts` | ✓ consistentes |
+| Todas as rotas chamadas como visitante, usuário e superadmin, com corpo vazio e id inexistente | 2 erros 500 achados e corrigidos (abaixo) |
+
+#### Erros corrigidos
+1. **`GET /eventos/og-img/{id}.jpg` respondia 500 sempre.** `EvMedia::visible()` chamava estaticamente o método de instância `visible()` (o model também tem `scopeVisible`, e o nome igual faz o PHP chamar o método comum). Trocado por `EvMedia::query()->visible()`. A prévia de compartilhamento (og:image) dos eventos e coberturas nunca funcionava.
+2. **`POST /messenger/blocks/{userId}` com pessoa inexistente respondia 500** (violação de chave estrangeira). Agora responde 404 "Pessoa não encontrada.".
+
+#### Nomes padronizados
+22 nomes de rota que fugiam da convenção do Laravel usada no resto da API foram renomeados (só o nome; URI e comportamento iguais, e nenhum código chamava esses nomes): `create` → `store`, `delete`/`remove` → `destroy`, `list` → `index`. Afeta `barbeiros.*` (feed, painel, fotos, serviços, produtos, bloqueios, campanhas), `marceneiro.*` (pessoas, entregas, propostas, títulos, máquinas, perfis do ERP, arquivos digitais, equipe) e `ads.list` → `ads.index`.
+
+#### Novo teste permanente
+`tests/Feature/RouteSmokeTest.php`: (a) toda rota de `/api/v1` tem nome no padrão, sem repetição, e aponta para método existente; (b) nenhuma rota responde 500 a corpo vazio ou id inexistente, para visitante, usuário e superadmin (rede externa simulada fora do ar; 503 de integração desligada é aceito). Rota nova entra automaticamente.
+
+#### Pendências (não corrigidas aqui)
+- **691 das 1.274 rotas não são chamadas por nenhum teste** de comportamento; a lista completa por área está em `docs/ROTAS_SEM_TESTE.md`. As maiores lacunas: Marceneiro (207), Admin (183), Profissionais (67, sem nenhum teste), Motorista (43, sem nenhum teste), Eventos (41, sem nenhum teste), Barbeiros (38). O `RouteSmokeTest` só garante que não há 500 na entrada inválida.
+- **Idioma dos caminhos misturado:** Ônibus, Admin, Cultura, Gambiras, Carangos e Imóveis usam caminhos em inglês (`/me/listings`), enquanto Barbeiros, Marceneiro, Motorista e Eventos usam português (`/painel/servicos`, `/coberturas`). Não foi alterado porque mudar URI quebra os apps publicados; manter a escolha de cada módulo e decidir o padrão para módulos novos.
+- Nomes de ação fora do CRUD (`save` para gravação única, `toggle`, `decide`, etc.) foram mantidos por descreverem a ação.
+
 ### Pontos de atenção
 1. `php artisan install:broadcasting` pode tentar reescrever `bootstrap/app.php` e `routes/channels.php`: recusar a sobrescrita.
 2. As versões das dependências foram fixadas em majors conhecidas e estáveis (ex.: React Router 7, Vite 7, TypeScript 5.9), não nas mais recentes do registro npm (React Router 8, Vite 8, TypeScript 7). Atualizar depois de rodar os testes.
@@ -3945,9 +4247,11 @@ Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (My
 
 | Item | Situação | O que falta |
 |---|---|---|
+| Botecos da Quebrada (ADR-100) | API, site, painel do lojista, área do jurado e painel da equipe prontos; testes verdes no SQLite e fluxo percorrido no navegador com PostgreSQL | DNS e certificado de `botecos.daquebrada.app.br` **antes** de publicar os outros sites (o link já aparece no ecossistema); `BOTECOS_FRONTEND_URL`; `php artisan migrate` (000083) e papéis; build do `botecos-web`; recarregar o nginx; provedor de tiles do mapa; login real pelo Google e uma visita de teste com celular de verdade; texto oficial do regulamento e conferência da marca do concurso (parecida com "Comida di Buteco") com advogado; cobrança dos planos (hoje à mão) |
+| Integrações de marketing (ADR-089) | Tela `/admin/marketing`, tags nos 15 sites com consentimento, arquivos de verificação e teste de conexão prontos; `MarketingSettingsTest` (7) e `frontend/tests/marketing.test.ts` (5) verdes | Recarregar o nginx (blocos de verificação e CSP do site central e do Barbeiros); preencher os IDs no painel e conferir cada tag no navegador (Tag Assistant, Meta Pixel Helper, TikTok Pixel Helper); **Meta CAPI, TikTok Events API e GA4 Measurement Protocol não testados com credenciais reais** — usar "Testar conexão" e, depois, definir quais eventos do servidor enviar (cadastro, contato, pedido) com o consentimento de publicidade; verificar o domínio por DNS TXT (Search Console, Meta, Pinterest); enviar sitemaps ao Search Console quando existirem |
 | Barbeiros da Quebrada (ADR-088) | Backend, site, painel e superadmin prontos; motores testados aqui (7 grupos ok) e site percorrido com API simulada | `php artisan migrate` (000070) e `php artisan test --filter=Barbeiros`; DNS e certificado de `barbeiros.daquebrada.app.br`, `BARBEIROS_FRONTEND_URL`, build do `barbeiros-web`; **Mercado Pago**: cadastrar `https://api.daquebrada.app.br/api/v1/barbeiros/mercadopago/retorno` como redirect (`BARBEARIA_MP_REDIRECT_URI`) e o webhook `…/barbeiros/mercadopago/webhook`, testar em sandbox antes de `BARBEARIA_CHECKOUT_ENABLED=true`; **Nuvemshop**: criar o app (`read_products`), preencher `NUVEMSHOP_*`, conectar e sincronizar pelo superadmin |
 | Site central (ADR-087) | `hub-web/` e endpoints `auth/handoff` e `auth/logout-all` prontos | DNS de `daquebrada.app.br` e `www`, certificado com os dois, `HUB_FRONTEND_URL` no backend, build do `hub-web`, `php artisan test --filter=HubLogin`; conferir no celular o "Entrar conectado" em cada site |
-| WhatsApp CRM (ADR-086) | Serviço, robô, painel e testes prontos com simulador; conector QR code monta com o neonize | Instalar conforme `docs/WHATSAPP_CRM.md` (venv, `.env`, `WACRM_DATA_KEY`, token interno nos dois lados, Supervisor, Nginx, `VITE_WHATSAPP_CRM_URL`); testar no simulador; ligar `WACRM_CONNECTOR=whatsapp_web` e ler o QR com um **número dedicado**; `php artisan test --filter=WhatsappCrmInternal`. Risco de bloqueio do número por ser não oficial |
+| WhatsApp CRM (ADR-086) | Serviço, robô, painel e testes prontos com simulador; conector QR code monta com o neonize | Instalar conforme `docs/WHATSAPP_CRM.md` (venv, `.env`, `WACRM_DATA_KEY`, token interno nos dois lados, Supervisor, Nginx, `VITE_WHATSAPP_CRM_URL`); testar no simulador; ligar `WACRM_CONNECTOR=whatsapp_web` e ler o QR com um **número dedicado**; com ele conectado, testar receber e enviar foto, áudio, vídeo e PDF (ADR-097); recarregar o Nginx (rota de arquivos), conferir o `ffmpeg` e incluir `/var/lib/wacrm/media` no backup; decidir se liga a pesquisa de satisfação (ADR-098, vem desligada); `php artisan test --filter=WhatsappCrmInternal`. Risco de bloqueio do número por ser não oficial |
 | Lacunas da auditoria (ADR-085) | Excel, uso/segurança/suporte do superadmin e suporte da marcenaria prontos no código | `php artisan migrate` (000069) e `php artisan test --filter=ErpSupport`; importar uma planilha real de produtos do Excel do escritório |
 | ERP Fase 8 — homologação (ADR-084) | Demo, bateria, auditorias, manuais e comentários prontos no código; auditoria estática ok aqui | `php artisan migrate` (000068); `bash scripts/erp-bateria.sh` e corrigir o que falhar; `php artisan marceneiro:demo --member=…` e seguir o roteiro de `HOMOLOGACAO_ERP.md` por papel. Aprovações genéricas na comunicação (fora proposta, contrato, horas, reembolso e desconto, que já têm aprovação) |
 | ERP Fase 7B — relatórios gerenciais (ADR-083) | Código, motores testados aqui, telas e impressão conferidas com API simulada | `php artisan test --filter=ErpReports` (roda os 29 relatórios com banco real); abrir um .xlsx exportado no Excel do escritório; conferir os números de um mês fechado com o contador |
@@ -3988,6 +4292,9 @@ Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (My
 | Tiles de mapa | Usando estilo demo do MapLibre | Escolher provedor de tiles para produção (o tile.openstreetmap.org não é para alto volume) |
 | OSRM | Não iniciado (Fase 2) | Servidor OSRM próprio ou provedor |
 | Dados SEMOB-DF / ANTT | **Importador GTFS pronto; nenhum feed importado** | Obter o GTFS oficial e rodar `php artisan onibus:import-gtfs` ou enviar em Painel → Importar GTFS; validar no painel |
+| Linhas do Entorno (DF–GO) | 507 linhas de 7 empresas prontas para importar (`onibus:import-horarios`), do Quadro de Horários da ANTT de 14/12/2026 | Rodar no servidor. Ficaram de fora: 74 partidas sem dia marcado na planilha (58 da Amazônia Inter), 4 partidas da 7701 para Taguatinga (número da linha do Gama) e 6 linhas só com tarifa, sem horário (7005, 7705, 7706, 7805, 6303, 6307). A ANTT não diz qual tabela vale em feriado: usamos a de domingo. Quando a ANTT publicar planilha nova, gerar o arquivo de novo |
+| Linhas internas do DF (SEMOB, ADR-094) | Importação pronta e testada com os arquivos reais de 23/12/2026; o download direto só foi testado com simulação | Rodar `php artisan onibus:import-df` no servidor. A SEMOB recusou conexões do ambiente de desenvolvimento: se recusar as do servidor, baixar os dois CSV em um computador no Brasil e usar `--horarios` e `--linhas`. **Rodar de novo depois de 27/12/2026** (4.719 partidas vencem nesse dia e 41 linhas ficam sem horário) e a cada troca de tabela. A SEMOB não informa licença nem data de atualização. A linha 250.3 ficou de fora (sem nome e tarifa). Em 81 linhas divididas entre empresas, só a principal consegue iniciar a operação no app; as de pessoa física ficam sem empresa |
+| Trajeto gerado pelo rastreio (ADR-093) | Pronto e testado com viagens simuladas | `php artisan migrate` (000078); conferir o primeiro trajeto real no painel. Se todos os ônibus saírem da mesma garagem com a operação já iniciada, o caminho da garagem pode entrar no trajeto: iniciar a operação no terminal |
 | Identidade visual Marketplace | Site é SPA; só `theme-color #ffe600` visível | Acesso ao código/manual de marca para alinhar amarelo e tipografia |
 | Ícones PNG | Gerados por script a partir do SVG | Revisão por designer |
 | Web Push (VAPID) | Estrutura pronta (minishlink/web-push), sem chaves | Gerar chaves VAPID, HTTPS, testar em Android e iPhone (iOS só com app instalado, 16.4+) |
@@ -4000,6 +4307,7 @@ Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (My
 | Emissão de nota fiscal | Não implementado | Definir com a contabilidade (o Asaas oferece emissão de NFS-e) |
 | Planos e preços de publicidade | **Nenhum plano é criado automaticamente** | Equipe comercial cadastrar em Admin → Comercial |
 | Google AdSense | Estrutura pronta, só com consentimento | Conta aprovada, `ADSENSE_CLIENT_ID`, slots por espaço; publicar `ads.txt` na raiz do domínio; atualizar a Política de Privacidade (cookies de terceiros) |
+| Conta central nas lojas (ADR-090) | Lado do Daquebrada pronto com teste simulado, desligado | Credenciais do Google; código da Lojas e do ERP que está no ar (mais novo que o GitHub); botão e vínculo em cada um; aviso de exclusão de conta para as lojas; política de privacidade |
 | Marketplace Lojas da Quebrada (API) | Contrato **proposto** em `docs/MARKETPLACE_API.md`; hoje usa destaques manuais | API do Marketplace + chave; login unificado depende de OAuth/OpenID do Marketplace |
 | Rastreadores físicos | Endpoint `POST /api/v1/trackers/positions` com token por aparelho | Configurar o firmware/servidor do fabricante para enviar JSON por HTTPS; protocolos binários (GT06, Teltonika) exigem um conversor intermediário |
 | App nativo (Capacitor) | Projeto base em `mobile/`, não compilado | `npm install`, `cap add android/ios`, permissões (ver `mobile/README.md`), contas Google Play e Apple Developer, declaração de localização em segundo plano |
@@ -4011,7 +4319,7 @@ Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (My
 | Ícones da rádio | Gerados por script | Revisão por designer |
 | Domínio daquebrada.app.br | **Comprado.** Subdomínios definidos: `onibus.` (app), `radio.` (rádio), `noticias.` (portal, reservado), `api.` (API compartilhada) e `azuracast.` (painel e streaming) | Criar registros DNS A/AAAA de cada subdomínio para a VPS; emitir o certificado único (comando no topo de `infrastructure/nginx/production.conf`); no Google Cloud, autorizar `https://api.daquebrada.app.br/api/v1/auth/google/callback` |
 | Portal de notícias | Portal e redação escritos (`news-web/`); **nada publicado**, nenhuma matéria de exemplo | Montar a equipe (perfis Repórter e Editor), preencher o Expediente (responsável, CNPJ, contato), revisão jurídica da política editorial e da privacidade, política de imagens e direitos autorais |
-| Prévia de links (Open Graph) | Mesmo bloco de tags e imagens 1200×630 nos três sites; matérias e editorias com tags dinâmicas | Testar após o DNS (roteiro em `docs/COMPARTILHAMENTO.md`); revisão das imagens por designer |
+| Prévia de links (Open Graph) | Mesmo bloco de tags e imagens 1200×630 nos três sites; matérias (capa em JPEG 1200×630), editorias e demais páginas do portal e da Política com tags dinâmicas; rádio com prévia por página e por sala (`nginx-radio.conf`) | Testar após o DNS (roteiro em `docs/COMPARTILHAMENTO.md`), inclusive uma matéria com capa WebP no WhatsApp; conferir que o PHP do servidor tem GD com JPEG e WebP; revisão das imagens por designer |
 | Vídeos do Facebook | Plugin oficial de vídeo; só vídeos públicos tocam fora do Facebook | Testar com um vídeo real da página da redação; considerar o "embed" oficial também para Instagram, se pedirem |
 | Assistente Gemini | Integração escrita a partir da documentação oficial (OAuth, busca do Google, generateContent); **não testada com o Google** | Ativar a Generative Language API, URI de retorno e escopos no cliente OAuth, usuários de teste ou verificação do app (escopo sensível), faturamento; testar com um jornalista. Definir política interna de uso de IA |
 | Reuniões (Google Meet) | Integração com a Google Calendar API escrita a partir da documentação oficial; **não testada com o Google** | Ativar a Google Calendar API e o escopo `calendar.events` no cliente OAuth; testar com duas contas da redação. O Meet abre em janela ao lado: o Google não permite incorporá-lo em outro site |
@@ -4033,7 +4341,7 @@ Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (My
 - [ ] Messenger: rodar a migração 000025, configurar o Reverb nos três sites (`VITE_REVERB_*`; no portal, `npm install` para laravel-echo/pusher-js), rodar `MessengerTest`, revisar regras e texto de privacidade com o jurídico e definir a equipe de moderação. Ainda não feitos: grupos, anexos, push de mensagem nova com o app fechado (não executado).
 - [ ] Imóveis da Quebrada: DNS e certificado de `imoveis.daquebrada.app.br`, `REALESTATE_FRONTEND_URL` no backend, migração 000026, conferir GD com WebP + exif no PHP da VPS, worker da fila `media`, `npm install && npm run build` em `imoveis-web/`, provedor de tiles para o mapa (`VITE_MAP_STYLE_URL`), revisão jurídica da privacidade e das regras de anúncio, definir preços de destaque no painel comercial e rodar `RealEstateTest` (não executado).
 - [ ] Gambiras da Quebrada: DNS/certificado de `gambiras.daquebrada.app.br` (confirmar se o domínio é `.app.br` ou `.com.br`), `GAMBIRAS_FRONTEND_URL`, migração 000027 + `php artisan db:seed --class=GambirasSeeder`, `npm install && npm run build` em `gambiras-web/`, terminais validados para o ponto de encontro, revisão jurídica das regras/privacidade, equipe de moderação, ajuste das listas de palavras com uso real e rodar `GambirasTest` (não executado). Veículos agora apontam para o Carangos.
-- [ ] Carangos da Quebrada: confirmar o domínio (`carangos.daquebrada.app.br` ou `.com.br`), DNS/certificado, `CARANGOS_FRONTEND_URL`, migração 000028 + `php artisan db:seed --class=CarangosSeeder`, `npm install && npm run build` em `carangos-web/`, revisar a lista de marcas, decidir e contratar (ou não) a API da Tabela FIPE e testar a integração (`FIPE_API_URL`/`FIPE_API_TOKEN`; hoje desligada e NÃO testada), equipe para conferir CNPJ de revendas, revisão jurídica (regras, privacidade, responsabilidade sobre o histórico declarado), definir no banco os valores de destaque/planos para revendas, terminais validados para o primeiro encontro e rodar `CarangosTest` (não executado).
+- [ ] Carangos da Quebrada: confirmar o domínio (`carangos.daquebrada.app.br` ou `.com.br`), DNS/certificado, `CARANGOS_FRONTEND_URL`, migração 000028 + `php artisan db:seed --class=CarangosSeeder`, `npm install && npm run build` em `carangos-web/`, revisar a lista de marcas, rodar a migração 000079 e conferir no servidor se `/tabela-fipe` consulta a FIPE (testada com a API real em 24/12/2026; token gratuito em fipe.api.br só se passar de 500 consultas por dia), equipe para conferir CNPJ de revendas, revisão jurídica (regras, privacidade, responsabilidade sobre o histórico declarado), definir no banco os valores de destaque/planos para revendas, terminais validados para o primeiro encontro e rodar `CarangosTest` (não executado).
 - [ ] Agenda dos Antigos: migração 000029, rodar `CarangosEventsTest` (não executado), definir quem modera eventos (conferir no perfil oficial do organizador), testar o aviso em tempo real com o Reverb ligado (sem Reverb o aviso não chega; a página mostra as novidades quando aberta), revisão jurídica do texto sobre responsabilidade do organizador.
 - [ ] Cultura da Quebrada: confirmar o domínio, DNS/certificado, `CULTURA_FRONTEND_URL`, migração 000030, rodar o seeder de papéis (novo papel `culture_advisor`), `npm install && npm run build` em `cultura-web/`, rodar `CulturaTest` (não executado), cadastrar os planos de assessoria e preços no painel (nenhum preço vem no código), definir equipe de assessoria e de moderação, revisão jurídica (termos da rede, privacidade, contrato da assessoria, sem promessa de aprovação), conferir o guia de leis com a equipe a cada ciclo de editais, testar os players com o CSP de produção e o aviso em tempo real com o Reverb ligado.
 - [ ] **Currículo e compartilhamento:** rodar a migração 000034. Conferir que o disco de fotos (`onibus.realestate.photo_disk`) devolve URL **https** pública, senão Facebook/WhatsApp não mostram a imagem. Testar um perfil real no Depurador de Compartilhamento do Facebook e no WhatsApp (nada disso foi testado contra as redes reais). Se quiser `fb:app_id`, criar o app no Meta for Developers e preencher `CULTURA_FACEBOOK_APP_ID`. O PHP do servidor precisa de GD com FreeType, JPEG e WebP.
@@ -4084,15 +4392,23 @@ Cobertura completa do PROMPT MASTER, item a item: `docs/AUDITORIA_MARCENEIROS.md
 | Antivírus, S3, TURN/chamadas, AdSense no Marceneiros | Código pronto, desligado (ADR-071) | Instalar/credenciar conforme CHECKLIST_VPS bloco 10; conferir em Admin → Marceneiros → Prontidão |
 | Cobrança online de planos e créditos de IA | Recarga de carteira e planos pelo site prontos (Mercado Pago da plataforma, ADR-071), desligados; créditos de IA dependem de conta de IA da plataforma | Decidir o provedor; consultar a documentação oficial de assinaturas antes de implementar |
 
+### Câmera do locutor (servidor de vídeo próprio, ADR-092)
+
+- [ ] Instalar o MediaMTX na VPS (`deploy/video/INSTALAR.md`), com OK do Jones; preencher `RADIO_VIDEO_*` no `.env`.
+- [ ] Testar com o OBS de verdade: chave certa publica, chave errada é recusada, vídeo aparece no site da rádio (Android, iPhone e computador).
+
 
 # Apêndice A — Rotas da API (de docs/openapi.yaml)
 
-Base: `https://api.daquebrada.app.br/api/v1`. 1168 operações documentadas em 36 grupos. “Login” = exige token (Sanctum). A fonte é `docs/openapi.yaml`; rotas internas que não estão lá aparecem em `backend/routes/api.php`.
+Base: `https://api.daquebrada.app.br/api/v1`. 1277 operações documentadas em 38 grupos. “Login” = exige token (Sanctum). A fonte é `docs/openapi.yaml`; rotas internas que não estão lá aparecem em `backend/routes/api.php`.
 
 ## Admin
 
 | Método | Caminho | Para que serve | Login |
 |---|---|---|---|
+| GET | `/admin/brand` | Superadmin: logo do site central | sim |
+| POST | `/admin/brand` | Superadmin: troca a logo (multipart logo PNG/JPG/WebP até 5 MB) e/ou show_name | sim |
+| DELETE | `/admin/brand/logo` | Superadmin: volta à logo padrão | sim |
 | GET | `/admin/cursos` | Admin: cursos (POST cria; GET/PUT/DELETE /{id}; POST /{id}/status; POST /{id}/aulas; POST /{id}/aulas/ordem; PUT/DELETE /aulas/{id}; POST /video-preview) | sim |
 | POST | `/admin/cursos/content-preview` | Admin: vídeos reconhecidos dentro do texto da aula (prévia do editor) | sim |
 | GET | `/admin/eventos` | Admin: filas do Eventos; POST /{parceiro/cobertura/evento}/{id}/decidir, /remocoes/{id}, /comentarios/{id}, /fotos/{id}/ocultar | sim |
@@ -4164,13 +4480,18 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1168 operações documentadas em 3
 | POST | `/admin/imports/gtfs` | Envia GTFS (.zip) para importação em fila | sim |
 | GET | `/admin/lines` | Linhas (incl. pendentes de validação) | sim |
 | POST | `/admin/lines` | Cadastra linha com fonte obrigatória | sim |
+| GET | `/admin/lines/{line}` | Sentidos, trajeto e paradas (também com a linha fora do ar) | sim |
 | PUT | `/admin/lines/{line}` | Atualiza/valida linha | sim |
 | POST | `/admin/lines/{line}/variants` | Cria sentido/itinerário | sim |
+| GET | `/admin/marketing` | Integrações de marketing: provedores, campos (tokens mascarados), sites e verificação (superadmin) | sim |
+| PUT | `/admin/marketing` | Salva valores, apaga (clear), escolhe sites e pausa (superadmin) | sim |
+| POST | `/admin/marketing/test/{provider}` | Evento de teste pela API do servidor (google, meta, tiktok) | sim |
 | GET | `/admin/messenger/reports` | Messenger: denúncias (moderador/superadmin) | sim |
 | POST | `/admin/messenger/reports/{report}/resolve` | Messenger: decide denúncia (arquivar, advertir, suspender) | sim |
 | POST | `/admin/messenger/users/{userId}/unban` | Messenger: reativa acesso | sim |
 | GET | `/admin/occurrences` | Fila de moderação (inclui quem relatou) | sim |
 | PATCH | `/admin/occurrences/{occurrence}` | Oficializa, descarta ou resolve | sim |
+| GET | `/admin/pending` | Painel único: contagem das filas de todos os setores que a pessoa pode tratar | sim |
 | GET | `/admin/profissionais/categories` | Profissionais: áreas e serviços (POST cria) | sim |
 | GET | `/admin/profissionais/overview` | Profissionais: números | sim |
 | GET | `/admin/profissionais/plans` | Profissionais: planos e pacotes (POST cria plano) | sim |
@@ -4203,6 +4524,7 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1168 operações documentadas em 3
 | POST | `/admin/terminals` | Cadastra terminal (fonte obrigatória) | sim |
 | PUT | `/admin/terminals/{terminal}` | Atualiza/valida terminal | sim |
 | PUT | `/admin/variants/{variant}` | Atualiza sentido | sim |
+| POST | `/admin/variants/{variant}/route` | Gera o trajeto pelas viagens reais | sim |
 | GET | `/admin/variants/{variant}/schedules` | Horários do sentido | sim |
 | PUT | `/admin/variants/{variant}/schedules` | Substitui a grade de um calendário (fonte obrigatória) | sim |
 | PUT | `/admin/variants/{variant}/stops` | Define a sequência de pontos do sentido | sim |
@@ -4253,8 +4575,13 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1168 operações documentadas em 3
 
 | Método | Caminho | Para que serve | Login |
 |---|---|---|---|
-| POST | `/auth/handoff` | Login central (ADR-087): código de uso único para abrir outro site já conectado; app da lista fechada | sim |
+| GET | `/auth/connect/{client}` | Conta central (ADR-090): nome do sistema e se a pessoa já autorizou | sim |
+| POST | `/auth/connect/{client}/authorize` | Conta central: autoriza e devolve o endereço de volta com código de uso único (state, code_challenge S256, consent) | sim |
+| POST | `/auth/connect/{client}/token` | Conta central, só servidor para servidor: troca o código pela identidade (client_secret, code, code_verifier) | não |
+| POST | `/auth/handoff` | Login central (ADR-087): código de uso único para abrir outro site já conectado; app da lista fechada; to=painel (só onibus) abre o painel de controle | sim |
 | POST | `/auth/logout-all` | Login central (ADR-087): encerra todos os tokens da conta (todos os sites e aparelhos) | sim |
+| GET | `/me/connections` | Sistemas externos autorizados | sim |
+| DELETE | `/me/connections/{client}` | Desconecta o sistema externo | sim |
 
 ## Barbeiros
 
@@ -4318,6 +4645,96 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1168 operações documentadas em 3
 | POST | `/barbeiros/painel/{shop}/fila` | Adiciona na fila pelo balcão | sim |
 | POST | `/barbeiros/painel/{shop}/pagamentos/ligar` | Liga a conta Mercado Pago da barbearia | sim |
 
+## Botecos
+
+| Método | Caminho | Para que serve | Login |
+|---|---|---|---|
+| GET | `/admin/botecos` | admin overview | sim |
+| POST | `/admin/botecos/avaliacoes/{evaluation}/anular` | admin contest evaluations void | sim |
+| GET | `/admin/botecos/bairros` | admin neighborhoods | sim |
+| POST | `/admin/botecos/bairros` | admin neighborhoods store | sim |
+| DELETE | `/admin/botecos/bairros/{id}` | admin neighborhoods destroy | sim |
+| PUT | `/admin/botecos/bairros/{id}` | admin neighborhoods update | sim |
+| GET | `/admin/botecos/categorias` | admin categories | sim |
+| POST | `/admin/botecos/categorias` | admin categories store | sim |
+| PUT | `/admin/botecos/categorias/{id}` | admin categories update | sim |
+| GET | `/admin/botecos/edicoes` | admin contest editions | sim |
+| POST | `/admin/botecos/edicoes` | admin contest editions store | sim |
+| PUT | `/admin/botecos/edicoes/{id}` | admin contest editions update | sim |
+| GET | `/admin/botecos/edicoes/{id}/avaliacoes` | admin contest evaluations | sim |
+| POST | `/admin/botecos/edicoes/{id}/capa` | admin contest editions cover | sim |
+| GET | `/admin/botecos/edicoes/{id}/classificacao` | admin contest ranking | sim |
+| GET | `/admin/botecos/edicoes/{id}/inscricoes` | admin contest entries | sim |
+| GET | `/admin/botecos/edicoes/{id}/jurados` | admin contest jurors | sim |
+| POST | `/admin/botecos/edicoes/{id}/jurados` | admin contest jurors store | sim |
+| DELETE | `/admin/botecos/edicoes/{id}/jurados/{juror}` | admin contest jurors destroy | sim |
+| GET | `/admin/botecos/edicoes/{id}/premios` | admin contest prizes | sim |
+| POST | `/admin/botecos/edicoes/{id}/premios` | admin contest prizes store | sim |
+| DELETE | `/admin/botecos/edicoes/{id}/premios/{prize}` | admin contest prizes destroy | sim |
+| PUT | `/admin/botecos/edicoes/{id}/premios/{prize}` | admin contest prizes update | sim |
+| POST | `/admin/botecos/edicoes/{id}/premios/{prize}/conceder` | admin contest prizes grant | sim |
+| POST | `/admin/botecos/edicoes/{id}/publicar` | admin contest editions publish | sim |
+| POST | `/admin/botecos/edicoes/{id}/reabrir` | admin contest results reopen | sim |
+| POST | `/admin/botecos/edicoes/{id}/resultado` | admin contest results publish | sim |
+| GET | `/admin/botecos/edicoes/{id}/visitas` | admin contest visits | sim |
+| POST | `/admin/botecos/edicoes/{id}/visitas` | admin contest visits store | sim |
+| POST | `/admin/botecos/edicoes/{id}/visitas/distribuir` | admin contest visits distribute | sim |
+| GET | `/admin/botecos/estabelecimentos` | admin places | sim |
+| GET | `/admin/botecos/estabelecimentos/{id}` | admin places show | sim |
+| POST | `/admin/botecos/estabelecimentos/{id}/decidir` | admin places decide | sim |
+| POST | `/admin/botecos/estabelecimentos/{id}/plano` | admin places plan | sim |
+| POST | `/admin/botecos/fotos/{id}/ocultar` | admin photos hide | sim |
+| POST | `/admin/botecos/inscricoes/{entry}/decidir` | admin contest entries decide | sim |
+| GET | `/admin/botecos/patrocinadores` | admin sponsors | sim |
+| POST | `/admin/botecos/patrocinadores` | admin sponsors store | sim |
+| PUT | `/admin/botecos/patrocinadores/{id}` | admin sponsors update | sim |
+| POST | `/admin/botecos/patrocinadores/{id}/logo` | admin sponsors logo | sim |
+| GET | `/admin/botecos/planos` | admin plans | sim |
+| POST | `/admin/botecos/planos` | admin plans store | sim |
+| PUT | `/admin/botecos/planos/{id}` | admin plans update | sim |
+| GET | `/admin/botecos/relatorios/{type}` | admin reports show | sim |
+| POST | `/admin/botecos/vencedores/{award}/entrega` | admin contest awards deliver | sim |
+| DELETE | `/admin/botecos/visitas/{visit}` | admin contest visits destroy | sim |
+| PATCH | `/admin/botecos/visitas/{visit}` | admin contest visits update | sim |
+| GET | `/botecos/bairros` | Bairros do município | não |
+| GET | `/botecos/catalogo` | Categorias, pagamentos e planos | não |
+| GET | `/botecos/certificados/{code}` | Certificado | não |
+| GET | `/botecos/concurso` | Edições do concurso | não |
+| GET | `/botecos/concurso/{slug}` | Edição, participantes e classificação pública | não |
+| GET | `/botecos/estabelecimentos` | Busca por prato, lugar ou bairro (filtros e distância) | não |
+| GET | `/botecos/estabelecimentos/{slug}` | Página do estabelecimento | não |
+| GET | `/botecos/estabelecimentos/{slug}/ir/{target}` | Redireciona para WhatsApp, rota ou rede e conta o clique | não |
+| POST | `/botecos/estabelecimentos/{slug}/visita` | Conta a visita | não |
+| GET | `/botecos/fichas/{id}/fotos/{n}` | Foto da ficha (link assinado) | não |
+| GET | `/botecos/inicio` | Início do site | não |
+| GET | `/botecos/jurado` | juror mine | sim |
+| POST | `/botecos/jurado/convites/{id}/aceitar` | juror accept | sim |
+| GET | `/botecos/jurado/{edition}` | juror edition | sim |
+| POST | `/botecos/jurado/{edition}/visitas/{visit}/avaliar` | juror evaluate | sim |
+| GET | `/botecos/mapa` | Pontos do mapa | não |
+| GET | `/botecos/og/concurso/{slug}` | Prévia de link da edição | não |
+| GET | `/botecos/og/estabelecimento/{slug}` | Prévia de link do estabelecimento | não |
+| GET | `/botecos/painel` | panel mine | sim |
+| POST | `/botecos/painel` | panel store | sim |
+| GET | `/botecos/painel/{place}` | panel show | sim |
+| PATCH | `/botecos/painel/{place}` | panel update | sim |
+| POST | `/botecos/painel/{place}/cardapio` | panel menu store | sim |
+| DELETE | `/botecos/painel/{place}/cardapio/{id}` | panel menu destroy | sim |
+| PUT | `/botecos/painel/{place}/cardapio/{id}` | panel menu update | sim |
+| POST | `/botecos/painel/{place}/cardapio/{id}/foto` | panel menu photo | sim |
+| GET | `/botecos/painel/{place}/concurso` | panel contest | sim |
+| POST | `/botecos/painel/{place}/concurso` | panel contest enter | sim |
+| POST | `/botecos/painel/{place}/concurso/{id}/desistir` | panel contest withdraw | sim |
+| POST | `/botecos/painel/{place}/concurso/{id}/foto` | panel contest photo | sim |
+| POST | `/botecos/painel/{place}/enviar` | panel submit | sim |
+| POST | `/botecos/painel/{place}/fotos` | panel photos store | sim |
+| DELETE | `/botecos/painel/{place}/fotos/{id}` | panel photos destroy | sim |
+| POST | `/botecos/painel/{place}/imagem/{role}` | panel image | sim |
+| GET | `/botecos/painel/{place}/numeros` | panel metrics | sim |
+| POST | `/botecos/painel/{place}/pausar` | panel pause | sim |
+| GET | `/botecos/selo/{code}.svg` | Selo em SVG | não |
+| GET | `/botecos/sitemap.xml` | Sitemap | não |
+
 ## Carangos
 
 | Método | Caminho | Para que serve | Login |
@@ -4331,10 +4748,10 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1168 operações documentadas em 3
 | GET | `/carangos/events/{id}` | Agenda dos Antigos: evento | não |
 | GET | `/carangos/events/{id}/ics` | Agenda dos Antigos: arquivo .ics (salvar na agenda) | não |
 | POST | `/carangos/events/{id}/report` | Agenda dos Antigos: denúncia | não |
-| GET | `/carangos/fipe/{type}/brands` | Carangos: FIPE marcas (503 se não configurada; integração não testada) | não |
+| GET | `/carangos/fipe/{type}/brands` | Carangos: FIPE marcas (503 se desligada ou sem resposta) | não |
 | GET | `/carangos/fipe/{type}/brands/{brand}/models` | Carangos: FIPE modelos | não |
 | GET | `/carangos/fipe/{type}/brands/{brand}/models/{model}/years` | Carangos: FIPE anos | não |
-| GET | `/carangos/fipe/{type}/brands/{brand}/models/{model}/years/{year}` | Carangos: FIPE preço de referência | não |
+| GET | `/carangos/fipe/{type}/brands/{brand}/models/{model}/years/{year}` | Carangos: FIPE preço de referência do mês (404 se não existir) | não |
 | GET | `/carangos/home` | Carangos: capa (destaques, recentes, motos, revendas) | não |
 | GET | `/carangos/me/advertiser` | Carangos: meu cadastro de anunciante | sim |
 | PUT | `/carangos/me/advertiser` | Carangos: salva cadastro (particular/revenda, 18+, CNPJ) | sim |
@@ -4363,7 +4780,7 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1168 operações documentadas em 3
 | PUT | `/carangos/me/listings/{id}/photos/order` | Carangos: ordem das fotos (a primeira é a capa) | sim |
 | DELETE | `/carangos/me/listings/{id}/photos/{photoId}` | Carangos: apaga foto | sim |
 | POST | `/carangos/me/listings/{id}/{action}` | Carangos: publish / pause / renew / sold | sim |
-| GET | `/carangos/models` | Carangos: modelos já anunciados de uma marca | não |
+| GET | `/carangos/models` | Carangos: modelos de uma marca (FIPE e já anunciados), com o número de anúncios; versions=1 traz as versões | não |
 | GET | `/carangos/og/{id}` | Carangos: Open Graph do veículo (HTML para robôs) | não |
 | GET | `/carangos/search` | Carangos: busca (marca, modelo, ano, preço, km, câmbio, combustível, carroceria, cor, itens, lugar, revenda/particular) | não |
 | GET | `/carangos/{id}` | Carangos: veículo (410 se vendido/fora do ar) | não |
@@ -4621,6 +5038,7 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1168 operações documentadas em 3
 | PUT | `/admin/marcenaria/vitrines/{id}/modulos` | Exceções de módulos do ERP para uma marcenaria | sim |
 | POST | `/admin/marcenaria/vitrines/{id}/plano` | Ativa/renova plano após receber | sim |
 | POST | `/admin/marcenaria/vitrines/{id}/plano/cancelar` | Cancela plano (volta ao gratuito) | sim |
+| POST | `/internal/whatsapp/customer` | WhatsApp CRM (ADR-098): pedidos, campanhas e anúncios das contas com o telefone; token próprio WHATSAPP_CRM_INTERNAL_TOKEN (404 sem token configurado) | não |
 | POST | `/internal/whatsapp/order-status` | WhatsApp CRM (ADR-086): situação de pedido PED- só se o telefone conferir com o do cliente; token próprio WHATSAPP_CRM_INTERNAL_TOKEN (404 sem token configurado) | não |
 | POST | `/marceneiro/assistencia/{ticketId}` | Cliente: nota (após resolvido) ou recado | sim |
 | POST | `/marceneiro/assistencia/{ticketId}/fotos` | Cliente: foto do problema (até 8) | sim |
@@ -5143,6 +5561,7 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1168 operações documentadas em 3
 | POST | `/motorista/painel/corridas/{id}/avaliar` | Motorista avalia o passageiro | sim |
 | POST | `/motorista/painel/corridas/{id}/mensagens` | Mensagem no chat da corrida | sim |
 | POST | `/motorista/painel/corridas/{id}/{action}` | aceitar / recusar / cheguei / iniciar (pin) / concluir (final_cents opcional, só para baixo) / cancelar (reason) | sim |
+| GET | `/motorista/painel/demanda/{category}` | Contagem de corridas pedidas na última hora e de motoristas disponíveis perto (só para quem está disponível) | sim |
 | POST | `/motorista/painel/documentos` | Envia documento (cnh, crlv, criminal, selfie) para o disco privado | sim |
 | POST | `/motorista/painel/enviar` | Manda o cadastro para a equipe | sim |
 | GET | `/motorista/painel/ganhos` | Soma recebida por dia e por forma de pagamento (days) | sim |
@@ -5157,6 +5576,7 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1168 operações documentadas em 3
 | POST | `/motorista/painel/promocoes/{id}` | Adere ou sai de desconto na corrida (join) | sim |
 | POST | `/motorista/painel/tarifas/simular` | Simula corridas de exemplo com a tabela | sim |
 | PUT | `/motorista/painel/tarifas/{category}` | Tabela de preço da categoria (centavos) | sim |
+| PATCH | `/motorista/painel/tarifas/{category}/km` | Muda só o valor do km (per_km_cents), pelo botão deslizante | sim |
 | POST | `/motorista/painel/veiculos` | Novo veículo | sim |
 | DELETE | `/motorista/painel/veiculos/{id}` | Remove veículo | sim |
 | PUT | `/motorista/painel/veiculos/{id}` | Altera veículo (placa/tipo voltam para conferência) | sim |
@@ -5180,6 +5600,8 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1168 operações documentadas em 3
 | GET | `/news/categories` | Editorias ativas | não |
 | GET | `/news/feed.xml` | RSS 2.0 das últimas 30 matérias | não |
 | GET | `/news/home` | Capa: carrossel, vídeos, urgente, destaques, últimas, editorias e mais lidas | não |
+| GET | `/news/og/pagina/estado/{uf}/{id}` | Página Open Graph de estado ou município (lista do IBGE; id opcional) | não |
+| GET | `/news/og/pagina/{page}` | Página Open Graph das listas do portal (videos, ultimas, estados, nacional, busca, expediente, envie-sua-pauta, privacidade); portal=politica | não |
 | GET | `/news/og/{slug}` | Página Open Graph para prévias em redes sociais | não |
 | POST | `/news/tips` | Envia pauta à redação (login; 5 por hora) | sim |
 
@@ -5286,6 +5708,12 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1168 operações documentadas em 3
 | GET | `/profissionais/threads` | Profissionais: conversas | sim |
 | GET | `/profissionais/threads/{id}` | Profissionais: mensagens (POST envia) | sim |
 
+## Public
+
+| Método | Caminho | Para que serve | Login |
+|---|---|---|---|
+| GET | `/brand` | Logo atual do site central (logo_url nulo = padrão) e se mostra o nome | não |
+
 ## Publicidade
 
 | Método | Caminho | Para que serve | Login |
@@ -5308,6 +5736,8 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1168 operações documentadas em 3
 | GET | `/lines` | Catálogo de linhas (com procedência) | não |
 | GET | `/lines/{line}` | Detalhe da linha, sentidos e horários por calendário | não |
 | GET | `/live/vehicles` | Instantâneo das posições ao vivo (atualizações via WebSocket nos canais tracking.live e tracking.line.{id}) | não |
+| GET | `/marketing/tags/{site}` | IDs públicos das tags de marketing do site, por categoria de consentimento (ADR-089) | não |
+| GET | `/marketing/verification/{file}` | Arquivo de verificação do Search Console (google….html) ou BingSiteAuth.xml | não |
 | GET | `/municipalities` | Municípios e regiões administrativas | não |
 | GET | `/occurrences` | Ocorrências ativas (oficiais e colaborativas identificadas; sem quem relatou). Tempo real no canal público `occurrences` | não |
 | GET | `/profissionais/catalog` | Profissionais: áreas, serviços, conselhos e listas | não |
@@ -5389,6 +5819,8 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1168 operações documentadas em 3
 | Método | Caminho | Para que serve | Login |
 |---|---|---|---|
 | GET | `/radio-web/now` | No ar agora: música, capa, ao vivo, ouvintes, próxima, histórico (AzuraCast ou dados do painel) | não |
+| GET | `/radio-web/og/sala/{slug}` | Página Open Graph de uma sala ativa (nome e descrição, nunca mensagens) | não |
+| GET | `/radio-web/og/{page}` | Página Open Graph para robôs (início, programacao, pedidos, salas, regras, privacidade); sem tocando agora | não |
 | GET | `/radio-web/requests` | Músicas que podem ser pedidas (search, page) | não |
 | POST | `/radio-web/requests/{requestId}` | Pede uma música (4 por hora por pessoa) | sim |
 | GET | `/radio-web/schedule` | Agenda do AzuraCast + grade editorial | não |

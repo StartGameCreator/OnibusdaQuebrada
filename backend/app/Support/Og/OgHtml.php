@@ -13,7 +13,7 @@ class OgHtml
 {
     /**
      * @param  array{name: string, tagline: string, desc: string, url: string}  $site  nome, título padrão, descrição padrão e endereço do site
-     * @param  array{type: string, title: string, page_title?: string, description?: ?string, url: string, image?: ?string, image_type?: ?string, image_width?: ?int, image_height?: ?int, image_alt?: ?string, video?: ?string, article?: array}  $m
+     * @param  array{type: string, title: string, page_title?: string, description?: ?string, url: string, image?: ?string, image_type?: ?string, image_width?: ?int, image_height?: ?int, image_alt?: ?string, video?: ?string, article?: array, jsonld?: array, body?: string}  $m  body = conteúdo da página em HTML já escapado (sem ele, a página só redireciona)
      */
     public static function render(array $site, array $m, int $status = 200): Response
     {
@@ -75,11 +75,14 @@ class OgHtml
                 $head .= '<meta '.$attr.'="'.$e($key).'" content="'.$e($value).'">';
             }
         }
+        if (! empty($m['jsonld'])) {
+            $head .= '<script type="application/ld+json">'.json_encode($m['jsonld'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP).'</script>';
+        }
         $title = $m['page_title'] ?? $m['title'];
         $html = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'.$e($title).'</title>'
             .'<link rel="canonical" href="'.$e($m['url']).'">'.$head
-            .'<meta http-equiv="refresh" content="0;url='.$e($m['url']).'"></head>'
-            .'<body><a href="'.$e($m['url']).'">'.$e($title).'</a></body></html>';
+            .(isset($m['body']) ? '' : '<meta http-equiv="refresh" content="0;url='.$e($m['url']).'">').'</head>'
+            .'<body>'.($m['body'] ?? '').'<a href="'.$e($m['url']).'">'.$e($title).'</a></body></html>';
 
         return response($html, $status, ['Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'public, max-age=300']);
     }

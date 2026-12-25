@@ -26,6 +26,11 @@ PG_INT_MAX = {'unsignedTinyInteger': 32767, 'tinyInteger': 32767, 'unsignedSmall
 
 # Achados conferidos à mão na auditoria de 2026-12-13 (não são erros). Novos achados continuam aparecendo.
 REVIEWED = {
+    ('app/Domains/Botecos/Models/Edition.php', "Edition::visits() hasMany espera 'edition_id' em mc_visits, que não existe"): 'falso positivo: a relação usa Botecos\\Models\\Visit (bt_visits); o nome curto repete o do Marceneiros',
+    ('app/Domains/Botecos/Models/Entry.php', "Entry::visits() hasMany espera 'entry_id' em mc_visits, que não existe"): 'falso positivo: a relação usa Botecos\\Models\\Visit (bt_visits); o nome curto repete o do Marceneiros',
+    ('app/Domains/Botecos/Models/Juror.php', "Juror::visits() hasMany espera 'juror_id' em mc_visits, que não existe"): 'falso positivo: a relação usa Botecos\\Models\\Visit (bt_visits); o nome curto repete o do Marceneiros',
+    ('app/Http/Controllers/Api/V1/Admin/BotecosAdminController.php', "usa ->distinct(): confira que nenhuma coluna json entra no SELECT (json não tem igualdade no PostgreSQL)"): 'revisado: distinct só sobre neighborhood (pluck), sem json',
+    ('app/Http/Controllers/Api/V1/Botecos/BotecosController.php', "usa ->distinct(): confira que nenhuma coluna json entra no SELECT (json não tem igualdade no PostgreSQL)"): 'revisado: distinct só sobre neighborhood (pluck), sem json',
     ('app/Domains/Barbearia/Services/SocialService.php', "coluna 'id' não existe em bb_post_likes"): 'falso positivo: pluck(id) de uma Collection de posts usado no whereIn(post_id)',
     ('app/Http/Controllers/Api/V1/Barbeiros/BarbeirosPanelController.php', "coluna 'coupon_id' não existe em bb_coupons"): 'falso positivo: pluck de campanhas (Collection) em Coupon::whereIn(id)',
     ('app/Http/Controllers/Api/V1/Barbeiros/BarbeirosPanelController.php', "coluna 'store_product_id' não existe em bb_store_products"): 'falso positivo: pluck de campanhas (Collection) em StoreProduct::whereIn(id)',

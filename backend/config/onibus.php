@@ -213,6 +213,16 @@ return [
     'marceneiro_frontend_url' => env('MARCENEIRO_FRONTEND_URL', 'http://127.0.0.1:5185'),
     'barbeiros_frontend_url' => env('BARBEIROS_FRONTEND_URL', 'http://127.0.0.1:5191'),
 
+    'botecos_frontend_url' => env('BOTECOS_FRONTEND_URL', 'http://127.0.0.1:5192'),
+
+    // Botecos da Quebrada (ADR-100). Limites operacionais; preços de planos ficam em bt_plans.
+    'botecos' => [
+        'timezone' => env('BOTECOS_TIMEZONE', 'America/Sao_Paulo'),
+        'photo_disk' => env('BOTECOS_PHOTO_DISK', env('REALESTATE_PHOTO_DISK', 'public')),
+        'max_places_per_owner' => 5,
+        'max_photos' => 24,
+        'max_menu_items' => 200,
+    ],
     // Barbeiros da Quebrada (ADR-088). Limites operacionais (não comerciais). Sinal online desligado até testar no sandbox.
     'barbearia' => [
         'checkout_enabled' => (bool) env('BARBEARIA_CHECKOUT_ENABLED', false),

@@ -1,11 +1,11 @@
-import { Building2, Bus, CarFront, CarTaxiFront, GraduationCap, Hammer, Landmark, Megaphone, Music, Newspaper, PartyPopper, Radio, Repeat2, Scissors, ShoppingBag, Wrench, type LucideIcon } from 'lucide-react'
+import { Beer, Building2, Bus, CarFront, CarTaxiFront, GraduationCap, Hammer, Landmark, Megaphone, Music, Newspaper, PartyPopper, Radio, Repeat2, Scissors, ShoppingBag, Wrench, type LucideIcon } from 'lucide-react'
 import { ECOSYSTEM } from '@/ecosystem'
 
 /**
  * Mosaico de botões do ecossistema Daquebrada (4 por fila), sempre sobre fundo escuro: menu
  * lateral de todos os sites e rodapé da maioria. Arquivo idêntico em frontend, radio-web, news-web,
  * politica-web, imoveis-web, gambiras-web, carangos-web, cultura-web, profissionais-web,
- * cursos-web, eventos-web, motorista-web e marceneiro-web.
+ * cursos-web, eventos-web, motorista-web, marceneiro-web e botecos-web.
  */
 type Key = keyof typeof ECOSYSTEM
 
@@ -25,6 +25,7 @@ const TILES: Record<Key, [LucideIcon, string]> = {
   motorista: [CarTaxiFront, 'Motorista'],
   marceneiro: [Hammer, 'Marceneiros'],
   barbeiros: [Scissors, 'Barbeiros'],
+  botecos: [Beer, 'Botecos'],
   anuncie: [Megaphone, 'Anuncie'],
 }
 

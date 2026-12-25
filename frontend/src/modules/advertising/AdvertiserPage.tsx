@@ -19,6 +19,7 @@ export const PLACEMENT_LABEL: Record<string, string> = {
   line_context: 'Anúncio na linha', offers: 'Ofertas e cupons', radio: 'Patrocínio da rádio',
   radio_site_banner: 'Site da rádio: banner', radio_site_stores: 'Site da rádio: vitrine de lojistas',
   news_banner: 'Portal de notícias: banner', news_feed: 'Portal de notícias: card no feed',
+  botecos_banner: 'Botecos: banner patrocinado',
   marceneiro_banner: 'Marceneiros: banner patrocinado', marceneiro_fornecedores: 'Marceneiros: fornecedor patrocinado no painel',
 }
 export const STATUS_LABEL: Record<string, string> = {

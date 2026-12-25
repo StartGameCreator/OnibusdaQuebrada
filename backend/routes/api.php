@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\BarbeariaAdminController;
+use App\Http\Controllers\Api\V1\Admin\BotecosAdminController;
+use App\Http\Controllers\Api\V1\Admin\BotecosContestController;
 use App\Http\Controllers\Api\V1\Admin\BrandSettingsController;
 use App\Http\Controllers\Api\V1\Admin\BusStopController;
 use App\Http\Controllers\Api\V1\Admin\CarangosModerationController;
@@ -56,6 +58,9 @@ use App\Http\Controllers\Api\V1\Auth\PasswordLinkController;
 use App\Http\Controllers\Api\V1\Barbeiros\BarbeirosController;
 use App\Http\Controllers\Api\V1\Barbeiros\BarbeirosHooksController;
 use App\Http\Controllers\Api\V1\Barbeiros\BarbeirosPanelController;
+use App\Http\Controllers\Api\V1\Botecos\BotecosController;
+use App\Http\Controllers\Api\V1\Botecos\BotecosJurorController;
+use App\Http\Controllers\Api\V1\Botecos\BotecosPanelController;
 use App\Http\Controllers\Api\V1\Carangos\CarangosMeController;
 use App\Http\Controllers\Api\V1\Carangos\CarangosPublicController;
 use App\Http\Controllers\Api\V1\Carangos\CarEventsController;
@@ -416,6 +421,28 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('mercadopago/callback', 'mpCallback')->middleware('throttle:30,1')->name('mp.callback');
     });
 
+    // ─── Botecos da Quebrada (ADR-100): guia público, concurso, certificados, prévia de link e sitemap ───
+    Route::prefix('botecos')->name('botecos.')->middleware('throttle:180,1')->group(function () {
+        Route::controller(BotecosController::class)->group(function () {
+            Route::get('inicio', 'home')->name('home');
+            Route::get('catalogo', 'catalog')->name('catalog');
+            Route::get('bairros', 'neighborhoods')->name('neighborhoods');
+            Route::get('estabelecimentos', 'search')->name('search');
+            Route::get('mapa', 'map')->middleware('throttle:60,1')->name('map');
+            Route::get('estabelecimentos/{slug}', 'show')->where('slug', '[a-z0-9-]{1,80}')->name('show');
+            Route::post('estabelecimentos/{slug}/visita', 'visit')->where('slug', '[a-z0-9-]{1,80}')->middleware('throttle:60,1')->name('visit');
+            Route::get('estabelecimentos/{slug}/ir/{target}', 'go')->where(['slug' => '[a-z0-9-]{1,80}', 'target' => 'whatsapp|rota|google|instagram|facebook'])->middleware('throttle:60,1')->name('go');
+            Route::get('concurso', 'editions')->name('editions');
+            Route::get('concurso/{slug}', 'edition')->where('slug', '[a-z0-9-]{1,80}')->name('editions.show');
+            Route::get('certificados/{code}', 'certificate')->where('code', '[A-Za-z]{2}-[A-Za-z0-9]{8}')->middleware('throttle:60,1')->name('certificates.show');
+            Route::get('selo/{code}.svg', 'seal')->where('code', '[A-Za-z]{2}-[A-Za-z0-9]{8}')->name('seal');
+            Route::get('og/estabelecimento/{slug}', 'ogPlace')->where('slug', '[a-z0-9-]{1,80}')->name('og.place');
+            Route::get('og/concurso/{slug}', 'ogEdition')->where('slug', '[a-z0-9-]{1,80}')->name('og.edition');
+            Route::get('sitemap.xml', 'sitemap')->name('sitemap');
+        });
+        Route::get('fichas/{id}/fotos/{n}', [BotecosJurorController::class, 'photo'])->whereNumber(['id', 'n'])->middleware('signed')->name('sheets.photo');
+    });
+
     // ─── Barbeiros da Quebrada (ADR-088): vitrine pública, fila sem login, feed, loja e retornos de terceiros ───
     Route::prefix('barbeiros')->name('barbeiros.')->group(function () {
         Route::controller(BarbeirosController::class)->middleware('throttle:120,1')->group(function () {
@@ -498,6 +525,35 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('meus-projetos-digitais/{orderId}/arquivos/{fileId}/link', 'link')->whereNumber('orderId')->whereUuid('fileId')->middleware('throttle:30,1')->name('digital.link');
         });
         // ERP (ADR-085): suporte da plataforma para a marcenaria
+        // ─── Botecos da Quebrada (ADR-100): painel do lojista e painel do jurado ───
+        Route::prefix('botecos/painel')->name('botecos.panel.')->controller(BotecosPanelController::class)->group(function () {
+            Route::get('/', 'mine')->name('mine');
+            Route::post('/', 'create')->middleware('throttle:10,60')->name('store');
+            Route::prefix('{place}')->whereNumber('place')->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::patch('/', 'update')->middleware('throttle:60,1')->name('update');
+                Route::post('enviar', 'submit')->name('submit');
+                Route::post('pausar', 'pause')->name('pause');
+                Route::post('imagem/{role}', 'image')->whereIn('role', ['logo', 'capa'])->middleware('throttle:20,1')->name('image');
+                Route::post('fotos', 'addPhoto')->middleware('throttle:40,1')->name('photos.store');
+                Route::delete('fotos/{id}', 'deletePhoto')->whereNumber('id')->name('photos.destroy');
+                Route::post('cardapio', 'saveItem')->middleware('throttle:60,1')->name('menu.store');
+                Route::put('cardapio/{id}', 'saveItem')->whereNumber('id')->name('menu.update');
+                Route::post('cardapio/{id}/foto', 'itemPhoto')->whereNumber('id')->middleware('throttle:40,1')->name('menu.photo');
+                Route::delete('cardapio/{id}', 'deleteItem')->whereNumber('id')->name('menu.destroy');
+                Route::get('numeros', 'metrics')->name('metrics');
+                Route::get('concurso', 'contest')->name('contest');
+                Route::post('concurso', 'enter')->middleware('throttle:20,1')->name('contest.enter');
+                Route::post('concurso/{id}/foto', 'dishPhoto')->whereNumber('id')->middleware('throttle:20,1')->name('contest.photo');
+                Route::post('concurso/{id}/desistir', 'withdraw')->whereNumber('id')->name('contest.withdraw');
+            });
+        });
+        Route::prefix('botecos/jurado')->name('botecos.juror.')->controller(BotecosJurorController::class)->group(function () {
+            Route::get('/', 'mine')->name('mine');
+            Route::post('convites/{id}/aceitar', 'accept')->whereNumber('id')->name('accept');
+            Route::get('{edition}', 'edition')->whereNumber('edition')->name('edition');
+            Route::post('{edition}/visitas/{visit}/avaliar', 'evaluate')->whereNumber(['edition', 'visit'])->middleware('throttle:20,1')->name('evaluate');
+        });
         // ─── Barbeiros da Quebrada (ADR-088): cliente logado ───
         Route::prefix('barbeiros')->name('barbeiros.')->controller(BarbeirosController::class)->group(function () {
             Route::post('barbearias/{slug}/agendar', 'book')->where('slug', '[a-z0-9-]{2,80}')->middleware('throttle:20,1')->name('book');
@@ -1010,6 +1066,61 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::delete('equipe/{id}', 'memberRemove')->whereNumber('id')->name('members.destroy');
             Route::get('avaliacoes', 'reviews')->name('reviews');
             Route::post('avaliacoes/{id}/resposta', 'reviewReply')->whereNumber('id')->name('reviews.reply');
+        });
+        Route::prefix('admin/botecos')->name('admin.botecos.')->group(function () {
+            Route::controller(BotecosAdminController::class)->group(function () {
+                Route::get('/', 'overview')->name('overview');
+                Route::get('estabelecimentos', 'places')->name('places');
+                Route::get('estabelecimentos/{id}', 'place')->whereNumber('id')->name('places.show');
+                Route::post('estabelecimentos/{id}/decidir', 'decide')->whereNumber('id')->name('places.decide');
+                Route::post('estabelecimentos/{id}/plano', 'plan')->whereNumber('id')->name('places.plan');
+                Route::post('fotos/{id}/ocultar', 'hidePhoto')->whereNumber('id')->name('photos.hide');
+                Route::get('categorias', 'categories')->name('categories');
+                Route::post('categorias', 'saveCategory')->name('categories.store');
+                Route::put('categorias/{id}', 'saveCategory')->whereNumber('id')->name('categories.update');
+                Route::get('bairros', 'neighborhoods')->name('neighborhoods');
+                Route::post('bairros', 'saveNeighborhood')->name('neighborhoods.store');
+                Route::put('bairros/{id}', 'saveNeighborhood')->whereNumber('id')->name('neighborhoods.update');
+                Route::delete('bairros/{id}', 'deleteNeighborhood')->whereNumber('id')->name('neighborhoods.destroy');
+                Route::get('patrocinadores', 'sponsors')->name('sponsors');
+                Route::post('patrocinadores', 'saveSponsor')->name('sponsors.store');
+                Route::put('patrocinadores/{id}', 'saveSponsor')->whereNumber('id')->name('sponsors.update');
+                Route::post('patrocinadores/{id}/logo', 'sponsorLogo')->whereNumber('id')->name('sponsors.logo');
+                Route::get('planos', 'plans')->name('plans');
+                Route::post('planos', 'savePlan')->name('plans.store');
+                Route::put('planos/{id}', 'savePlan')->whereNumber('id')->name('plans.update');
+                Route::get('relatorios/{type}', 'report')->where('type', '[a-z]+')->middleware('throttle:20,1')->name('reports.show');
+            });
+            Route::controller(BotecosContestController::class)->name('contest.')->group(function () {
+                Route::get('edicoes', 'editions')->name('editions');
+                Route::post('edicoes', 'saveEdition')->name('editions.store');
+                Route::prefix('edicoes/{id}')->whereNumber('id')->group(function () {
+                    Route::put('/', 'saveEdition')->name('editions.update');
+                    Route::post('publicar', 'publishEdition')->name('editions.publish');
+                    Route::post('capa', 'cover')->name('editions.cover');
+                    Route::get('inscricoes', 'entries')->name('entries');
+                    Route::get('jurados', 'jurors')->name('jurors');
+                    Route::post('jurados', 'inviteJuror')->middleware('throttle:60,1')->name('jurors.store');
+                    Route::delete('jurados/{juror}', 'removeJuror')->whereNumber('juror')->name('jurors.destroy');
+                    Route::get('visitas', 'visits')->name('visits');
+                    Route::post('visitas', 'assignVisits')->name('visits.store');
+                    Route::post('visitas/distribuir', 'distributeVisits')->name('visits.distribute');
+                    Route::get('avaliacoes', 'evaluations')->name('evaluations');
+                    Route::get('classificacao', 'ranking')->name('ranking');
+                    Route::post('resultado', 'publishResults')->name('results.publish');
+                    Route::post('reabrir', 'reopen')->name('results.reopen');
+                    Route::get('premios', 'prizes')->name('prizes');
+                    Route::post('premios', 'savePrize')->name('prizes.store');
+                    Route::put('premios/{prize}', 'savePrize')->whereNumber('prize')->name('prizes.update');
+                    Route::delete('premios/{prize}', 'deletePrize')->whereNumber('prize')->name('prizes.destroy');
+                    Route::post('premios/{prize}/conceder', 'grant')->whereNumber('prize')->name('prizes.grant');
+                });
+                Route::post('inscricoes/{entry}/decidir', 'decideEntry')->whereNumber('entry')->name('entries.decide');
+                Route::patch('visitas/{visit}', 'scheduleVisit')->whereNumber('visit')->name('visits.update');
+                Route::delete('visitas/{visit}', 'removeVisit')->whereNumber('visit')->name('visits.destroy');
+                Route::post('avaliacoes/{evaluation}/anular', 'voidEvaluation')->whereNumber('evaluation')->name('evaluations.void');
+                Route::post('vencedores/{award}/entrega', 'deliver')->whereNumber('award')->name('awards.deliver');
+            });
         });
         Route::prefix('admin/barbearia')->name('admin.barbearia.')->controller(BarbeariaAdminController::class)->group(function () {
             Route::get('/', 'overview')->name('overview');

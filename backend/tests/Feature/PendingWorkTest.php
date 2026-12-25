@@ -38,6 +38,7 @@ class PendingWorkTest extends TestCase
         $this->assertEqualsCanonicalizing(['news_tips'], $this->keysFor('news_reporter'));
         $this->assertEqualsCanonicalizing(['workshops', 'wood_suppliers', 'wood_support'], $this->keysFor('woodwork_admin'));
         $this->assertEqualsCanonicalizing(['culture_advisories'], $this->keysFor('culture_advisor'));
+        $this->assertEqualsCanonicalizing(['boteco_places', 'boteco_entries'], $this->keysFor('boteco_admin'));
         $this->assertSame([], $this->keysFor('radio_admin'));
         $commercial = $this->keysFor('commercial_manager');
         $this->assertContains('campaigns', $commercial);

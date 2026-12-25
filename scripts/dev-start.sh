@@ -30,11 +30,11 @@ start queue    "$ROOT/backend"  php artisan queue:work --tries=3
 start schedule "$ROOT/backend"  php artisan schedule:work
 start web      "$ROOT/frontend" npm run dev -- --host 127.0.0.1 --port 5173
 # Demais sites (só os que já têm node_modules). Uso: scripts/dev-start.sh [app ...] para iniciar só alguns.
-SITES=(radio-web:5174 news-web:5175 imoveis-web:5176 gambiras-web:5177 carangos-web:5178 cultura-web:5179 profissionais-web:5180 cursos-web:5181 eventos-web:5182 politica-web:5183 motorista-web:5184 marceneiro-web:5185)
+SITES=(radio-web:5174 news-web:5175 imoveis-web:5176 gambiras-web:5177 carangos-web:5178 cultura-web:5179 profissionais-web:5180 cursos-web:5181 eventos-web:5182 politica-web:5183 motorista-web:5184 marceneiro-web:5185 botecos-web:5192)
 for item in "${SITES[@]}"; do
   app="${item%%:*}"; port="${item##*:}"
   if [ "$#" -gt 0 ] && [[ ! " $* " =~ " $app " ]]; then continue; fi
   [ -d "$ROOT/$app/node_modules" ] && start "${app%-web}" "$ROOT/$app" npm run dev -- --host 127.0.0.1 --port "$port"
 done
 
-echo "API: http://127.0.0.1:8000/api/v1/health  |  Ônibus: http://127.0.0.1:5173  |  Marceneiros: http://127.0.0.1:5185  (portas 5174–5185 para os demais sites)"
+echo "API: http://127.0.0.1:8000/api/v1/health  |  Ônibus: http://127.0.0.1:5173  |  Marceneiros: http://127.0.0.1:5185  (portas 5174–5185 e 5192 para os demais sites)"

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /painel
+Disallow: /jurado
+Disallow: /auth/
+
+Sitemap: https://botecos.daquebrada.app.br/sitemap.xml

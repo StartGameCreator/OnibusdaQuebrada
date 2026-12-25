@@ -31,7 +31,7 @@ Start-Svc 'schedule' $backend 'php' @('artisan', 'schedule:work')
 $npm = (Get-Command npm.cmd -ErrorAction SilentlyContinue).Source
 if (-not $npm) { $npm = 'npm' }
 $sites = [ordered]@{ 'frontend' = 5173; 'radio-web' = 5174; 'news-web' = 5175; 'imoveis-web' = 5176; 'gambiras-web' = 5177; 'carangos-web' = 5178; 'cultura-web' = 5179
-  'profissionais-web' = 5180; 'cursos-web' = 5181; 'eventos-web' = 5182; 'politica-web' = 5183; 'motorista-web' = 5184; 'marceneiro-web' = 5185 }
+  'profissionais-web' = 5180; 'cursos-web' = 5181; 'eventos-web' = 5182; 'politica-web' = 5183; 'motorista-web' = 5184; 'marceneiro-web' = 5185; 'botecos-web' = 5192 }
 foreach ($app in $sites.Keys) {
   if ($Apps.Count -gt 0 -and $app -ne 'frontend' -and -not ($Apps -contains $app)) { continue }
   $dir = Join-Path $Root $app

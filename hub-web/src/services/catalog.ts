@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Briefcase, Building2, Bus, Car, CarTaxiFront, GraduationCap, Hammer, Landmark, Megaphone, Music, Newspaper, PartyPopper, Radio, Repeat2, Scissors, ShoppingBag, Wrench } from 'lucide-react'
+import { Beer, Briefcase, Building2, Bus, Car, CarTaxiFront, GraduationCap, Hammer, Landmark, Megaphone, Music, Newspaper, PartyPopper, Radio, Repeat2, Scissors, ShoppingBag, Wrench } from 'lucide-react'
 
 /**
  * Catálogo do site central. Endereços iguais aos de `ecosystem.ts` dos outros sites.
@@ -31,8 +31,8 @@ export const CATEGORIES: Category[] = [
     title: 'O dinheiro girando perto de casa', text: 'Lojas da região, classificados para vender, trocar e doar, carros e imóveis para quem quer comprar ou alugar.' },
   { id: 'trabalho', name: 'Trabalho e serviços', hint: 'Contratar, aprender e trabalhar', icon: Wrench,
     title: 'Quem faz encontra quem precisa', text: 'Profissionais da região com orçamento grátis, marceneiros para móveis planejados, barbearias com horário marcado e cursos gratuitos para aprender uma profissão.' },
-  { id: 'cultura', name: 'Cultura e lazer', hint: 'Artistas, festas e agenda', icon: Music,
-    title: 'A cultura que nasce aqui, com palco', text: 'Espaço para artistas, grupos e projetos culturais, cobertura das festas e a agenda do que vai rolar.' },
+  { id: 'cultura', name: 'Cultura e lazer', hint: 'Artistas, festas, bares e agenda', icon: Music,
+    title: 'A cultura que nasce aqui, com palco', text: 'Espaço para artistas, grupos e projetos culturais, cobertura das festas, a agenda do que vai rolar e os botecos da região.' },
   { id: 'negocios', name: 'Para o seu negócio', hint: 'Divulgue e venda mais', icon: Megaphone,
     title: 'Seu negócio visto pela vizinhança', text: 'Anúncios no app, na rádio e nos portais, e caminhos para profissionais e empresas da região crescerem com a gente.' },
 ]
@@ -68,6 +68,8 @@ export const SERVICES: Service[] = [
     features: ['Bandas, MCs, DJs, grafite, dança e teatro', 'Agenda de shows e projetos', 'Mostre seu trabalho artístico'] },
   { id: 'eventos', app: 'eventos', name: 'Eventos da Quebrada', url: 'https://eventos.daquebrada.app.br', tagline: 'Fotos das festas e a agenda da noite', icon: PartyPopper, category: 'cultura',
     features: ['Cobertura das festas com fotos e vídeos', 'Agenda dos próximos eventos', 'Ache o rolê do fim de semana'] },
+  { id: 'botecos', app: 'botecos', name: 'Botecos da Quebrada', url: 'https://botecos.daquebrada.app.br', tagline: 'Bares, restaurantes e o concurso de comida de boteco', icon: Beer, category: 'cultura',
+    features: ['Cardápio, horário, mapa e WhatsApp', 'Concurso com jurados e classificação', 'Dono de boteco? Cadastre-se de graça'] },
   { id: 'anuncie', name: 'Anuncie na Daquebrada', url: 'https://onibus.daquebrada.app.br/anuncie', tagline: 'Seu negócio no app, na rádio e no portal', icon: Megaphone, category: 'negocios', cta: 'Quero anunciar',
     features: ['Anúncios no app, na rádio e nos portais', 'Público da sua região', 'Você acompanha os resultados'] },
   { id: 'pro', app: 'profissionais', name: 'Seja um profissional', url: 'https://profissionais.daquebrada.app.br', tagline: 'Receba pedidos de clientes perto de você', icon: Briefcase, category: 'negocios', cta: 'Quero me cadastrar',

@@ -1,11 +1,11 @@
 import {
-  Activity, AudioLines, BadgePercent, BellRing, Building, Building2, Bus, BusFront, CalendarClock, Camera, CarFront,
+  Activity, AudioLines, BadgePercent, Beer, BellRing, Building, Building2, Bus, BusFront, CalendarClock, Camera, CarFront,
   CarTaxiFront, ChartColumn, ChartNoAxesCombined, ClipboardList, Clock, Container, CreditCard, Database, Disc3,
   FileText, FileUp, FolderUp, Gavel, Globe, GraduationCap, Hammer, Headphones, HeartPulse, History, IdCard, Image,
   ImageOff, KeyRound, Landmark, LayoutDashboard, LayoutTemplate, LifeBuoy, Lightbulb, ListChecks, ListMusic,
   ListOrdered, Lock, MapPin, MapPinned, Megaphone, MessageCircle, MessageSquare, MessagesSquare, Mic, Music,
   Newspaper, PartyPopper, Podcast, Radar, Radio, Receipt, Repeat2, Route, Rss, Scale, Scissors, ScrollText, Server,
-  Settings, ShieldAlert, ShoppingBag, Star, Store, Tags, TriangleAlert, Truck, Users, Video, Volume2, Wrench, type LucideIcon,
+  Settings, ShieldAlert, ShoppingBag, Star, Store, Tags, TriangleAlert, Trophy, Truck, Users, Video, Volume2, Wrench, type LucideIcon,
 } from 'lucide-react'
 import { ECOSYSTEM } from '@/ecosystem'
 
@@ -27,6 +27,7 @@ const MONEY = ['commercial_manager']
 const RADIO = ['radio_admin']
 const NEWS = ['news_editor', 'news_reporter']
 const WOOD = ['woodwork_admin']
+const BOTECO = ['boteco_admin']
 const SUPER: string[] = []
 
 const LOJAS = ECOSYSTEM.lojas.url
@@ -117,6 +118,19 @@ export const SECTORS: Sector[] = [
     ],
   },
   {
+    key: 'botecos', group: 'Comunicação e cultura', label: 'Botecos', short: 'Botecos', icon: Beer, site: ECOSYSTEM.botecos.url, screens: [
+      { to: '/admin/botecos', icon: Beer, label: 'Guia de bares e restaurantes', roles: ['boteco_admin', 'moderator', 'commercial_manager'], words: 'gastronomia comida lanchonete', tabs: [
+        { aba: 'resumo', icon: ChartColumn, label: 'Indicadores do Botecos' }, { aba: 'estabelecimentos', icon: Store, label: 'Estabelecimentos', words: 'aprovar cadastro fotos suspender' },
+        { aba: 'categorias', icon: Tags, label: 'Categorias e bairros', roles: BOTECO, words: 'regiões' }, { aba: 'patrocinadores', icon: BadgePercent, label: 'Patrocinadores e planos', roles: ['boteco_admin', 'commercial_manager'], words: 'destaque preço cotas' },
+        { aba: 'relatorios', icon: FileText, label: 'Relatórios do Botecos', roles: ['boteco_admin', 'commercial_manager'], words: 'planilha csv' },
+      ] },
+      { to: '/admin/botecos/concurso', icon: Trophy, label: 'Concurso Comida de Boteco', roles: BOTECO, tabs: [
+        { aba: 'edicao', icon: Settings, label: 'Edição e regulamento' }, { aba: 'inscricoes', icon: ClipboardList, label: 'Inscrições do concurso', words: 'participantes aprovar' }, { aba: 'visitas', icon: Users, label: 'Jurados e visitas', words: 'convidar distribuir' },
+        { aba: 'notas', icon: Star, label: 'Notas e classificação', words: 'fichas ranking resultado vencedores' }, { aba: 'premios', icon: Trophy, label: 'Prêmios e vencedores', words: 'entrega certificado' },
+      ] },
+    ],
+  },
+  {
     key: 'lojas', group: 'Vendas e anúncios', label: 'Lojas da Quebrada', short: 'Lojas', icon: ShoppingBag, site: LOJAS, screens: [
       { to: '/admin/marketplace', icon: Star, label: 'Destaques e integração', roles: ['commercial_manager', 'regional_admin'], words: 'marketplace cupom oferta' },
       { to: `${LOJAS}/admin`, icon: LayoutDashboard, label: 'Painel da Lojas', roles: SUPER, words: 'administração marketplace' },
@@ -197,6 +211,8 @@ export const PENDING: Record<string, { sector: string; label: string; to: string
   workshops: { sector: 'marceneiros', label: 'Marcenarias aguardando análise', to: '/admin/marcenaria?aba=vitrines' },
   wood_suppliers: { sector: 'marceneiros', label: 'Fornecedores aguardando análise', to: '/admin/marcenaria?aba=fornecedores' },
   wood_support: { sector: 'marceneiros', label: 'Chamados de suporte abertos', to: '/admin/marcenaria?aba=suporte' },
+  boteco_places: { sector: 'botecos', label: 'Estabelecimentos para aprovar', to: '/admin/botecos?aba=estabelecimentos' },
+  boteco_entries: { sector: 'botecos', label: 'Inscrições no concurso', to: '/admin/botecos/concurso?aba=inscricoes' },
   barber_reports: { sector: 'barbeiros', label: 'Denúncias no feed das barbearias', to: '/admin/barbeiros?aba=moderacao' },
 }
 

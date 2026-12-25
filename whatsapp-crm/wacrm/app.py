@@ -153,6 +153,7 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
     crypto = Crypto(s.data_key)
     Session = make_sessionmaker(make_engine(s.database_url))
     conn = connector or build_connector(s)
+    qr_lock = asyncio.Lock()
     eco = eco or Ecosystem(s.ecosystem_api_url, s.ecosystem_internal_token)
     if gemini is None and s.gemini_api_key:
         gemini = GeminiClassifier(s.gemini_api_key, s.gemini_model)
@@ -271,6 +272,12 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
     # conexão com o WhatsApp
     @app.get("/api/connection")
     async def connection(c: C):
+        # QR vencido na tela (o WhatsApp desistiu de gerar novos): reinicia sozinho para o painel mostrar um válido
+        if c.is_admin and conn.qr_stale() and not qr_lock.locked():
+            async with qr_lock:
+                log.info("QR code vencido; gerando um novo")
+                await conn.stop()
+                await conn.start()
         info = conn.info()
         if not c.is_admin:
             info["qr"] = None

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Awaitable, Callable
@@ -45,6 +46,7 @@ class Connector(ABC):
     def __init__(self) -> None:
         self.status = "disconnected"  # disconnected | connecting | qr | connected | logged_out | error
         self.qr: str | None = None
+        self.qr_at = 0.0  # time.monotonic() do último QR recebido
         self.me: str | None = None
         self.detail = ""
         self.on_message: OnMessage | None = None
@@ -81,6 +83,11 @@ class Connector(ABC):
 
     async def mark_read(self, chat_jid: str, wa_ids: list[str]) -> None:  # opcional
         return None
+
+    def qr_stale(self, max_age: float = 65.0, now: float | None = None) -> bool:
+        """O WhatsApp troca o QR a cada ~20 s (o 1º vale 60 s) e desiste depois de alguns. Se nenhum QR novo chegou
+        nesse tempo, o que está na tela já venceu e a leitura no celular falha com "QR code pode ter expirado"."""
+        return self.status == "qr" and bool(self.qr) and ((time.monotonic() if now is None else now) - self.qr_at) > max_age
 
     def info(self) -> dict:
         return {"connector": self.name, "status": self.status, "qr": self.qr, "me": self.me, "detail": self.detail}

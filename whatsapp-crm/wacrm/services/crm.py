@@ -18,6 +18,7 @@ from wacrm.models import SOURCES, TOPICS, Agent, AuditLog, Contact, Conversation
 from wacrm.phone import variants
 from wacrm.errors import CrmError
 from wacrm.services.hub import Hub
+from wacrm.services.news import DEFAULT_NEWS, News, parse_news
 from wacrm.services.sales import DEFAULT_SALES, Sales
 from wacrm.services.sender import RateLimited, Sender
 from wacrm.services.survey import QUESTION, Survey, parse_score
@@ -42,6 +43,7 @@ class Crm:
         self.s = settings
         self.sales = Sales(self)
         self.survey = Survey(self)
+        self.news = News(self)
         self.media = MediaStore(settings.media_path or os.path.join(os.path.dirname(os.path.abspath(settings.session_path)), "media"), crypto)
         self._tasks: set[asyncio.Task] = set()
         connector.on_message = self.handle_incoming
@@ -50,7 +52,7 @@ class Crm:
 
     # ------------------------------------------------------------------ configuração
     def setting(self, db: Session, key: str) -> dict:
-        base = {"bot": DEFAULT_BOT, "distribution": DEFAULT_DIST, "sales": DEFAULT_SALES}.get(key, {})
+        base = {"bot": DEFAULT_BOT, "distribution": DEFAULT_DIST, "sales": DEFAULT_SALES, "news": DEFAULT_NEWS}.get(key, {})
         row = db.get(Setting, key)
         return {**base, **(row.value if row else {})}
 
@@ -159,9 +161,20 @@ class Crm:
             conv.last_message_at = c.last_message_at = now()
             db.commit()
             conv_id, status, blocked = conv.id, conv.status, c.blocked
+            news = None if blocked or inc.kind != "text" else parse_news(inc.text or "", c.news_at is not None)
+            if news:
+                reply = self.news.apply(db, c, *news)
+                msg.intent = f"novidades:{news[0]}"
+                db.commit()
+                self.hub.publish("contact.updated", contact_id=c.id)
             self.hub.publish("message.new", conversation_id=conv_id, direction="in")
 
         if blocked:
+            return
+        if news:
+            await self.send(conv_id, reply, author="bot")
+            if is_new:  # só veio pelo link: não ocupa a fila nem as conversas abertas
+                await self.close(conv_id, None, "novidades", send_message=False)
             return
         self._fetch_later(inc)
         if status == "bot":
@@ -489,7 +502,7 @@ class Crm:
         v = {"id": c.id, "name": c.display_name or c.push_name or "Sem nome", "push_name": c.push_name, "display_name": c.display_name,
              "phone": phone, "topic": c.topic, "tags": c.tags or [], "company": c.company or "", "city": c.city or "",
              "source": c.source or "", "source_label": SOURCES.get(c.source or "", ""), "owner_id": c.owner_id,
-             "opted_out": c.opted_out, "blocked": c.blocked}
+             "opted_out": c.opted_out, "blocked": c.blocked, "news": self.news.view(c)}
         if full:
             v["created_at"] = iso(c.created_at)
             v["email"] = self.crypto.dec(c.email_enc) or ""

@@ -1,6 +1,7 @@
 """Rotas de vendas do CRM: Hoje, contatos, negócios, tarefas e relatório. O acesso é o mesmo das conversas (app.py)."""
 
 # Sem "from __future__ import annotations": o FastAPI precisa ler o tipo C, criado dentro da função.
+import io
 from datetime import date, datetime, timedelta
 from typing import Annotated
 
@@ -14,6 +15,7 @@ from wacrm.errors import CrmError
 from wacrm.models import SOURCES, TOPICS, Agent, Contact, Conversation, Deal, Faq, Message, Note, Task, iso, now
 from wacrm.phone import normalize, variants
 from wacrm.services.crm import Crm
+from wacrm.services.news import origin_slug
 from wacrm.services.sales import GOALS_KEY, MAX_CENTS
 
 Cents = Annotated[int | None, Field(ge=0, le=MAX_CENTS)]
@@ -76,6 +78,10 @@ class TaskNew(BaseModel):
     agent_id: int | None = None
     contact_id: int | None = None
     deal_id: int | None = None
+
+
+class NewsIn(BaseModel):
+    channel_url: str = Field(default="", max_length=120)
 
 
 class GoalsIn(BaseModel):
@@ -143,7 +149,8 @@ def register(app: FastAPI, crm: Crm, C, admin, eco: Ecosystem) -> None:
 
     # ------------------------------------------------------------------ contatos
     @app.get("/api/contacts")
-    async def contacts(c: C, q: str = "", tag: str = "", topic: str = "", source: str = "", owner: int | None = None, page: int = 1):
+    async def contacts(c: C, q: str = "", tag: str = "", topic: str = "", source: str = "", owner: int | None = None, news: bool = False,
+                       page: int = 1):
         with Session() as db:
             tagged = db.execute(select(Contact.id, Contact.tags)).all()
             tags: dict[str, int] = {}
@@ -166,6 +173,8 @@ def register(app: FastAPI, crm: Crm, C, admin, eco: Ecosystem) -> None:
                 st = st.where(Contact.source == source)
             if owner:
                 st = st.where(Contact.owner_id == owner)
+            if news:
+                st = st.where(Contact.news_at.is_not(None))
             total = db.scalar(select(func.count()).select_from(st.subquery()))
             rows = db.scalars(st.order_by(Contact.last_message_at.desc().nullslast(), Contact.id.desc())
                               .offset((max(1, page) - 1) * 50).limit(50)).all()
@@ -268,6 +277,44 @@ def register(app: FastAPI, crm: Crm, C, admin, eco: Ecosystem) -> None:
             db.commit()
             hub.publish("contact.updated", contact_id=contact_id)
             return JSONResponse({"data": {"id": n.id}}, status_code=201)
+
+    # ------------------------------------------------------------------ lista de novidades
+    @app.get("/api/news")
+    async def news_get(c: C, origin: str = ""):
+        with Session() as db:
+            return {"data": {**crm.news.summary(db), **crm.news.link(origin_slug(origin))}}
+
+    @app.get("/api/news/qr.png")
+    async def news_qr(c: C, origin: str = ""):
+        link = crm.news.link(origin_slug(origin))["link"]
+        if not link:
+            raise CrmError("no_number", "Conecte o WhatsApp para gerar o link.", 409)
+        import segno
+
+        buf = io.BytesIO()
+        segno.make_qr(link, error="m").save(buf, kind="png", scale=16, border=4)
+        return Response(buf.getvalue(), media_type="image/png", headers={"Cache-Control": "no-store"})
+
+    @app.put("/api/news")
+    async def news_save(c: C, body: NewsIn):
+        admin(c)
+        with Session() as db:
+            crm.save_setting(db, "news", crm.news.clean_settings(body.model_dump()))
+            crm.audit(db, c.uid, "news.update", "", channel=bool(body.channel_url))
+            db.commit()
+            return {"data": crm.news.summary(db)}
+
+    @app.delete("/api/contacts/{contact_id}/news")
+    async def news_remove(c: C, contact_id: int):
+        """A equipe só tira da lista. Entrar depende da mensagem da própria pessoa."""
+        with Session() as db:
+            ct = sales.contact(db, contact_id)
+            if ct.news_at:
+                crm.news.remove(db, ct, "Tirado da lista de novidades pela equipe", who(c))
+                crm.audit(db, c.uid, "news.remove", f"contact:{ct.id}")
+                db.commit()
+                hub.publish("contact.updated", contact_id=ct.id)
+        return Response(status_code=204)
 
     # ------------------------------------------------------------------ negócios
     @app.get("/api/deals")

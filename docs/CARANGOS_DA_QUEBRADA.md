@@ -68,6 +68,7 @@ Portal de compra e venda de **carros, motos, caminhões e utilitários** do DF e
 A FIPE não tem API oficial. `FipeClient` usa a **Fipe API v2** (`https://fipe.parallelum.com.br/api/v2`), serviço de terceiros, testada com dados reais em 24/12/2026.
 
 - **Onde aparece:** página `/tabela-fipe`; no formulário do anúncio, a pessoa escolhe marca, modelo e ano (só o ano-modelo do veículo) e o anúncio guarda `fipe_code` + `fipe_year` (ano e combustível, ex.: `2020-5`; `32000-5` é 0 km); na página do veículo, o valor do mês e a diferença em %.
+- **Cartões, comparador e painel do vendedor:** mostram o valor FIPE do mês e quanto o preço está acima ou abaixo. O valor fica guardado no anúncio (`fipe_price_cents`, `fipe_month`): a busca nunca consulta o provedor. É gravado ao salvar o anúncio, e o agendador (`carangos:fipe`, de hora em hora) troca quando sai a tabela do mês. Anúncio sem versão escolhida não mostra FIPE.
 - **Mês de referência:** o provedor guarda cada endereço por até 24 dias. Por isso todo pedido leva `reference=<código do mês>` e a lista de meses leva o dia (`d=AAAAMMDD`). Não tirar isso: o preço do mês passado passaria por atual.
 - **Cache próprio:** a resposta vale até sair a referência seguinte (conferida a cada 6 horas).
 - **Limites do provedor:** 500 consultas por dia sem token, 1.000 com o token gratuito (fipe.api.br). O teto próprio (`FIPE_DAILY_LIMIT`) para antes: 480 ou 950.

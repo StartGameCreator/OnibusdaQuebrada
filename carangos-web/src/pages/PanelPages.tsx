@@ -6,6 +6,7 @@ import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
 import { PhotoUploader } from '@/components/PhotoUploader'
 import { PinPicker } from '@/components/PinPicker'
+import { FipeLine } from '@/components/FipeLine'
 import { FipePicker, type FipeType } from '@/components/FipePicker'
 import { fipeDiff, fipeDiffText } from '@/fipe'
 import { brl, km, parseMoney, useCatalog, years } from '@/lib'
@@ -104,6 +105,7 @@ export function PanelPage() {
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2"><span className={`rounded px-2 py-0.5 text-xs font-bold ${STATUS[l.status][1]}`}>{STATUS[l.status][0]}</span><b className="truncate">{l.title}</b></p>
                 <p className="text-sm">{brl(l.price_cents)} · {years(l)} · {km(l.km)}</p>
+                <FipeLine c={l} className="mt-1" />
                 <p className="flex flex-wrap gap-3 text-xs text-neutral-500"><span className="flex items-center gap-1"><Eye size={12} />{l.views}</span><span className="flex items-center gap-1"><Inbox size={12} />{l.leads_count}{l.unread_leads > 0 && <b className="text-ink"> ({l.unread_leads} novo)</b>}</span>{l.expires_at && l.status === 'published' && <span>Vence {new Date(l.expires_at).toLocaleDateString('pt-BR')}</span>}{l.featured_until && new Date(l.featured_until) > new Date() && <span className="font-bold text-ink">Destaque até {new Date(l.featured_until).toLocaleDateString('pt-BR')}</span>}</p>
                 {l.status === 'review' && l.review_reasons && <p className="mt-1 text-xs text-amber-900">Em análise: {l.review_reasons.join('; ')}</p>}
                 {l.status === 'rejected' && l.rejection_reason && <p className="mt-1 text-xs text-red-700">Motivo: {l.rejection_reason}</p>}

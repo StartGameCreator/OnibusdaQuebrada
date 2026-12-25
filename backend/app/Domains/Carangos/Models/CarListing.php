@@ -16,7 +16,7 @@ class CarListing extends Model
     protected $fillable = [
         'slug', 'user_id', 'type', 'condition', 'car_brand_id', 'model', 'version', 'year_manufacture', 'year_model', 'km', 'fuel', 'transmission', 'body', 'color',
         'doors', 'engine_cc', 'plate', 'plate_hash', 'plate_final', 'title', 'description', 'price_cents', 'negotiable', 'accepts_trade', 'accepts_financing',
-        'features', 'history', 'fipe_code', 'fipe_year', 'municipality_id', 'administrative_region_id', 'neighborhood', 'lat', 'lng', 'status', 'review_reasons',
+        'features', 'history', 'fipe_code', 'fipe_year', 'fipe_price_cents', 'fipe_month', 'fipe_reference', 'municipality_id', 'administrative_region_id', 'neighborhood', 'lat', 'lng', 'status', 'review_reasons',
         'rejection_reason', 'published_at', 'expires_at', 'featured_until', 'cover_photo_id', 'views', 'leads_count',
     ];
 
@@ -107,6 +107,8 @@ class CarListing extends Model
             'transmission' => $this->transmission,
             'transmission_label' => CarCatalog::TRANSMISSIONS[$this->transmission] ?? null,
             'price_cents' => $this->price_cents,
+            'fipe_price_cents' => $this->fipe_price_cents,
+            'fipe_month' => $this->fipe_price_cents ? $this->fipe_month : null,
             'negotiable' => $this->negotiable,
             'accepts_trade' => $this->accepts_trade,
             'accepts_financing' => $this->accepts_financing,

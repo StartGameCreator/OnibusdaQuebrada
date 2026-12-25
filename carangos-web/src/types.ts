@@ -3,7 +3,7 @@ export interface Photo { id: number; status: 'processing' | 'ready' | 'failed'; 
 export interface Card {
   id: number; url_path: string; title: string; type: VehicleType; condition: 'used' | 'new'; brand: string | null; model: string; version: string | null
   year_manufacture: number; year_model: number; km: number; fuel: string; fuel_label: string; transmission: string | null; transmission_label: string | null
-  price_cents: number; negotiable: boolean; accepts_trade: boolean; accepts_financing: boolean
+  price_cents: number; fipe_price_cents: number | null; fipe_month: string | null; negotiable: boolean; accepts_trade: boolean; accepts_financing: boolean
   neighborhood: string | null; region: string | null; municipality: string | null; uf: string | null; cover: Photo | null; photos_count: number
   dealer: boolean | null; seller_name: string | null; history_warnings: string[]; featured: boolean; published_at: string | null
 }

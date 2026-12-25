@@ -5,6 +5,7 @@ import { BadgeCheck, Clock, MapPin, Scale, Table2, X } from 'lucide-react'
 import { api } from '@/services/api'
 import { CarCard, CardSkeleton } from '@/components/CarCard'
 import { FinancingSimulator } from '@/components/Financing'
+import { FipeLine } from '@/components/FipeLine'
 import { FipePicker, type FipeType } from '@/components/FipePicker'
 import { Photo } from '@/components/Photo'
 import { useCompare } from '@/stores/compareStore'
@@ -76,6 +77,7 @@ export function ComparePage() {
                 <Link to={d.url_path}><Photo photo={d.cover} sizes="240px" alt={d.title} className="aspect-[4/3] rounded-xl" /></Link>
                 <p className="mt-2 text-sm font-black uppercase">{d.brand} {d.model}</p><p className="text-xs font-normal text-neutral-500">{d.version}</p>
                 <p className="text-xl font-black">{brl(d.price_cents)}</p>
+                <FipeLine c={d} className="font-normal" />
                 {d.status !== 'published' && <p className="text-xs font-bold text-red-700">Vendido</p>}
                 {stored.includes(d.id) && <button onClick={() => toggle(d.id)} className="mt-1 inline-flex items-center gap-1 text-xs font-normal underline"><X size={12} /> Tirar</button>}
               </th>

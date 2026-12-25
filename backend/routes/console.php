@@ -4,6 +4,7 @@ use App\Domains\Advertising\Services\AdServer;
 use App\Domains\Barbearia\Services\BookingService;
 use App\Domains\Barbearia\Store\NuvemshopStore;
 use App\Domains\Carangos\Services\CarListingService;
+use App\Domains\Carangos\Services\FipeClient;
 use App\Domains\Gambiras\Services\GambiraListingService;
 use App\Domains\Marcenaria\Erp\AutomationService;
 use App\Domains\Marcenaria\Services\PlanService;
@@ -135,6 +136,8 @@ Schedule::command('imoveis:webp --pending')->everyTenMinutes()->name('imoveis:we
 // Gambiras: expira anúncios vencidos
 Schedule::call(fn (GambiraListingService $l) => $l->expire())->hourlyAt(25)->name('gambiras:expire');
 Schedule::call(fn (CarListingService $l) => $l->expire())->hourlyAt(35)->name('carangos:expire');
+// Carangos: valor FIPE dos anúncios no ar quando sai a tabela do mês
+Schedule::call(fn (FipeClient $f) => $f->refreshPublished())->hourlyAt(20)->name('carangos:fipe')->withoutOverlapping();
 
 // Profissionais: pedidos vencidos (devolve créditos de propostas não vistas) e planos vencidos
 Schedule::call(fn (ProRequestService $r) => $r->expire())->hourlyAt(40)->name('profissionais:expire-requests');

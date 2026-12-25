@@ -14,4 +14,4 @@ export const yearsFor = (list: FipeOption[], yearModel: string, isNew: boolean) 
 /** Diferença do preço para a FIPE em %, arredondada (negativo = abaixo). */
 export const fipeDiff = (priceCents: number, fipeCents: number) => Math.round(((priceCents - fipeCents) / fipeCents) * 100)
 
-export const fipeDiffText = (diff: number) => (diff === 0 ? 'no mesmo valor da FIPE' : `${Math.abs(diff)}% ${diff > 0 ? 'acima' : 'abaixo'} da FIPE`)
+export const fipeDiffText = (diff: number) => (diff === 0 ? 'no valor da FIPE' : `${Math.abs(diff)}% ${diff > 0 ? 'acima' : 'abaixo'} da FIPE`)

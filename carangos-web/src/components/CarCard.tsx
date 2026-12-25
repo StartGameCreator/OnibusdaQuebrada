@@ -6,6 +6,7 @@ import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
 import { useCompare } from '@/stores/compareStore'
 import { brl, km, years } from '@/lib'
+import { FipeLine } from './FipeLine'
 import { Photo } from './Photo'
 import type { Card } from '@/types'
 
@@ -51,6 +52,7 @@ export function CarCard({ c, horizontal = false }: { c: Card; horizontal?: boole
           <p className="truncate text-xs text-neutral-500">{c.version || ' '}</p>
         </Link>
         <p className="text-2xl font-black tracking-tight">{brl(c.price_cents)}</p>
+        <FipeLine c={c} />
         <p className="flex flex-wrap gap-x-3 text-sm text-neutral-700"><span>{years(c)}</span><span className="flex items-center gap-1"><Gauge size={14} />{km(c.km)}</span>{c.transmission_label && <span>{c.transmission_label}</span>}</p>
         <div className="flex flex-wrap gap-1">
           {c.accepts_trade && <span className="inline-flex items-center gap-1 rounded bg-mist px-1.5 text-[11px] font-bold"><Repeat2 size={12} /> Aceita troca</span>}

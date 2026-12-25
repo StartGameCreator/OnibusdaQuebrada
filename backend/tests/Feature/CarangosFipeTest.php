@@ -124,6 +124,32 @@ class CarangosFipeTest extends TestCase
         CarListing::whereKey($id)->update(['status' => 'published', 'published_at' => now()]);
         $this->getJson("/api/v1/carangos/{$id}")->assertOk()->assertJsonPath('data.fipe.price_cents', 4812350);
 
-        $this->patchJson("/api/v1/carangos/me/listings/{$id}", ['fipe_code' => null, 'fipe_year' => '2020-1'])->assertOk()->assertJsonPath('data.fipe_year', null);
+        // Cartão da busca: valor guardado, sem consultar o provedor
+        $sent = count(Http::recorded());
+        $this->getJson('/api/v1/carangos/search')->assertOk()->assertJsonPath('data.0.fipe_price_cents', 4812350)->assertJsonPath('data.0.fipe_month', 'dezembro de 2026');
+        $this->assertCount($sent, Http::recorded());
+
+        // Trocou a versão: o valor acompanha
+        $this->patchJson("/api/v1/carangos/me/listings/{$id}", ['fipe_code' => '005340-6', 'fipe_year' => '2020-5'])->assertOk()->assertJsonPath('data.fipe_price_cents', 5000000);
+
+        // Tabela nova: provedor fora mantém o valor anterior; de volta, atualiza sem mexer na data do anúncio
+        $updated = CarListing::find($id)->updated_at;
+        CarListing::withoutTimestamps(fn () => CarListing::whereKey($id)->update(['fipe_price_cents' => 1, 'fipe_reference' => '320']));
+        $this->reference = '321';
+        $this->travel(7)->hours();
+        $f = app(FipeClient::class);
+        $f->brands('car');
+        $this->down = true;
+        $this->assertSame(0, $f->refreshPublished());
+        $this->assertSame(1, CarListing::find($id)->fipe_price_cents);
+        $this->down = false;
+        $this->travel(3)->minutes();
+        $this->assertSame(1, $f->refreshPublished());
+        $this->assertSame(0, $f->refreshPublished());
+        $l = CarListing::find($id);
+        $this->assertSame([5000000, '321'], [$l->fipe_price_cents, $l->fipe_reference]);
+        $this->assertEquals($updated, $l->updated_at);
+
+        $this->patchJson("/api/v1/carangos/me/listings/{$id}", ['fipe_code' => null, 'fipe_year' => '2020-1'])->assertOk()->assertJsonPath('data.fipe_year', null)->assertJsonPath('data.fipe_price_cents', null);
     }
 }

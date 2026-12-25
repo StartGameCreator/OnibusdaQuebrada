@@ -18,7 +18,9 @@ describe('Tabela FIPE', () => {
   it('diferença para a FIPE', () => {
     expect(fipeDiffText(fipeDiff(5_500_000, 5_000_000))).toBe('10% acima da FIPE')
     expect(fipeDiffText(fipeDiff(4_000_000, 5_000_000))).toBe('20% abaixo da FIPE')
-    expect(fipeDiffText(fipeDiff(5_001_000, 5_000_000))).toBe('no valor da FIPE')
+    expect(fipeDiffText(fipeDiff(5_000_000, 5_000_000))).toBe('no valor da FIPE')
+    expect(fipeDiffText(fipeDiff(37_000_000, 37_106_300))).toBe('menos de 1% abaixo da FIPE')
+    expect(fipeDiffText(fipeDiff(5_001_000, 5_000_000))).toBe('menos de 1% acima da FIPE')
   })
   it('combustível do anúncio vem do ano escolhido na FIPE', () => {
     expect(['2020 Flex', '2015 Gasolina', '1990 Álcool', '2022 Diesel', '2024 Elétrico', '2024 Híbrido', '2024'].map(fuelFromFipe)).toEqual(['flex', 'gasoline', 'ethanol', 'diesel', 'electric', 'hybrid', null])

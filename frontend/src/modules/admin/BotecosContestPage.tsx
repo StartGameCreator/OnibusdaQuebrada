@@ -5,22 +5,22 @@ import { api, apiUpload } from '@/services/api'
 import { ErrorState, Loading, PageHeader } from '@/components/States'
 import { ECOSYSTEM } from '@/ecosystem'
 import { useTab } from '@/modules/admin/useTab'
-import { CityPicker } from '@/modules/admin/BotecosAdminPage'
+import { useBtCities } from '@/modules/admin/BotecosRegion'
 import { A, box, brl, btn, CsvButton, danger, day, Field, input, plain, primary, ReasonButton, score, Tabs, when } from '@/modules/admin/botecos'
 
 interface Edition {
-  id: number; slug: string; name: string; year: number; summary: string | null; rules: string | null; phase: string; status: string; city: string | null; municipality_id: number | null; cover: string | null
+  id: number; slug: string; name: string; year: number; summary: string | null; rules: string | null; phase: string; status: string; city: string | null; municipality_ids: number[]; cover: string | null
   entries_from: string; entries_until: string; visits_from: string; visits_until: string; live_ranking: boolean; min_visits: number; weights: Record<string, number>; tiebreakers: string[]; categories: { id: number; name: string }[]
   entries: number; jurors: number; evaluations: number
 }
-interface Meta { criteria: Record<string, string>; tiebreakers: Record<string, string> }
-interface Entry { id: number; code: string; category: string | null; category_id: number; dish: string; dish_description: string | null; dish_price_cents: number | null; photo: string | null; place: { name: string; slug: string | null; neighborhood: string | null } }
+interface Meta { perms: string[]; criteria: Record<string, string>; tiebreakers: Record<string, string> }
+interface Entry { id: number; code: string; category: string | null; category_id: number; dish: string; dish_description: string | null; dish_price_cents: number | null; photo: string | null; place: { name: string; slug: string | null; neighborhood: string | null; city: string | null } }
 interface EntryRow extends Entry { status: string; review_note: string | null; visits: number; done: number; created_at: string }
-interface Juror { id: number; name: string; email: string; status: string; visits: number; done: number }
-interface Visit { id: number; status: string; scheduled_for: string | null; juror: string; juror_id: number; entry_id: number; place: string; neighborhood: string | null; dish: string }
+interface Juror { id: number; name: string; email: string | null; status: string; visits: number; done: number }
+interface Visit { id: number; status: string; scheduled_for: string | null; juror: string; juror_id: number; entry_id: number; place: string; neighborhood: string | null; city: string | null; dish: string }
 interface Sheet { id: number; juror: string; place: string; dish: string; visited_at: string; submitted_at: string; distance_m: number | null; score: number; scores: Record<string, number>; comment: string | null; voided_at: string | null; void_reason: string | null; hash: string; photos: string[] }
-interface RankRow extends Entry { position: number; category_position: number; score: number; criteria: Record<string, number>; visits: number; tied: boolean; tiebreak: string | null }
-interface Prize { id: number; title: string; kind: string; kind_label: string; description: string | null; conditions: string | null; place_position: number | null; category: string | null; sponsor: string | null; edition_category_id: number | null; sponsor_id: number | null; featured_days: number | null }
+interface RankRow extends Entry { position: number; category_position: number; city_position: number; score: number; criteria: Record<string, number>; visits: number; tied: boolean; tiebreak: string | null }
+interface Prize { id: number; title: string; kind: string; kind_label: string; description: string | null; conditions: string | null; place_position: number | null; per_city: boolean; category: string | null; sponsor: string | null; edition_category_id: number | null; sponsor_id: number | null; featured_days: number | null }
 interface Award { id: number; code: string; title: string; place: string; dish: string; position: number | null; status: string; delivered_at: string | null; delivery_note: string | null; certificate: string }
 
 const PHASE: Record<string, string> = { draft: 'Rascunho', soon: 'Publicada, inscrições em breve', entries: 'Inscrições abertas', waiting: 'Aguardando as visitas', visits: 'Visitas dos jurados', counting: 'Apuração', finished: 'Resultado publicado' }
@@ -36,21 +36,26 @@ export function BotecosContestPage() {
   if (r.isLoading) return <Loading />
   if (r.error) return <ErrorState error={r.error} />
   const list = r.data!.data; const e = list.find((x) => x.id === id) ?? list[0]
-  const novo = creating || !e
+  // Coordenador municipal: só inscritos e visitas da própria cidade
+  const full = r.data!.meta.perms.includes('contest')
+  if (!full && !e) return <PageHeader title="Concurso Comida de Boteco" subtitle="Nenhuma edição criada ainda." />
+  const tabs = full ? TABS : TABS.filter(([k]) => k === 'inscricoes' || k === 'visitas')
+  const current = tabs.some(([k]) => k === tab) ? tab : 'visitas'
+  const novo = full && (creating || !e)
   return (
     <div className="space-y-4">
       <PageHeader title="Concurso Comida de Boteco" subtitle={e && !novo ? `${e.name} · ${PHASE[e.phase] ?? e.phase}` : 'Crie a primeira edição para começar.'} action={e && !novo && e.status !== 'draft' ? <a href={`${ECOSYSTEM.botecos.url}/concurso/${e.slug}`} target="_blank" rel="noopener" className={plain}><ExternalLink size={14} /> Página</a> : undefined} />
       {list.length > 0 && <div className="flex flex-wrap items-center gap-2">
         <select aria-label="Edição" value={novo ? '' : e!.id} onChange={(x) => { setId(Number(x.target.value)); setCreating(false) }} className={`${input} max-w-sm`}>{novo && <option value="">Nova edição</option>}{list.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.year})</option>)}</select>
-        <button onClick={() => { setCreating(true); setTab('edicao') }} className={plain}><Plus size={14} /> Nova edição</button>
+        {full && <button onClick={() => { setCreating(true); setTab('edicao') }} className={plain}><Plus size={14} /> Nova edição</button>}
       </div>}
       {novo ? <EditionForm key="new" meta={r.data!.meta} onSaved={(n) => { setCreating(false); setId(n) }} /> : <>
-        <Tabs tabs={TABS} tab={tab} onTab={setTab} />
-        {tab === 'edicao' && <EditionForm key={e!.id} e={e} meta={r.data!.meta} onSaved={setId} />}
-        {tab === 'inscricoes' && <Entries e={e!} />}
-        {tab === 'visitas' && <Visits e={e!} />}
-        {tab === 'notas' && <Results e={e!} meta={r.data!.meta} />}
-        {tab === 'premios' && <Prizes e={e!} />}
+        <Tabs tabs={tabs} tab={current} onTab={setTab} />
+        {current === 'edicao' && <EditionForm key={e!.id} e={e} meta={r.data!.meta} onSaved={setId} />}
+        {current === 'inscricoes' && <Entries e={e!} canDecide={full} />}
+        {current === 'visitas' && <Visits e={e!} canInvite={full} />}
+        {current === 'notas' && <Results e={e!} meta={r.data!.meta} />}
+        {current === 'premios' && <Prizes e={e!} />}
       </>}
     </div>
   )
@@ -59,11 +64,11 @@ export function BotecosContestPage() {
 function EditionForm({ e, meta, onSaved }: { e?: Edition; meta: Meta; onSaved: (id: number) => void }) {
   const qc = useQueryClient()
   const [f, setF] = useState(() => ({
-    name: e?.name ?? '', year: String(e?.year ?? new Date().getFullYear()), summary: e?.summary ?? '', rules: e?.rules ?? '', municipality_id: e?.municipality_id ?? null as number | null,
+    name: e?.name ?? '', year: String(e?.year ?? new Date().getFullYear()), summary: e?.summary ?? '', rules: e?.rules ?? '', municipality_ids: e?.municipality_ids ?? [] as number[],
     entries_from: e?.entries_from ?? '', entries_until: e?.entries_until ?? '', visits_from: e?.visits_from ?? '', visits_until: e?.visits_until ?? '', live_ranking: e?.live_ranking ?? false, min_visits: String(e?.min_visits ?? 1),
     weights: e?.weights ?? Object.fromEntries(Object.keys(meta.criteria).map((k) => [k, 1])), tiebreakers: e?.tiebreakers ?? ['cardapio', 'atendimento', 'organizacao', 'estabelecimento'], categories: (e?.categories ?? [{ id: 0, name: 'Petisco' }]) as { id: number; name: string }[],
   }))
-  const [changeCity, setChangeCity] = useState(!e)
+  const cities = useBtCities().data?.data.cities ?? []
   const inv = () => qc.invalidateQueries({ queryKey: ['bt-ed'] })
   const save = useMutation({
     mutationFn: () => api<{ data: Edition }>(e ? `${A}/edicoes/${e.id}` : `${A}/edicoes`, { method: e ? 'PUT' : 'POST', body: { ...f, year: Number(f.year), min_visits: Number(f.min_visits), summary: f.summary || null, rules: f.rules || null, categories: f.categories.filter((c) => c.name.trim()).map((c) => ({ id: c.id || null, name: c.name })) } }),
@@ -81,7 +86,7 @@ function EditionForm({ e, meta, onSaved }: { e?: Edition; meta: Meta; onSaved: (
         <Field label="Nome da edição"><input required maxLength={120} value={f.name} onChange={(x) => setF({ ...f, name: x.target.value })} placeholder="Comida de Boteco's da Quebrada" className={input} /></Field>
         <Field label="Ano"><input required type="number" min={2024} max={2100} value={f.year} onChange={(x) => setF({ ...f, year: x.target.value })} className={input} /></Field>
         <Field label="Resumo" hint="Aparece no topo da página do concurso." className="sm:col-span-2"><input maxLength={400} value={f.summary} onChange={(x) => setF({ ...f, summary: x.target.value })} className={input} /></Field>
-        <div className="text-sm sm:col-span-2"><span className="mb-1 block font-semibold">Cidade participante</span>{changeCity ? <CityPicker optional value={f.municipality_id} onChange={(m) => setF({ ...f, municipality_id: m })} /> : <p>{e?.city ?? 'Qualquer cidade'} <button type="button" onClick={() => setChangeCity(true)} className="ml-2 underline">trocar</button></p>}</div>
+        <div className="text-sm sm:col-span-2"><span className="mb-1 block font-semibold">Cidades participantes</span><div className="flex flex-wrap gap-x-5 gap-y-1">{cities.map((c) => <label key={c.id} className="flex items-center gap-1.5"><input type="checkbox" checked={f.municipality_ids.includes(c.municipality_id)} onChange={(x) => setF({ ...f, municipality_ids: x.target.checked ? [...f.municipality_ids, c.municipality_id] : f.municipality_ids.filter((y) => y !== c.municipality_id) })} />{c.full_name}</label>)}</div><p className="mt-1 text-xs text-neutral-500">Nenhuma marcada: a edição vale para todas as cidades ligadas. Critérios, pesos e desempate são os mesmos em todas.</p></div>
         {date('entries_from', 'Inscrições de')}{date('entries_until', 'até')}{date('visits_from', 'Visitas dos jurados de')}{date('visits_until', 'até')}
         <Field label="Regulamento" hint="Obrigatório para publicar. O lojista precisa aceitar este texto." className="sm:col-span-2"><textarea rows={10} maxLength={40000} value={f.rules} onChange={(x) => setF({ ...f, rules: x.target.value })} className={input} /></Field>
         <div className="space-y-2 text-sm"><p className="font-semibold">Categorias do concurso</p>
@@ -113,7 +118,7 @@ function useDone(id: number) {
   return () => { for (const k of ['bt-ed', `bt-ed-${id}`]) void qc.invalidateQueries({ queryKey: [k] }) }
 }
 
-function Entries({ e }: { e: Edition }) {
+function Entries({ e, canDecide }: { e: Edition; canDecide: boolean }) {
   const done = useDone(e.id)
   const r = useQuery({ queryKey: [`bt-ed-${e.id}`, 'entries'], queryFn: () => api<{ data: EntryRow[] }>(`${A}/edicoes/${e.id}/inscricoes`) })
   const dec = useMutation({ mutationFn: (v: { id: number; approve: boolean; note?: string }) => api(`${A}/inscricoes/${v.id}/decidir`, { method: 'POST', body: { approve: v.approve, note: v.note ?? null } }), onSuccess: done })
@@ -126,17 +131,17 @@ function Entries({ e }: { e: Edition }) {
         <li key={x.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
           {x.photo ? <img src={x.photo} alt="" loading="lazy" className="h-16 w-20 rounded object-cover" /> : <span className="grid h-16 w-20 place-items-center rounded bg-neutral-100 text-xs text-neutral-500">sem foto</span>}
           <div className="min-w-0 flex-1"><p className="font-semibold">{x.dish} <span className={`ml-1 rounded px-1.5 py-0.5 text-[11px] font-bold ${x.status === 'pending' ? 'bg-yellow-400 text-black' : 'bg-neutral-100 dark:bg-neutral-800'}`}>{ENTRY[x.status]}</span></p>
-            <p className="text-xs text-neutral-500">{[x.place.name, x.place.neighborhood, x.category, x.dish_price_cents != null && brl(x.dish_price_cents), `${x.done} de ${x.visits} visitas`].filter(Boolean).join(' · ')}</p>
+            <p className="text-xs text-neutral-500">{[x.place.name, x.place.neighborhood, x.place.city, x.category, x.dish_price_cents != null && brl(x.dish_price_cents), `${x.done} de ${x.visits} visitas`].filter(Boolean).join(' · ')}</p>
             {x.dish_description && <p className="text-xs">{x.dish_description}</p>}{x.review_note && <p className="text-xs text-neutral-500">Motivo: {x.review_note}</p>}</div>
-          {e.status !== 'finished' && ['pending', 'rejected'].includes(x.status) && <button disabled={dec.isPending} onClick={() => dec.mutate({ id: x.id, approve: true })} className={`${btn} bg-green-700 text-white`}><Check size={14} /> Aprovar</button>}
-          {e.status !== 'finished' && ['pending', 'approved'].includes(x.status) && <ReasonButton label={x.status === 'approved' ? 'Tirar do concurso' : 'Recusar'} hint="Motivo. O lojista lê este texto." busy={dec.isPending} onSend={(note) => dec.mutate({ id: x.id, approve: false, note })} />}
+          {canDecide && e.status !== 'finished' && ['pending', 'rejected'].includes(x.status) && <button disabled={dec.isPending} onClick={() => dec.mutate({ id: x.id, approve: true })} className={`${btn} bg-green-700 text-white`}><Check size={14} /> Aprovar</button>}
+          {canDecide && e.status !== 'finished' && ['pending', 'approved'].includes(x.status) && <ReasonButton label={x.status === 'approved' ? 'Tirar do concurso' : 'Recusar'} hint="Motivo. O lojista lê este texto." busy={dec.isPending} onSend={(note) => dec.mutate({ id: x.id, approve: false, note })} />}
         </li>
       ))}</ul>}
     </div>
   )
 }
 
-function Visits({ e }: { e: Edition }) {
+function Visits({ e, canInvite }: { e: Edition; canInvite: boolean }) {
   const done = useDone(e.id); const k = `bt-ed-${e.id}`; const open = e.status !== 'finished'
   const jurors = useQuery({ queryKey: [k, 'jurors'], queryFn: () => api<{ data: Juror[] }>(`${A}/edicoes/${e.id}/jurados`) })
   const visits = useQuery({ queryKey: [k, 'visits'], queryFn: () => api<{ data: Visit[] }>(`${A}/edicoes/${e.id}/visitas`) })
@@ -152,10 +157,10 @@ function Visits({ e }: { e: Edition }) {
       <section className={box}>
         <h2 className="font-bold">Jurados</h2><p className="mb-2 text-xs text-neutral-500">O jurado entra em {ECOSYSTEM.botecos.url.replace('https://', '')}/jurado com a conta Google deste e-mail e aceita o convite. O sistema não envia e-mail: avise a pessoa.</p>
         <ul className="divide-y divide-black/5 dark:divide-white/10">{js.map((j) => (
-          <li key={j.id} className="flex flex-wrap items-center gap-2 py-2 text-sm"><div className="flex-1"><b>{j.name}</b> · {j.email}<p className="text-xs text-neutral-500">{j.status === 'active' ? 'Convite aceito' : 'Aguardando aceitar o convite'} · {j.done} de {j.visits} visitas feitas</p></div>
-            {open && <button disabled={act.isPending} onClick={() => window.confirm(`Tirar ${j.name} do júri? As visitas que faltam são liberadas e as fichas já enviadas continuam valendo.`) && act.mutate({ path: `${A}/edicoes/${e.id}/jurados/${j.id}`, method: 'DELETE' })} className={danger}>Tirar</button>}</li>
+          <li key={j.id} className="flex flex-wrap items-center gap-2 py-2 text-sm"><div className="flex-1"><b>{j.name}</b>{j.email && ` · ${j.email}`}<p className="text-xs text-neutral-500">{j.status === 'active' ? 'Convite aceito' : 'Aguardando aceitar o convite'} · {j.done} de {j.visits} visitas feitas</p></div>
+            {open && canInvite && <button disabled={act.isPending} onClick={() => window.confirm(`Tirar ${j.name} do júri? As visitas que faltam são liberadas e as fichas já enviadas continuam valendo.`) && act.mutate({ path: `${A}/edicoes/${e.id}/jurados/${j.id}`, method: 'DELETE' })} className={danger}>Tirar</button>}</li>
         ))}{!js.length && <li className="py-2 text-sm text-neutral-500">Nenhum jurado convidado.</li>}</ul>
-        {open && <form onSubmit={(x) => { x.preventDefault(); act.mutate({ path: `${A}/edicoes/${e.id}/jurados`, method: 'POST', body: f }, { onSuccess: () => setF({ name: '', email: '' }) }) }} className="mt-2 flex flex-wrap items-end gap-2">
+        {open && canInvite && <form onSubmit={(x) => { x.preventDefault(); act.mutate({ path: `${A}/edicoes/${e.id}/jurados`, method: 'POST', body: f }, { onSuccess: () => setF({ name: '', email: '' }) }) }} className="mt-2 flex flex-wrap items-end gap-2">
           <Field label="Nome"><input required maxLength={80} value={f.name} onChange={(x) => setF({ ...f, name: x.target.value })} className={input} /></Field><Field label="E-mail da conta Google"><input required type="email" value={f.email} onChange={(x) => setF({ ...f, email: x.target.value })} className={input} /></Field><button disabled={act.isPending} className={primary}><Plus size={14} /> Convidar</button></form>}
       </section>
       <section className={box}>
@@ -164,13 +169,13 @@ function Visits({ e }: { e: Edition }) {
           <Field label="Jurados por participante"><input type="number" min={1} max={20} value={per} onChange={(x) => setPer(x.target.value)} className={input} /></Field>
           <button disabled={act.isPending} onClick={() => act.mutate({ path: `${A}/edicoes/${e.id}/visitas/distribuir`, method: 'POST', body: { per_entry: Number(per) } })} className={primary}>Distribuir automaticamente</button>
           <span className="w-full text-xs text-neutral-500">ou marque uma visita:</span>
-          <select aria-label="Participante" value={one.entry} onChange={(x) => setOne({ ...one, entry: x.target.value })} className={`${input} w-auto max-w-56`}><option value="">Participante</option>{approved.map((x) => <option key={x.id} value={x.id}>{x.place.name}</option>)}</select>
+          <select aria-label="Participante" value={one.entry} onChange={(x) => setOne({ ...one, entry: x.target.value })} className={`${input} w-auto max-w-56`}><option value="">Participante</option>{approved.map((x) => <option key={x.id} value={x.id}>{x.place.name}{x.place.city ? ` (${x.place.city})` : ''}</option>)}</select>
           <select aria-label="Jurado" value={one.juror} onChange={(x) => setOne({ ...one, juror: x.target.value })} className={`${input} w-auto max-w-56`}><option value="">Jurado</option>{js.map((j) => <option key={j.id} value={j.id}>{j.name}</option>)}</select>
           <input aria-label="Data" type="date" min={e.visits_from} max={e.visits_until} value={one.date} onChange={(x) => setOne({ ...one, date: x.target.value })} className={`${input} w-auto`} />
           <button disabled={act.isPending || !one.entry || !one.juror} onClick={() => act.mutate({ path: `${A}/edicoes/${e.id}/visitas`, method: 'POST', body: { entry_ids: [Number(one.entry)], juror_ids: [Number(one.juror)], scheduled_for: one.date || null } })} className={plain}>Marcar</button>
         </div>}
         <ul className="divide-y divide-black/5 dark:divide-white/10">{vs.map((v) => (
-          <li key={v.id} className="flex flex-wrap items-center gap-2 py-2 text-sm"><div className="min-w-0 flex-1"><b>{v.place}</b> · {v.juror}<p className="text-xs text-neutral-500">{[v.neighborhood, v.dish].filter(Boolean).join(' · ')}</p></div>
+          <li key={v.id} className="flex flex-wrap items-center gap-2 py-2 text-sm"><div className="min-w-0 flex-1"><b>{v.place}</b> · {v.juror}<p className="text-xs text-neutral-500">{[v.neighborhood, v.city, v.dish].filter(Boolean).join(' · ')}</p></div>
             {v.status === 'done' ? <span className="inline-flex items-center gap-1 text-xs font-bold text-green-700"><Check size={14} /> Ficha enviada</span> : open ? <><input type="date" aria-label={`Data da visita de ${v.juror} em ${v.place}`} min={e.visits_from} max={e.visits_until} defaultValue={v.scheduled_for ?? ''} onBlur={(x) => (x.target.value || null) !== v.scheduled_for && act.mutate({ path: `${A}/visitas/${v.id}`, method: 'PATCH', body: { scheduled_for: x.target.value || null } })} className={`${input} w-auto`} />
               <button aria-label="Apagar visita" disabled={act.isPending} onClick={() => act.mutate({ path: `${A}/visitas/${v.id}`, method: 'DELETE' })} className={plain}><Trash2 size={14} /></button></> : <span className="text-xs text-neutral-500">Não feita</span>}</li>
         ))}{!vs.length && <li className="py-2 text-sm text-neutral-500">Nenhuma visita marcada.</li>}</ul>
@@ -197,8 +202,8 @@ function Results({ e, meta }: { e: Edition; meta: Meta }) {
           <CsvButton name="classificacao" path={`${A}/relatorios/classificacao?edition_id=${e.id}`}><Download size={14} /> Planilha</CsvButton></div>
         <p className="mt-1 text-xs text-neutral-500">{d.visits.done} fichas enviadas, {d.visits.assigned} visitas faltando. Só esta tela mostra as médias por critério.</p>
         <p className={`mt-2 flex items-center gap-1 text-sm font-semibold ${d.broken.length ? 'text-red-700' : 'text-green-700'}`}>{d.broken.length ? <><ShieldAlert size={16} /> Ficha alterada fora do sistema: nº {d.broken.join(', ')}. O resultado fica travado.</> : <><ShieldCheck size={16} /> Fichas íntegras: nenhuma nota foi alterada depois do envio.</>}</p>
-        <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[640px] text-sm"><thead><tr className="text-left text-xs text-neutral-500"><th className="py-1">#</th><th>Participante</th><th>Categoria</th><th className="text-right">Média</th>{Object.entries(meta.criteria).map(([c, l]) => <th key={c} className="text-right">{l}</th>)}<th className="text-right">Visitas</th></tr></thead>
-          <tbody>{d.rows.map((x) => <tr key={x.id} className="border-t border-black/5 dark:border-white/10"><td className="py-2 font-black">{x.position}º</td><td><b>{x.place.name}</b><br /><span className="text-xs text-neutral-500">{x.dish}{x.tiebreak ? ` · desempate: ${x.tiebreak.toLowerCase()}` : x.tied ? ' · empate' : ''}</span></td><td className="text-xs">{x.category} ({x.category_position}º)</td><td className="text-right text-base font-black tabular-nums">{score(x.score)}</td>{Object.keys(meta.criteria).map((c) => <td key={c} className="text-right tabular-nums">{score(x.criteria[c])}</td>)}<td className="text-right">{x.visits}</td></tr>)}</tbody></table></div>
+        <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[640px] text-sm"><thead><tr className="text-left text-xs text-neutral-500"><th className="py-1">#</th><th>Participante</th><th>Município</th><th>Categoria</th><th className="text-right">Média</th>{Object.entries(meta.criteria).map(([c, l]) => <th key={c} className="text-right">{l}</th>)}<th className="text-right">Visitas</th></tr></thead>
+          <tbody>{d.rows.map((x) => <tr key={x.id} className="border-t border-black/5 dark:border-white/10"><td className="py-2 font-black">{x.position}º</td><td><b>{x.place.name}</b><br /><span className="text-xs text-neutral-500">{x.dish}{x.tiebreak ? ` · desempate: ${x.tiebreak.toLowerCase()}` : x.tied ? ' · empate' : ''}</span></td><td className="text-xs">{x.place.city} ({x.city_position}º)</td><td className="text-xs">{x.category} ({x.category_position}º)</td><td className="text-right text-base font-black tabular-nums">{score(x.score)}</td>{Object.keys(meta.criteria).map((c) => <td key={c} className="text-right tabular-nums">{score(x.criteria[c])}</td>)}<td className="text-right">{x.visits}</td></tr>)}</tbody></table></div>
         {!d.rows.length && <p className="text-sm text-neutral-500">Ninguém tem o mínimo de {e.min_visits} visita(s) ainda.</p>}
         {d.waiting.length > 0 && <p className="mt-2 text-xs text-neutral-500">Sem visitas suficientes: {d.waiting.map((x) => x.place.name).join(', ')}.</p>}
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -236,7 +241,7 @@ function Prizes({ e }: { e: Edition }) {
   const sponsors = useQuery({ queryKey: ['bt-admin-sponsors'], queryFn: () => api<{ data: { id: number; name: string }[] }>(`${A}/patrocinadores`) }).data?.data ?? []
   const entries = useQuery({ queryKey: [`bt-ed-${e.id}`, 'entries'], queryFn: () => api<{ data: EntryRow[] }>(`${A}/edicoes/${e.id}/inscricoes`) }).data?.data.filter((x) => x.status === 'approved') ?? []
   const r = useQuery({ queryKey: [`bt-ed-${e.id}`, 'prizes'], queryFn: () => api<{ data: { prizes: Prize[]; awards: Award[] } }>(`${A}/edicoes/${e.id}/premios`) })
-  const blank = { id: 0, title: '', kind: 'trafego', description: '', conditions: '', edition_category_id: '', sponsor_id: '', place_position: '1', featured_days: '' }
+  const blank = { id: 0, title: '', kind: 'trafego', description: '', conditions: '', edition_category_id: '', sponsor_id: '', place_position: '1', per_city: false, featured_days: '' }
   const [f, setF] = useState<typeof blank | null>(null)
   const act = useMutation({ mutationFn: (v: { path: string; method: string; body?: unknown }) => api(v.path, { method: v.method, ...(v.body !== undefined ? { body: v.body } : {}) }), onSuccess: done })
   useEffect(() => setF(null), [e.id])
@@ -249,15 +254,15 @@ function Prizes({ e }: { e: Edition }) {
       <section className={box}>
         <div className="mb-2 flex items-center justify-between"><h2 className="font-bold">Prêmios</h2>{open && <button onClick={() => setF(blank)} className={primary}><Plus size={14} /> Novo prêmio</button>}</div>
         <ul className="divide-y divide-black/5 dark:divide-white/10">{prizes.map((p) => (
-          <li key={p.id} className="flex flex-wrap items-center gap-2 py-2 text-sm"><div className="min-w-0 flex-1"><b>{p.title}</b> <span className="text-xs text-neutral-500">({p.kind_label})</span><p className="text-xs text-neutral-500">{[p.place_position ? `${p.place_position}º lugar ${p.category ? `em ${p.category}` : 'geral'}` : 'a organização escolhe quem recebe', p.sponsor && `patrocínio ${p.sponsor}`, p.featured_days && `${p.featured_days} dias de destaque no portal`].filter(Boolean).join(' · ')}</p>{p.conditions && <p className="text-xs">Condições: {p.conditions}</p>}</div>
-            {open ? <><button onClick={() => setF({ id: p.id, title: p.title, kind: p.kind, description: p.description ?? '', conditions: p.conditions ?? '', edition_category_id: String(p.edition_category_id ?? ''), sponsor_id: String(p.sponsor_id ?? ''), place_position: String(p.place_position ?? ''), featured_days: String(p.featured_days ?? '') })} className={plain}><Pencil size={14} /> Editar</button><button aria-label={`Apagar ${p.title}`} onClick={() => window.confirm(`Apagar o prêmio ${p.title}?`) && act.mutate({ path: `${A}/edicoes/${e.id}/premios/${p.id}`, method: 'DELETE' })} className={plain}><Trash2 size={14} /></button></>
+          <li key={p.id} className="flex flex-wrap items-center gap-2 py-2 text-sm"><div className="min-w-0 flex-1"><b>{p.title}</b> <span className="text-xs text-neutral-500">({p.kind_label})</span><p className="text-xs text-neutral-500">{[p.place_position ? `${p.place_position}º lugar ${p.per_city ? 'de cada município' : p.category ? `em ${p.category}` : 'geral'}` : 'a organização escolhe quem recebe', p.sponsor && `patrocínio ${p.sponsor}`, p.featured_days && `${p.featured_days} dias de destaque no portal`].filter(Boolean).join(' · ')}</p>{p.conditions && <p className="text-xs">Condições: {p.conditions}</p>}</div>
+            {open ? <><button onClick={() => setF({ id: p.id, title: p.title, kind: p.kind, description: p.description ?? '', conditions: p.conditions ?? '', edition_category_id: String(p.edition_category_id ?? ''), sponsor_id: String(p.sponsor_id ?? ''), place_position: String(p.place_position ?? ''), per_city: p.per_city, featured_days: String(p.featured_days ?? '') })} className={plain}><Pencil size={14} /> Editar</button><button aria-label={`Apagar ${p.title}`} onClick={() => window.confirm(`Apagar o prêmio ${p.title}?`) && act.mutate({ path: `${A}/edicoes/${e.id}/premios/${p.id}`, method: 'DELETE' })} className={plain}><Trash2 size={14} /></button></>
               : !p.place_position && <select aria-label={`Conceder ${p.title}`} value="" onChange={(x) => x.target.value && act.mutate({ path: `${A}/edicoes/${e.id}/premios/${p.id}/conceder`, method: 'POST', body: { entry_id: Number(x.target.value) } })} className={`${input} w-auto`}><option value="">Conceder para…</option>{entries.map((x) => <option key={x.id} value={x.id}>{x.place.name}</option>)}</select>}</li>
         ))}{!prizes.length && <li className="py-2 text-sm text-neutral-500">Nenhum prêmio cadastrado.</li>}</ul>
-        {f && open && <form onSubmit={(x) => { x.preventDefault(); act.mutate({ path: `${A}/edicoes/${e.id}/premios${f.id ? `/${f.id}` : ''}`, method: f.id ? 'PUT' : 'POST', body: { title: f.title, kind: f.kind, description: f.description || null, conditions: f.conditions || null, edition_category_id: n(f.edition_category_id), sponsor_id: n(f.sponsor_id), place_position: n(f.place_position), featured_days: n(f.featured_days) } }, { onSuccess: () => setF(null) }) }} className="mt-3 grid gap-3 rounded-lg bg-neutral-50 p-3 sm:grid-cols-2 dark:bg-neutral-950">
+        {f && open && <form onSubmit={(x) => { x.preventDefault(); act.mutate({ path: `${A}/edicoes/${e.id}/premios${f.id ? `/${f.id}` : ''}`, method: f.id ? 'PUT' : 'POST', body: { title: f.title, kind: f.kind, description: f.description || null, conditions: f.conditions || null, edition_category_id: n(f.edition_category_id), sponsor_id: n(f.sponsor_id), place_position: n(f.place_position), per_city: f.per_city, featured_days: n(f.featured_days) } }, { onSuccess: () => setF(null) }) }} className="mt-3 grid gap-3 rounded-lg bg-neutral-50 p-3 sm:grid-cols-2 dark:bg-neutral-950">
           <Field label="Prêmio"><input required maxLength={120} value={f.title} onChange={(x) => setF({ ...f, title: x.target.value })} className={input} /></Field>
           <Field label="Tipo"><select value={f.kind} onChange={(x) => setF({ ...f, kind: x.target.value })} className={input}>{Object.entries(kinds).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
           <Field label="Colocação" hint="Vazio: a organização escolhe quem recebe."><input type="number" min={1} max={50} value={f.place_position} onChange={(x) => setF({ ...f, place_position: x.target.value })} className={input} /></Field>
-          <Field label="Categoria"><select value={f.edition_category_id} onChange={(x) => setF({ ...f, edition_category_id: x.target.value })} className={input}><option value="">Classificação geral</option>{e.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+          <Field label="Classificação" hint={f.per_city ? 'Cada município participante tem o seu premiado. Confira se o regulamento prevê.' : undefined}><select value={f.per_city ? 'city' : f.edition_category_id} onChange={(x) => setF({ ...f, per_city: x.target.value === 'city', edition_category_id: x.target.value === 'city' ? '' : x.target.value })} className={input}><option value="">Geral da região</option><option value="city">De cada município</option>{e.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
           <Field label="Patrocinador"><select value={f.sponsor_id} onChange={(x) => setF({ ...f, sponsor_id: x.target.value })} className={input}><option value="">Sem patrocinador</option>{sponsors.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
           <Field label="Dias de destaque no portal"><input type="number" min={1} max={730} value={f.featured_days} onChange={(x) => setF({ ...f, featured_days: x.target.value })} className={input} /></Field>
           <Field label="Descrição"><textarea maxLength={800} rows={2} value={f.description} onChange={(x) => setF({ ...f, description: x.target.value })} className={input} /></Field>

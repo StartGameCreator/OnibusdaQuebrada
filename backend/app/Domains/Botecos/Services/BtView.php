@@ -5,6 +5,7 @@ namespace App\Domains\Botecos\Services;
 use App\Domains\Botecos\Engine\Hours;
 use App\Domains\Botecos\Engine\Scoring;
 use App\Domains\Botecos\Models\Award;
+use App\Domains\Botecos\Models\City;
 use App\Domains\Botecos\Models\Edition;
 use App\Domains\Botecos\Models\Entry;
 use App\Domains\Botecos\Models\MenuItem;
@@ -14,6 +15,7 @@ use App\Domains\Botecos\Models\Sponsor;
 use App\Domains\Botecos\Support\BtCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /** Formatos da API. O público nunca recebe dado do responsável, número de WhatsApp, nota de ficha ou comentário de jurado. */
 final class BtView
@@ -70,7 +72,7 @@ final class BtView
             'hours' => $p->hours, 'payments' => array_map(fn ($k) => BtCatalog::PAYMENTS[$k], array_intersect($p->payments ?? [], array_keys(BtCatalog::PAYMENTS))), 'dine_in' => $p->dine_in, 'delivery_info' => $p->delivery_info,
             'photos' => $p->photos->where('hidden', false)->map(fn ($x) => self::photo($x))->values(),
             'menu' => $p->menu->where('active', true)->map(fn ($m) => self::item($m))->values(),
-            'url' => self::site("/estabelecimento/{$p->slug}"),
+            'url' => self::site("/estabelecimento/{$p->slug}"), 'city_slug' => City::where('municipality_id', $p->municipality_id)->where('active', true)->value('slug'),
             'contest' => $entries->map(fn (Entry $e) => ['edition' => ['slug' => $e->edition->slug, 'name' => $e->edition->name, 'year' => $e->edition->year], 'category' => $e->category?->name, 'dish' => $e->dish_name,
                 'code' => $e->code, 'photo' => BtMedia::url($e->dish_photo_path), 'position' => $e->edition->status === 'finished' ? $e->final_position : null,
                 'awards' => $e->edition->status === 'finished' ? $e->awards->map(fn (Award $a) => ['code' => $a->code, 'title' => $a->title])->values() : []])->values()];
@@ -98,11 +100,17 @@ final class BtView
     public static function edition(Edition $e): array
     {
         $d = fn (string $k) => $e->{$k}->format('Y-m-d');
+        $cities = $e->cities();
 
         return ['id' => $e->id, 'slug' => $e->slug, 'name' => $e->name, 'year' => $e->year, 'summary' => $e->summary, 'phase' => $e->phase(), 'accepts_entries' => $e->acceptsEntries(),
-            'city' => $e->municipality ? "{$e->municipality->name}/{$e->municipality->uf}" : null, 'municipality_id' => $e->municipality_id, 'cover' => BtMedia::url($e->cover_path),
+            'city' => self::cityLabel($cities), 'cities' => $cities->map(fn ($m) => ['id' => $m->id, 'name' => $m->name, 'uf' => $m->uf])->values(), 'all_cities' => $e->municipalities->isEmpty(), 'cover' => BtMedia::url($e->cover_path),
             'entries_from' => $d('entries_from'), 'entries_until' => $d('entries_until'), 'visits_from' => $d('visits_from'), 'visits_until' => $d('visits_until'),
             'results_at' => $e->results_at?->toIso8601String(), 'ranking_public' => self::rankingPublic($e), 'categories' => $e->categories->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values()];
+    }
+
+    private static function cityLabel(Collection $cities): ?string
+    {
+        return $cities->count() > 2 ? $cities->count().' cidades' : ($cities->map(fn ($m) => "{$m->name}/{$m->uf}")->join(' e ') ?: null);
     }
 
     public static function rankingPublic(Edition $e): bool
@@ -124,14 +132,14 @@ final class BtView
     public static function prize(Prize $p): array
     {
         return ['id' => $p->id, 'title' => $p->title, 'kind' => $p->kind, 'kind_label' => BtCatalog::PRIZE_KINDS[$p->kind] ?? $p->kind, 'description' => $p->description, 'conditions' => $p->conditions,
-            'place_position' => $p->place_position, 'category' => $p->category?->name, 'sponsor' => $p->sponsor?->name];
+            'place_position' => $p->place_position, 'per_city' => $p->per_city, 'category' => $p->category?->name, 'sponsor' => $p->sponsor?->name];
     }
 
     public static function entry(Entry $e): array
     {
         return ['id' => $e->id, 'code' => $e->code, 'category' => $e->category?->name, 'category_id' => $e->edition_category_id, 'dish' => $e->dish_name, 'dish_description' => $e->dish_description,
             'dish_price_cents' => $e->dish_price_cents, 'photo' => BtMedia::url($e->dish_photo_path) ?? BtMedia::url($e->place?->cover_path),
-            'place' => ['name' => $e->place?->name, 'slug' => $e->place?->status === 'published' ? $e->place->slug : null, 'neighborhood' => $e->place?->neighborhood, 'city' => $e->place?->municipality?->name]];
+            'place' => ['name' => $e->place?->name, 'slug' => $e->place?->status === 'published' ? $e->place->slug : null, 'neighborhood' => $e->place?->neighborhood, 'city' => $e->place?->municipality?->name, 'municipality_id' => $e->place?->municipality_id]];
     }
 
     /** Participantes aprovados e, quando a regra da edição deixa, a classificação só com a média geral. */
@@ -140,9 +148,9 @@ final class BtView
         $entries = Entry::with('place.municipality:id,name,uf', 'category', 'awards')->where('edition_id', $e->id)->where('status', 'approved')->get();
         if ($e->status === 'finished') {
             $rows = $entries->whereNotNull('final_position')->sortBy([['final_position', 'asc'], ['id', 'asc']])
-                ->map(fn (Entry $x) => ['position' => $x->final_position, 'category_position' => $x->final_category_position, 'score' => $x->final_score, 'awards' => $x->awards->pluck('title')->values()] + self::entry($x))->values();
+                ->map(fn (Entry $x) => ['position' => $x->final_position, 'category_position' => $x->final_category_position, 'city_position' => $x->final_city_position, 'score' => $x->final_score, 'awards' => $x->awards->pluck('title')->values()] + self::entry($x))->values();
         } elseif (self::rankingPublic($e)) {
-            $rows = $contest->ranking($e)['rows']->map(fn ($r) => ['position' => $r['position'], 'category_position' => $r['category_position'], 'score' => $r['total'], 'awards' => []] + self::entry($r['entry']))->values();
+            $rows = $contest->ranking($e)['rows']->map(fn ($r) => ['position' => $r['position'], 'category_position' => $r['category_position'], 'city_position' => $r['city_position'], 'score' => $r['total'], 'awards' => []] + self::entry($r['entry']))->values();
         } else {
             $rows = collect();
         }

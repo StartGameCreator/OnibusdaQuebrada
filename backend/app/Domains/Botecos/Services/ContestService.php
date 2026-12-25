@@ -33,7 +33,7 @@ class ContestService
         if ($e?->status === 'finished') {
             throw new TrackingException('edition_finished', 'O resultado já foi publicado. Reabra a edição para alterar.', 409);
         }
-        $f = array_intersect_key($d, array_flip(['year', 'municipality_id', 'entries_from', 'entries_until', 'visits_from', 'visits_until', 'live_ranking', 'min_visits']));
+        $f = array_intersect_key($d, array_flip(['year', 'entries_from', 'entries_until', 'visits_from', 'visits_until', 'live_ranking', 'min_visits']));
         $f['name'] = BtCatalog::clean($d['name'], 120);
         $f['summary'] = BtCatalog::clean($d['summary'] ?? null, 400);
         $f['rules'] = BtCatalog::clean($d['rules'] ?? null, 40000);
@@ -53,12 +53,16 @@ class ContestService
             && ($f['weights'] != Scoring::weights($e->weights) || $f['tiebreakers'] !== Scoring::tiebreakers($e->tiebreakers) || (int) $f['min_visits'] !== (int) $e->min_visits)) {
             throw new TrackingException('rules_locked', 'Pesos, desempates e número mínimo de visitas não mudam depois da primeira avaliação.', 409);
         }
+        $cities = array_values(array_unique(array_map('intval', $d['municipality_ids'] ?? [])));
+        if ($e && $cities && ($out = Entry::where('edition_id', $e->id)->whereIn('status', ['pending', 'approved'])->whereHas('place', fn ($q) => $q->whereNotIn('municipality_id', $cities))->with('place.municipality')->first())) {
+            throw new TrackingException('city_in_use', "Já há inscrição de {$out->place->municipality?->name}: a cidade não pode sair desta edição.", 409);
+        }
         $names = collect($d['categories'] ?? [])->map(fn ($c) => ['id' => $c['id'] ?? null, 'name' => BtCatalog::clean($c['name'] ?? null, 80)])->filter(fn ($c) => $c['name'])->values();
         if ($names->isEmpty() || $names->pluck('name')->map(fn ($n) => mb_strtolower($n))->duplicates()->isNotEmpty()) {
             throw new TrackingException('invalid_categories', 'Informe pelo menos uma categoria do concurso, sem nomes repetidos.', 422);
         }
 
-        return DB::transaction(function () use ($e, $f, $names, $by) {
+        return DB::transaction(function () use ($e, $f, $names, $cities, $by) {
             $new = ! $e;
             if ($new) {
                 $base = BtCatalog::slug($f['name'], 'edicao');
@@ -71,6 +75,7 @@ class ContestService
             } else {
                 $e->update($f);
             }
+            $e->municipalities()->sync($cities);
             $keep = $names->pluck('id')->filter()->all();
             foreach ($e->categories()->whereNotIn('id', $keep)->get() as $old) {
                 if (Entry::where('edition_category_id', $old->id)->exists()) {
@@ -128,8 +133,8 @@ class ContestService
         if (! $e->acceptsEntries()) {
             throw new TrackingException('entries_closed', 'As inscrições desta edição não estão abertas.', 422);
         }
-        if ($e->municipality_id && $e->municipality_id !== $p->municipality_id) {
-            throw new TrackingException('other_city', "Esta edição é só para estabelecimentos de {$e->municipality?->name}.", 422);
+        if (! $e->cities()->contains('id', $p->municipality_id)) {
+            throw new TrackingException('other_city', 'Esta edição é só para estabelecimentos de '.$e->cities()->pluck('name')->join(', ', ' e ').'.', 422);
         }
         if (! $e->categories()->where('id', $d['category_id'])->exists()) {
             throw new TrackingException('invalid_category', 'Escolha uma categoria desta edição.', 422);
@@ -249,11 +254,11 @@ class ContestService
     }
 
     /** Marca visitas escolhidas à mão. Devolve quantas foram criadas. */
-    public function assign(Edition $e, array $entryIds, array $jurorIds, ?string $date, int $by): int
+    public function assign(Edition $e, array $entryIds, array $jurorIds, ?string $date, int $by, ?array $cities = null): int
     {
         $this->open($e);
         $this->checkDate($e, $date);
-        $entries = Entry::with('place.owner')->where('edition_id', $e->id)->where('status', 'approved')->whereIn('id', $entryIds)->get();
+        $entries = Entry::with('place.owner')->where('edition_id', $e->id)->where('status', 'approved')->whereIn('id', $entryIds)->when($cities !== null, fn ($q) => $q->whereHas('place', fn ($p) => $p->whereIn('municipality_id', $cities)))->get();
         $jurors = Juror::where('edition_id', $e->id)->whereIn('status', ['active', 'invited'])->whereIn('id', $jurorIds)->get();
         $n = 0;
         foreach ($entries as $en) {
@@ -269,11 +274,16 @@ class ContestService
         return $n;
     }
 
-    /** Distribui os jurados pelas inscrições aprovadas, equilibrando a quantidade de visitas. */
-    public function distribute(Edition $e, int $perEntry, int $by): int
+    /**
+     * Distribui os jurados pelas inscrições aprovadas, equilibrando a quantidade de visitas. Todo participante recebe o
+     * mesmo número de jurados, em qualquer cidade.
+     *
+     * @param  int[]|null  $cities  municípios do coordenador (null = a edição inteira)
+     */
+    public function distribute(Edition $e, int $perEntry, int $by, ?array $cities = null): int
     {
         $this->open($e);
-        $entries = Entry::with('place.owner')->where('edition_id', $e->id)->where('status', 'approved')->orderBy('id')->get();
+        $entries = Entry::with('place.owner')->where('edition_id', $e->id)->where('status', 'approved')->when($cities !== null, fn ($q) => $q->whereHas('place', fn ($p) => $p->whereIn('municipality_id', $cities)))->orderBy('id')->get();
         $jurors = Juror::where('edition_id', $e->id)->whereIn('status', ['active', 'invited'])->orderBy('id')->get();
         if ($jurors->isEmpty() || $entries->isEmpty()) {
             throw new TrackingException('nothing_to_assign', 'É preciso ter jurados e inscrições aprovadas para distribuir as visitas.', 422);
@@ -344,14 +354,21 @@ class ContestService
             }
         }
         $ranked = collect(Scoring::rank($rows, $e->tiebreakers));
-        $byCategory = [];
-        foreach ($ranked->groupBy(fn ($r) => $entries[$r['id']]->edition_category_id) as $group) {
-            foreach (Scoring::rank($group->map(fn ($r) => array_intersect_key($r, array_flip(['id', 'visits', 'entered', 'total', 'criteria'])))->values()->all(), $e->tiebreakers) as $r) {
-                $byCategory[$r['id']] = $r['position'];
+        // A mesma conta vale para todos; a posição na categoria e no município é a ordem dentro do grupo
+        $within = function (callable $key) use ($ranked, $e): array {
+            $out = [];
+            foreach ($ranked->groupBy($key) as $group) {
+                foreach (Scoring::rank($group->map(fn ($r) => array_intersect_key($r, array_flip(['id', 'visits', 'entered', 'total', 'criteria'])))->values()->all(), $e->tiebreakers) as $r) {
+                    $out[$r['id']] = $r['position'];
+                }
             }
-        }
 
-        return ['rows' => $ranked->map(fn ($r) => $r + ['entry' => $entries[$r['id']], 'category_position' => $byCategory[$r['id']]]),
+            return $out;
+        };
+        $byCategory = $within(fn ($r) => $entries[$r['id']]->edition_category_id);
+        $byCity = $within(fn ($r) => (int) $entries[$r['id']]->place->municipality_id);
+
+        return ['rows' => $ranked->map(fn ($r) => $r + ['entry' => $entries[$r['id']], 'category_position' => $byCategory[$r['id']], 'city_position' => $byCity[$r['id']]]),
             'waiting' => $entries->reject(fn ($en) => $ranked->contains('id', $en->id))->values()];
     }
 
@@ -371,11 +388,15 @@ class ContestService
                 throw new TrackingException('no_results', 'Nenhum participante tem o número mínimo de visitas.', 422);
             }
             foreach ($rows as $r) {
-                $r['entry']->update(['final_position' => $r['position'], 'final_category_position' => $r['category_position'], 'final_score' => $r['total']]);
+                $r['entry']->update(['final_position' => $r['position'], 'final_category_position' => $r['category_position'], 'final_city_position' => $r['city_position'], 'final_score' => $r['total']]);
             }
             foreach ($e->prizes()->whereNotNull('place_position')->get() as $prize) {
                 foreach ($rows as $r) {
-                    $pos = $prize->edition_category_id ? ($r['entry']->edition_category_id === $prize->edition_category_id ? $r['category_position'] : null) : $r['position'];
+                    $pos = match (true) {
+                        $prize->per_city => $r['city_position'],
+                        (bool) $prize->edition_category_id => $r['entry']->edition_category_id === $prize->edition_category_id ? $r['category_position'] : null,
+                        default => $r['position'],
+                    };
                     if ($pos === $prize->place_position) {
                         $this->award($prize, $r['entry'], true);
                     }
@@ -403,7 +424,7 @@ class ContestService
             $places = Entry::whereIn('id', Award::where('edition_id', $e->id)->pluck('entry_id'))->pluck('place_id');
             Place::whereIn('id', $places)->where('featured_kind', 'prize')->update(['featured_until' => null, 'featured_kind' => null]);
             Award::where('edition_id', $e->id)->delete();
-            Entry::where('edition_id', $e->id)->update(['final_position' => null, 'final_category_position' => null, 'final_score' => null]);
+            Entry::where('edition_id', $e->id)->update(['final_position' => null, 'final_category_position' => null, 'final_city_position' => null, 'final_score' => null]);
             $e->update(['status' => 'published', 'results_at' => null]);
             $this->audit->log('botecos.results_reopened', $e, ['reason' => $reason], $by);
             PlaceService::forgetCache();
@@ -420,7 +441,11 @@ class ContestService
         if (! empty($d['edition_category_id']) && ! $e->categories()->where('id', $d['edition_category_id'])->exists()) {
             throw new TrackingException('invalid_category', 'Escolha uma categoria desta edição.', 422);
         }
-        $f = ['title' => BtCatalog::clean($d['title'], 120), 'kind' => $d['kind'], 'description' => BtCatalog::clean($d['description'] ?? null, 800), 'conditions' => BtCatalog::clean($d['conditions'] ?? null, 800),
+        $perCity = (bool) ($d['per_city'] ?? false);
+        if ($perCity && (empty($d['place_position']) || ! empty($d['edition_category_id']))) {
+            throw new TrackingException('invalid_prize', 'O prêmio por município precisa de uma colocação e vale para todas as categorias.', 422);
+        }
+        $f = ['per_city' => $perCity, 'title' => BtCatalog::clean($d['title'], 120), 'kind' => $d['kind'], 'description' => BtCatalog::clean($d['description'] ?? null, 800), 'conditions' => BtCatalog::clean($d['conditions'] ?? null, 800),
             'edition_category_id' => $d['edition_category_id'] ?? null, 'sponsor_id' => $d['sponsor_id'] ?? null, 'place_position' => $d['place_position'] ?? null, 'featured_days' => $d['featured_days'] ?? null];
         if (! $f['title']) {
             throw new TrackingException('invalid_name', 'Informe o nome do prêmio.', 422);

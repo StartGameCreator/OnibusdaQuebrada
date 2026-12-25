@@ -18,7 +18,7 @@ export function RegisterPage() {
   return (
     <>
       <section className="bg-ink text-paper"><div className="wrap grid gap-10 py-10 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:py-14">
-        <div><h1 className="display text-5xl md:text-6xl">Seu boteco no celular de quem está com fome</h1><p className="mt-5 max-w-lg text-lg text-paper/85">Uma página só sua, com cardápio, fotos, horário, rota no mapa e um botão que abre o seu WhatsApp. O cadastro básico é grátis.</p></div>
+        <div><h1 className="display text-5xl md:text-6xl">Seu boteco no celular de quem está com fome</h1><p className="mt-5 max-w-lg text-lg text-paper/85">Uma página só sua, com cardápio, fotos, horário, rota no mapa e um botão que abre o seu WhatsApp. O cadastro básico é grátis.</p>{!!cat?.cities.length && <p className="mt-4 max-w-lg font-semibold text-brand">Cadastros abertos em {cat.cities.map((c) => c.full_name).join(', ').replace(/, ([^,]*)$/, ' e $1')}.</p>}</div>
         <div className="rounded-3xl bg-paper p-6 text-ink sm:p-8">{!logged ? <><h2 className="display text-2xl">Entre para começar</h2><p className="mt-2 text-sm text-muted">Usamos a sua conta Google só para saber quem você é. O portal não acessa nem altera o Perfil da Empresa do seu estabelecimento no Google.</p><a href={googleLoginUrl()} className="btn-dark mt-5 w-full">Entrar com Google</a></>
           : <form onSubmit={(e) => { e.preventDefault(); create.mutate() }} className="space-y-4"><h2 className="display text-2xl">Vamos lá: como se chama?</h2>
             <Field label="Nome do estabelecimento"><input required minLength={2} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} autoComplete="organization" className="field" /></Field>

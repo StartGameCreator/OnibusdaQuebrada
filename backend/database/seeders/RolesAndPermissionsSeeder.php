@@ -31,6 +31,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'news.write' => 'Escrever matérias do portal de notícias',
         'news.publish' => 'Revisar e publicar matérias do portal de notícias',
         'marcenaria.manage' => 'Administrar o Marceneiros da Quebrada (marcenarias, regras comerciais e planos)',
+        'botecos.coordinate' => 'Coordenar o Botecos da Quebrada em um município (cadastros, visitas e notícias locais)',
         'botecos.manage' => 'Administrar o Botecos da Quebrada (guia, patrocinadores e concurso)',
         'culture.advise' => 'Atender projetos de incentivo à cultura (assessoria)',
     ];

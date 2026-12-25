@@ -6,10 +6,11 @@ import { api, apiUpload } from '@/services/api'
 import { ErrorState, Loading, PageHeader } from '@/components/States'
 import { ECOSYSTEM } from '@/ecosystem'
 import { useTab } from '@/modules/admin/useTab'
+import { RegionIndicators, RegionSettings, useBtCities } from '@/modules/admin/BotecosRegion'
 import { A, box, brl, btn, cents, CsvButton, day, Field, input, plain, primary, ReasonButton, Tabs } from '@/modules/admin/botecos'
 
 interface Overview {
-  perms: string[]; places: Record<string, number>; pending_entries: number; evaluations: number
+  perms: string[]; cities: string[] | null; places: Record<string, number>; pending_entries: number; evaluations: number
   metrics_30d: { views: number; whatsapp: number; maps: number; social: number }
   lists: { status: Record<string, string>; icons: string[]; tiers: Record<string, string>; reports: Record<string, [string, string, boolean]> }
   editions: { id: number; name: string; status: string }[]
@@ -24,8 +25,8 @@ interface Sponsor { id: number; name: string; tier: string; tier_label: string; 
 interface Plan { id: number; name: string; description: string | null; price_cents: number | null; highlight: boolean; active: boolean }
 
 const SITE = ECOSYSTEM.botecos.url
-type Aba = 'resumo' | 'estabelecimentos' | 'categorias' | 'patrocinadores' | 'relatorios'
-const TABS: [Aba, string, string[]][] = [['resumo', 'Indicadores', []], ['estabelecimentos', 'Estabelecimentos', ['places', 'sponsors']], ['categorias', 'Categorias e bairros', ['catalog']], ['patrocinadores', 'Patrocinadores e planos', ['sponsors']], ['relatorios', 'Relatórios', ['reports']]]
+type Aba = 'resumo' | 'estabelecimentos' | 'regiao' | 'categorias' | 'patrocinadores' | 'relatorios'
+const TABS: [Aba, string, string[]][] = [['resumo', 'Indicadores', []], ['estabelecimentos', 'Estabelecimentos', ['places', 'sponsors']], ['regiao', 'Cidades e coordenadores', ['team']], ['categorias', 'Categorias e bairros', ['catalog']], ['patrocinadores', 'Patrocinadores e planos', ['sponsors']], ['relatorios', 'Relatórios', ['reports']]]
 
 /** Botecos da Quebrada (ADR-100): cadastros, categorias, bairros, patrocinadores, planos e relatórios. O concurso tem tela própria. */
 export function BotecosAdminPage() {
@@ -38,11 +39,12 @@ export function BotecosAdminPage() {
   const current = tabs.some((t) => t[0] === tab) ? tab : 'resumo'
   return (
     <div className="space-y-4">
-      <PageHeader title="Botecos da Quebrada" subtitle="Guia de bares e restaurantes: cadastros, destaques e números." action={<div className="flex flex-wrap justify-end gap-2">
-        {d.perms.includes('contest') && <Link to="/admin/botecos/concurso" className={primary}>Concurso</Link>}
+      <PageHeader title="Botecos da Quebrada" subtitle={d.cities ? `Coordenação de ${d.cities.join(', ')}.` : 'Guia de bares e restaurantes: cadastros, destaques e números.'} action={<div className="flex flex-wrap justify-end gap-2">
+        {(d.perms.includes('contest') || d.perms.includes('visits')) && <Link to="/admin/botecos/concurso" className={primary}>Concurso</Link>}
         <a href={SITE} target="_blank" rel="noopener" className={plain}><ExternalLink size={14} /> Abrir site</a></div>} />
       <Tabs tabs={tabs.map(([k, l]) => [k, l])} tab={current} onTab={setTab} />
-      {current === 'resumo' && <Summary d={d} />}
+      {current === 'resumo' && <><Summary d={d} />{d.perms.includes('region') && <RegionIndicators editions={d.editions} />}</>}
+      {current === 'regiao' && <RegionSettings />}
       {current === 'estabelecimentos' && <Places d={d} />}
       {current === 'categorias' && <><Categories icons={d.lists.icons} /><Neighborhoods /></>}
       {current === 'patrocinadores' && <><Sponsors d={d} /><Plans /></>}
@@ -62,8 +64,8 @@ function Summary({ d }: { d: Overview }) {
 
 function Places({ d }: { d: Overview }) {
   const qc = useQueryClient()
-  const [status, setStatus] = useState(''); const [q, setQ] = useState(''); const [page, setPage] = useState(1); const [open, setOpen] = useState<number | null>(null)
-  const r = useQuery({ queryKey: ['bt-admin-places', status, q, page], queryFn: () => api<{ data: Row[]; meta: { total: number; last: number } }>(`${A}/estabelecimentos?status=${status}&q=${encodeURIComponent(q)}&page=${page}`), placeholderData: keepPreviousData })
+  const [status, setStatus] = useState(''); const [city, setCity] = useState(''); const cities = useBtCities(d.perms.includes('team')).data?.data.cities ?? []; const [q, setQ] = useState(''); const [page, setPage] = useState(1); const [open, setOpen] = useState<number | null>(null)
+  const r = useQuery({ queryKey: ['bt-admin-places', status, city, q, page], queryFn: () => api<{ data: Row[]; meta: { total: number; last: number } }>(`${A}/estabelecimentos?status=${status}&municipality_id=${city}&q=${encodeURIComponent(q)}&page=${page}`), placeholderData: keepPreviousData })
   const canEdit = d.perms.includes('places')
   const done = () => { void qc.invalidateQueries({ queryKey: ['bt-admin-places'] }); void qc.invalidateQueries({ queryKey: ['bt-admin'], exact: true }); void qc.invalidateQueries({ queryKey: ['bt-admin-place'] }) }
   const dec = useMutation({ mutationFn: (v: { id: number; decision: string; note?: string }) => api(`${A}/estabelecimentos/${v.id}/decidir`, { method: 'POST', body: { decision: v.decision, note: v.note ?? null } }), onSuccess: done })
@@ -72,6 +74,7 @@ function Places({ d }: { d: Overview }) {
       <div className="mb-3 flex flex-wrap gap-2">
         <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} placeholder="Buscar por nome ou bairro" aria-label="Buscar por nome ou bairro" className={`${input} max-w-xs`} />
         <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Situação" className={`${input} w-auto`}><option value="">Todas as situações</option>{Object.entries(d.lists.status).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        {cities.length > 0 && <select value={city} onChange={(e) => { setCity(e.target.value); setPage(1) }} aria-label="Cidade" className={`${input} w-auto`}><option value="">Todas as cidades</option>{cities.map((c) => <option key={c.id} value={c.municipality_id}>{c.full_name}</option>)}</select>}
       </div>
       {dec.error && <ErrorState error={dec.error} />}
       {r.isLoading ? <Loading /> : r.error ? <ErrorState error={r.error} /> : r.data!.data.length === 0 ? <p className="text-sm text-neutral-500">Nenhum estabelecimento.</p> : (
@@ -175,21 +178,9 @@ function Categories({ icons }: { icons: string[] }) {
   )
 }
 
-/** Estado e cidade da lista do IBGE. */
-export function CityPicker({ value, onChange, optional = false }: { value: number | null; onChange: (id: number | null) => void; optional?: boolean }) {
-  const [uf, setUf] = useState('DF')
-  const states = useQuery({ queryKey: ['geo-states'], queryFn: () => api<{ data: { uf: string; name: string }[] }>('/geo/states'), staleTime: Infinity }).data?.data ?? []
-  const cities = useQuery({ queryKey: ['geo-cities', uf], queryFn: () => api<{ data: { id: number; name: string }[] }>(`/geo/states/${uf}/municipalities`), staleTime: Infinity }).data?.data ?? []
-  return (
-    <div className="flex gap-2">
-      <select aria-label="Estado" value={uf} onChange={(e) => { setUf(e.target.value); onChange(null) }} className={`${input} w-24`}>{states.map((s) => <option key={s.uf} value={s.uf}>{s.uf}</option>)}</select>
-      <select aria-label="Cidade" value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} className={input}><option value="">{optional ? 'Qualquer cidade' : 'Escolha a cidade'}</option>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-    </div>
-  )
-}
-
 function Neighborhoods() {
   const qc = useQueryClient()
+  const cities = useBtCities().data?.data.cities ?? []
   const [city, setCity] = useState<number | null>(null); const [name, setName] = useState(''); const [region, setRegion] = useState(''); const [edit, setEdit] = useState<number | null>(null)
   const r = useQuery({ queryKey: ['bt-admin-hoods', city], enabled: !!city, queryFn: () => api<{ data: { regions: { id: number; name: string }[]; neighborhoods: { id: number; name: string; administrative_region_id: number | null }[]; loose: { name: string; places: number }[] } }>(`${A}/bairros?municipality_id=${city}`) })
   const done = () => { setName(''); setEdit(null); void qc.invalidateQueries({ queryKey: ['bt-admin-hoods'] }) }
@@ -198,8 +189,8 @@ function Neighborhoods() {
   const d = r.data?.data
   return (
     <section className={`${box} space-y-3`}>
-      <div><h2 className="font-bold">Bairros e regiões</h2><p className="text-xs text-neutral-500">Os bairros desta lista viram sugestão no cadastro. A lista vale para todo o ecossistema.</p></div>
-      <div className="max-w-md"><CityPicker value={city} onChange={setCity} /></div>
+      <div><h2 className="font-bold">Bairros e regiões</h2><p className="text-xs text-neutral-500">Os bairros desta lista viram sugestão no cadastro e filtro no site. Bairro novo entra sozinho quando a equipe aprova um cadastro. A lista vale para todo o ecossistema.</p></div>
+      <select aria-label="Cidade" value={city ?? ''} onChange={(e) => setCity(e.target.value ? Number(e.target.value) : null)} className={`${input} max-w-md`}><option value="">Escolha a cidade</option>{cities.map((c) => <option key={c.id} value={c.municipality_id}>{c.full_name}/{c.uf}</option>)}</select>
       {r.isLoading && city && <Loading />}{(r.error || save.error || del.error) && <ErrorState error={r.error ?? save.error ?? del.error} />}
       {d && <>
         {d.loose.length > 0 && <div className="text-sm"><p className="font-semibold">Digitados pelos lojistas e fora da lista</p><ul className="mt-1 flex flex-wrap gap-2">{d.loose.map((l) => <li key={l.name}><button disabled={save.isPending} onClick={() => save.mutate(l.name)} className={plain}><Plus size={14} /> {l.name} ({l.places})</button></li>)}</ul></div>}

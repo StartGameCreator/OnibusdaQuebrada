@@ -422,13 +422,15 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     });
 
     // ─── Botecos da Quebrada (ADR-100): guia público, concurso, certificados, prévia de link e sitemap ───
-    Route::prefix('botecos')->name('botecos.')->middleware('throttle:180,1')->group(function () {
+    Route::prefix('botecos')->name('botecos.')->middleware('throttle:180,1,botecos')->group(function () {
         Route::controller(BotecosController::class)->group(function () {
             Route::get('inicio', 'home')->name('home');
             Route::get('catalogo', 'catalog')->name('catalog');
             Route::get('bairros', 'neighborhoods')->name('neighborhoods');
             Route::get('estabelecimentos', 'search')->name('search');
-            Route::get('mapa', 'map')->middleware('throttle:60,1')->name('map');
+            Route::get('mapa', 'map')->middleware('throttle:60,1,bt-mapa')->name('map');
+            Route::get('cidades/{slug}', 'city')->where('slug', '[a-z0-9-]{1,60}')->name('city');
+            Route::post('visitas', 'pageVisit')->middleware('throttle:60,1,bt-visitas')->name('page_visit');
             Route::get('estabelecimentos/{slug}', 'show')->where('slug', '[a-z0-9-]{1,80}')->name('show');
             Route::post('estabelecimentos/{slug}/visita', 'visit')->where('slug', '[a-z0-9-]{1,80}')->middleware('throttle:60,1')->name('visit');
             Route::get('estabelecimentos/{slug}/ir/{target}', 'go')->where(['slug' => '[a-z0-9-]{1,80}', 'target' => 'whatsapp|rota|google|instagram|facebook'])->middleware('throttle:60,1')->name('go');
@@ -437,6 +439,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('certificados/{code}', 'certificate')->where('code', '[A-Za-z]{2}-[A-Za-z0-9]{8}')->middleware('throttle:60,1')->name('certificates.show');
             Route::get('selo/{code}.svg', 'seal')->where('code', '[A-Za-z]{2}-[A-Za-z0-9]{8}')->name('seal');
             Route::get('og/estabelecimento/{slug}', 'ogPlace')->where('slug', '[a-z0-9-]{1,80}')->name('og.place');
+            Route::get('og/cidade/{slug}', 'ogCity')->where('slug', '[a-z0-9-]{1,60}')->name('og.city');
             Route::get('og/concurso/{slug}', 'ogEdition')->where('slug', '[a-z0-9-]{1,80}')->name('og.edition');
             Route::get('sitemap.xml', 'sitemap')->name('sitemap');
         });
@@ -1078,6 +1081,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 Route::get('categorias', 'categories')->name('categories');
                 Route::post('categorias', 'saveCategory')->name('categories.store');
                 Route::put('categorias/{id}', 'saveCategory')->whereNumber('id')->name('categories.update');
+                Route::get('cidades', 'cities')->name('cities');
+                Route::post('cidades', 'saveCity')->name('cities.store');
+                Route::put('cidades/{id}', 'saveCity')->whereNumber('id')->name('cities.update');
+                Route::post('coordenadores', 'addCoordinator')->middleware('throttle:30,1')->name('coordinators.store');
+                Route::delete('coordenadores/{id}', 'removeCoordinator')->whereNumber('id')->name('coordinators.destroy');
+                Route::get('indicadores', 'indicators')->name('indicators');
                 Route::get('bairros', 'neighborhoods')->name('neighborhoods');
                 Route::post('bairros', 'saveNeighborhood')->name('neighborhoods.store');
                 Route::put('bairros/{id}', 'saveNeighborhood')->whereNumber('id')->name('neighborhoods.update');

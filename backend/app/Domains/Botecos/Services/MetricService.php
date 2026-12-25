@@ -12,22 +12,32 @@ class MetricService
 {
     public const FIELDS = ['views', 'whatsapp', 'maps', 'social'];
 
-    private static function today(): string
+    public static function today(): string
     {
         return Carbon::now((string) config('onibus.botecos.timezone', 'America/Sao_Paulo'))->format('Y-m-d');
     }
 
-    /** Conta uma vez por pessoa a cada 30 min (chave temporária com hash; nada fica no banco) e ignora robôs. */
+    /** Uma vez por pessoa a cada 30 min (chave temporária com hash; nada fica no banco), sem robôs. */
+    private static function counts(string $what, ?string $ip, ?string $agent): bool
+    {
+        return $agent && ! preg_match('/^whatsapp|bot|crawl|spider|facebookexternalhit/i', $agent)
+            && Cache::add('bt:m:'.hash_hmac('sha256', "{$what}|{$ip}|{$agent}", (string) config('app.key')), 1, 1800);
+    }
+
     public function bump(Place $p, string $field, ?string $ip, ?string $agent): void
     {
-        if (! in_array($field, self::FIELDS, true) || ! $agent || preg_match('/^whatsapp|bot|crawl|spider|facebookexternalhit/i', $agent)) {
-            return;
-        }
-        $key = 'bt:m:'.hash_hmac('sha256', "{$p->id}|{$field}|{$ip}|{$agent}", (string) config('app.key'));
-        if (! Cache::add($key, 1, 1800)) {
+        if (! in_array($field, self::FIELDS, true) || ! self::counts("{$p->id}|{$field}", $ip, $agent)) {
             return;
         }
         DB::table('bt_metrics')->upsert([['place_id' => $p->id, 'day' => self::today(), $field => 1]], ['place_id', 'day'], [$field => DB::raw("bt_metrics.{$field} + 1")]);
+    }
+
+    /** Visita a uma página do portal (início, busca, mapa, concurso ou cidade), com a mesma regra de uma vez por pessoa a cada 30 min. */
+    public function page(string $page, ?string $ip, ?string $agent): void
+    {
+        if (self::counts("p:{$page}", $ip, $agent)) {
+            DB::table('bt_page_views')->upsert([['page' => $page, 'day' => self::today(), 'views' => 1]], ['page', 'day'], ['views' => DB::raw('bt_page_views.views + 1')]);
+        }
     }
 
     /** Totais e série por dia do período. */

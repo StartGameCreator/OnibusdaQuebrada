@@ -8,6 +8,7 @@ use App\Domains\Botecos\Models\Evaluation;
 use App\Domains\Botecos\Models\Place;
 use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Models\User;
+use Database\Seeders\BotecosRegionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -35,11 +36,12 @@ class BotecosTest extends TestCase
     {
         parent::setUp();
         $this->seedBase();
+        $this->seed(BotecosRegionSeeder::class);
         Storage::fake('public');
         Storage::fake('local');
         Carbon::setTestNow(Carbon::parse('2026-03-02 15:00:00', 'UTC'));
         $this->admin = User::factory()->withRole('boteco_admin')->create();
-        $this->city = Municipality::query()->firstOrFail()->id;
+        $this->city = Municipality::where('slug', 'luziania-go')->firstOrFail()->id;
     }
 
     private function asUser(User $u): static
@@ -80,7 +82,7 @@ class BotecosTest extends TestCase
 
     private function edition(array $more = []): int
     {
-        $d = $more + ['name' => 'Comida de Boteco da Quebrada', 'year' => 2026, 'rules' => 'Regulamento da edição.', 'municipality_id' => $this->city, 'entries_from' => '2026-03-01', 'entries_until' => '2026-03-10', 'visits_from' => '2026-03-11', 'visits_until' => '2026-03-20',
+        $d = $more + ['name' => 'Comida de Boteco da Quebrada', 'year' => 2026, 'rules' => 'Regulamento da edição.', 'municipality_ids' => [$this->city], 'entries_from' => '2026-03-01', 'entries_until' => '2026-03-10', 'visits_from' => '2026-03-11', 'visits_until' => '2026-03-20',
             'live_ranking' => false, 'min_visits' => 1, 'categories' => [['name' => 'Petisco'], ['name' => 'Prato feito']]];
         $id = $this->asUser($this->admin)->postJson(self::A.'/edicoes', $d)->assertCreated()->json('data.id');
         $this->postJson(self::A."/edicoes/{$id}/publicar", ['on' => true])->assertOk()->assertJsonPath('data.phase', 'entries');
@@ -210,7 +212,7 @@ class BotecosTest extends TestCase
         $this->getJson(self::A.'/relatorios/estabelecimentos')->assertOk();
         $this->getJson(self::A.'/relatorios/avaliacoes?edition_id=1')->assertForbidden();
         $this->asUser(User::factory()->create())->getJson(self::A)->assertForbidden();
-        $this->asUser(User::factory()->withRole('super_admin')->create())->getJson(self::A)->assertOk()->assertJsonCount(5, 'data.perms');
+        $this->asUser(User::factory()->withRole('super_admin')->create())->getJson(self::A)->assertOk()->assertJsonCount(8, 'data.perms');
     }
 
     public function test_team_manages_catalog_plans_and_highlights(): void
@@ -220,8 +222,10 @@ class BotecosTest extends TestCase
         $id = $this->postJson(self::A.'/categorias', ['name' => 'Food trucks', 'icon' => 'store'])->assertCreated()->assertJsonPath('data.slug', 'food-trucks')->json('data.id');
         $this->putJson(self::A."/categorias/{$id}", ['name' => 'Food trucks', 'icon' => 'store', 'active' => false])->assertOk();
         $this->assertNotContains('food-trucks', array_column($this->getJson(self::P.'/catalogo')->json('data.categories'), 'slug'));
-        // Bairro oficial corrige a grafia de quem já se cadastrou
-        $this->postJson(self::A.'/bairros', ['municipality_id' => $this->city, 'name' => 'SETOR TESTE'])->assertCreated();
+        // O bairro conferido na aprovação entra na lista; corrigir a grafia corrige os cadastros
+        $n = $p->neighborhood_id;
+        $this->assertDatabaseHas('neighborhoods', ['id' => $n, 'municipality_id' => $this->city, 'name' => 'Setor Teste']);
+        $this->putJson(self::A."/bairros/{$n}", ['municipality_id' => $this->city, 'name' => 'SETOR TESTE'])->assertOk();
         $this->assertSame('SETOR TESTE', $p->refresh()->neighborhood);
         $this->postJson(self::A.'/bairros', ['municipality_id' => $this->city, 'name' => 'Setor teste'])->assertStatus(422);
         $this->postJson(self::A.'/planos', ['name' => 'Destaque', 'active' => true])->assertStatus(422);     // sem preço não aparece
@@ -370,11 +374,13 @@ class BotecosTest extends TestCase
         $this->getJson(self::A.'/categorias')->assertOk()->assertJsonCount(12, 'data');
 
         // Corrigir o bairro na lista corrige também os cadastros
-        $n = $this->postJson(self::A.'/bairros', ['municipality_id' => $this->city, 'name' => 'Setor Teste'])->assertCreated()->json('data.id');
+        $n = $p->neighborhood_id;
         $this->putJson(self::A."/bairros/{$n}", ['municipality_id' => $this->city, 'name' => 'Setor Novo'])->assertOk();
         $this->assertSame('Setor Novo', $p->refresh()->neighborhood);
         $this->getJson(self::P.'/bairros?municipality_id='.$this->city)->assertOk()->assertJsonFragment(['Setor Novo']);
-        $this->deleteJson(self::A."/bairros/{$n}")->assertOk();
+        $this->deleteJson(self::A."/bairros/{$n}")->assertStatus(409);       // há estabelecimento nele
+        $empty = $this->postJson(self::A.'/bairros', ['municipality_id' => $this->city, 'name' => 'Setor Vazio'])->assertCreated()->json('data.id');
+        $this->deleteJson(self::A."/bairros/{$empty}")->assertOk();
 
         $s = $this->postJson(self::A.'/patrocinadores', ['name' => 'Patrocinador', 'tier' => 'ouro', 'notes' => 'condição interna'])->assertCreated()->json('data.id');
         $this->putJson(self::A."/patrocinadores/{$s}", ['name' => 'Patrocinador Novo', 'tier' => 'master'])->assertOk()->assertJsonPath('data.tier', 'master');
@@ -407,7 +413,7 @@ class BotecosTest extends TestCase
 
         $row = $this->getJson(self::A.'/edicoes')->assertOk()->json('data.0');
         $keep = ['name' => 'Edição Renomeada', 'live_ranking' => true, 'categories' => $row['categories']];
-        $this->putJson(self::A."/edicoes/{$e}", $keep + collect($row)->only(['year', 'rules', 'municipality_id', 'entries_from', 'entries_until', 'visits_from', 'visits_until', 'min_visits'])->all())
+        $this->putJson(self::A."/edicoes/{$e}", $keep + collect($row)->only(['year', 'rules', 'municipality_ids', 'entries_from', 'entries_until', 'visits_from', 'visits_until', 'min_visits'])->all())
             ->assertOk()->assertJsonPath('data.name', 'Edição Renomeada');
 
         $this->juror($e, 'ana@exemplo.test');

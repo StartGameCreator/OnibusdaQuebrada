@@ -8,6 +8,7 @@ import { NewsAssistant } from './NewsAssistant'
 import { VideoPlayer } from '@/modules/news/VideoPlayer'
 import { parseVideo, videoInfo, type VideoInfo } from '@/modules/news/videoEmbed'
 import { useTab } from '@/modules/admin/useTab'
+import { hasRole, useAuthStore } from '@/stores/authStore'
 
 interface Row { id: number; slug: string; portal?: string; state_uf?: string | null; title: string; status: string; is_featured: boolean; is_breaking: boolean; category: { name: string; color: string } | null; author: string | null; published_at: string | null; updated_at: string }
 interface Category { id: number; slug: string; portal: 'noticias' | 'politica'; name: string; description: string | null; color: string; sort: number; is_active: boolean }
@@ -41,6 +42,8 @@ const GEMINI_MSG: Record<string, [string, boolean]> = {
 }
 
 export function NewsAdminPage() {
+  // Coordenador municipal do Botecos escreve, mas não vê as pautas dos leitores
+  const newsroom = hasRole(useAuthStore((s) => s.me), 'super_admin', 'news_editor', 'news_reporter')
   const [tab, setTab] = useTab<'materias' | 'editorias' | 'pautas'>('materias', ['materias', 'editorias', 'pautas'])
   const [editing, setEditing] = useState<number | 'new' | null>(null)
   const [seed, setSeed] = useState<{ topic: string; tipId?: number } | null>(null)
@@ -54,13 +57,13 @@ export function NewsAdminPage() {
       </div>
       {gemini && GEMINI_MSG[gemini] && <p role="status" className={`rounded-xl p-3 text-sm ${GEMINI_MSG[gemini][1] ? 'bg-live/15' : 'bg-alert/15'}`}>{GEMINI_MSG[gemini][0]}</p>}
       <nav className="flex gap-2 overflow-x-auto" aria-label="Seções da redação">
-        {(['materias', 'editorias', 'pautas'] as const).map((t) => (
+        {(newsroom ? (['materias', 'editorias', 'pautas'] as const) : (['materias'] as const)).map((t) => (
           <button key={t} onClick={() => { setTab(t); setEditing(null) }} className={`chip ${tab === t ? 'chip-active' : ''}`}>{{ materias: 'Matérias', editorias: 'Editorias', pautas: 'Pautas dos leitores' }[t]}</button>
         ))}
       </nav>
-      {tab === 'materias' && (editing ? <Editor id={editing} seed={seed} onClose={() => { setEditing(null); setSeed(null) }} onCreated={(id) => setEditing(id)} /> : <ArticleList onOpen={(id) => { setSeed(null); setEditing(id) }} />)}
-      {tab === 'editorias' && <Categories />}
-      {tab === 'pautas' && <Tips onWrite={(t) => { setSeed({ topic: t.title, tipId: t.id }); setTab('materias'); setEditing('new') }} />}
+      {(tab === 'materias' || !newsroom) && (editing ? <Editor id={editing} seed={seed} onClose={() => { setEditing(null); setSeed(null) }} onCreated={(id) => setEditing(id)} /> : <ArticleList onOpen={(id) => { setSeed(null); setEditing(id) }} />)}
+      {newsroom && tab === 'editorias' && <Categories />}
+      {newsroom && tab === 'pautas' && <Tips onWrite={(t) => { setSeed({ topic: t.title, tipId: t.id }); setTab('materias'); setEditing('new') }} />}
     </div>
   )
 }

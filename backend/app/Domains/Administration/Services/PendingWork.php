@@ -105,7 +105,7 @@ final class PendingWork
         }
 
         if (BtAccess::staff($u, 'places')) {
-            $out['boteco_places'] = BotecoPlace::where('status', 'pending')->count();
+            $out['boteco_places'] = BotecoPlace::where('status', 'pending')->when(($cities = BtAccess::scope($u, 'places')) !== null, fn ($q) => $q->whereIn('municipality_id', $cities))->count();
         }
         if (BtAccess::staff($u, 'contest')) {
             $out['boteco_entries'] = BotecoEntry::where('status', 'pending')->count();
@@ -115,7 +115,7 @@ final class PendingWork
         if (NewsWorkflow::canPublish($u)) {
             $out['news_review'] = NewsArticle::where('status', 'review')->count();
         }
-        if (NewsWorkflow::canWrite($u)) {
+        if (NewsWorkflow::isNewsroom($u)) {
             $out['news_tips'] = NewsTip::where('status', 'new')->count();
         }
         if ($u->hasRole(RoleSlug::CultureAdvisor, RoleSlug::SuperAdmin)) {

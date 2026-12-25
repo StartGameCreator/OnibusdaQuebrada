@@ -25,7 +25,7 @@ class BotecosJurorController extends Controller
     public function mine(Request $r): JsonResponse
     {
         $u = $r->user();
-        $active = Juror::with('edition.municipality:id,name,uf', 'edition.categories')->withCount(['visits', 'visits as done_count' => fn ($q) => $q->where('status', 'done')])->where('user_id', $u->id)->where('status', 'active')->orderByDesc('id')->get();
+        $active = Juror::with('edition.municipalities:id,name,uf', 'edition.categories')->withCount(['visits', 'visits as done_count' => fn ($q) => $q->where('status', 'done')])->where('user_id', $u->id)->where('status', 'active')->orderByDesc('id')->get();
         $invites = Juror::with('edition')->where('status', 'invited')->where('invited_email', mb_strtolower((string) $u->email))->get();
 
         return response()->json(['data' => ['editions' => $active->map(fn (Juror $j) => BtView::edition($j->edition) + ['visits' => $j->visits_count, 'done' => $j->done_count]),

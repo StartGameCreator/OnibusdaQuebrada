@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, Link, Outlet, ScrollRestoration, useLocation } from 'react-router'
+import { createBrowserRouter, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { Spinner } from '@/components/Ui'
-import { useSeo } from '@/components/useSeo'
+import { NotFound } from '@/components/NotFound'
+import { CityPage } from '@/pages/CityPage'
 import { HomePage } from '@/pages/HomePage'
 import { SearchPage } from '@/pages/SearchPage'
 import { PlacePage } from '@/pages/PlacePage'
@@ -34,11 +35,6 @@ function Shell() {
   )
 }
 
-function NotFound() {
-  useSeo({ title: 'Página não encontrada | Botecos da Quebrada', noindex: true })
-  return <section className="wrap max-w-md py-24 text-center"><h1 className="display text-4xl">Essa mesa não existe</h1><p className="mt-3 text-muted">O endereço mudou ou foi digitado errado.</p><Link to="/estabelecimentos" className="btn-dark mt-6">Ver onde comer</Link></section>
-}
-
 export const router = createBrowserRouter([
   {
     element: <Shell />,
@@ -58,6 +54,7 @@ export const router = createBrowserRouter([
       { path: 'jurado', element: <JurorHome /> },
       { path: 'jurado/:edition', element: <JurorEdition /> },
       { path: 'jurado/:edition/:visit', element: <JurorSheet /> },
+      { path: ':city', element: <CityPage /> },
       { path: '*', element: <NotFound /> },
     ],
   },

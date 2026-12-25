@@ -14,7 +14,7 @@ class Place extends Model
 {
     protected $table = 'bt_places';
 
-    protected $fillable = ['owner_user_id', 'category_id', 'slug', 'name', 'legal_name', 'responsible_name', 'email', 'phone', 'whatsapp', 'about', 'municipality_id', 'administrative_region_id', 'neighborhood', 'address', 'zip', 'lat', 'lng', 'google_url', 'instagram', 'facebook', 'hours', 'payments', 'dine_in', 'pickup', 'delivery', 'delivery_info', 'logo_path', 'cover_path', 'status', 'review_note', 'submitted_at', 'published_at', 'plan_id', 'featured_until', 'featured_kind'];
+    protected $fillable = ['owner_user_id', 'category_id', 'slug', 'name', 'legal_name', 'responsible_name', 'email', 'phone', 'whatsapp', 'about', 'municipality_id', 'administrative_region_id', 'neighborhood_id', 'neighborhood', 'address', 'zip', 'lat', 'lng', 'google_url', 'instagram', 'facebook', 'hours', 'payments', 'dine_in', 'pickup', 'delivery', 'delivery_info', 'logo_path', 'cover_path', 'status', 'review_note', 'submitted_at', 'published_at', 'plan_id', 'featured_until', 'featured_kind'];
 
     protected function casts(): array
     {

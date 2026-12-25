@@ -27,7 +27,7 @@ O ecossistema **Daquebrada** é um conjunto de sites e apps para a periferia do 
 | botecos.daquebrada.app.br | `botecos-web/` | Botecos da Quebrada (guia gastronômico e concurso Comida de Boteco) |
 | — | `mobile/` | App nativo do Ônibus (Capacitor) |
 
-**Números**: 83 migrações de banco, 100 decisões de arquitetura registradas (ADRs), 1277 operações de API documentadas.
+**Números**: 84 migrações de banco, 101 decisões de arquitetura registradas (ADRs), 1286 operações de API documentadas.
 
 **Situação**: todo o código está escrito; **nada foi implantado na VPS ainda**. Dependências (Composer/npm do backend) não foram instaladas no ambiente de desenvolvimento usado, então a bateria de testes do Laravel roda pela primeira vez no servidor. Já conferido fora do servidor: sintaxe de todo o PHP, motores do Marceneiros (`php scripts/marcenaria-selftest.php`), auditoria do banco (`scripts/audit-db.py`), imports (`scripts/audit-imports.mjs`) e build/tipos dos sites.
 
@@ -221,6 +221,8 @@ Builds: `VITE_API_URL=https://api.daquebrada.app.br/api/v1` e `VITE_REVERB_HOST=
 ## PROJECT_STATUS — Ônibus da Quebrada
 
 Atualizado em 25/12/2026.
+
+> **25/12/2026 — Botecos, expansão regional (ADR-101):** guia e concurso organizados por cidade: Luziânia, Cidade Ocidental, Valparaíso de Goiás e Novo Gama, cada uma com página própria (`/luziania`…), entrada no início, filtros de cidade e bairro, mapa, participantes, notícias e agenda. Concurso com classificação da região, por município e por categoria, e prêmio por município. Papel novo de coordenador municipal, limitado à própria cidade, e indicadores por município em `/admin/botecos`. Outras cidades entram pelo painel. Precisa de `php artisan migrate` (000084), dos papéis e do nginx atualizado.
 
 > **25/12/2026 — Botecos da Quebrada (ADR-100):** site novo em `botecos-web/` com guia de bares e restaurantes, mapa, cardápio, WhatsApp e painel do lojista, mais o concurso Comida de Boteco's com inscrição, jurados pelo celular, notas protegidas, classificação, prêmios e certificados. Equipe em `/admin/botecos`. Mesma identidade visual dos outros sites, com menu lateral e mosaico do ecossistema. 12 testes do Botecos verdes. Precisa de `php artisan migrate` (000083), DNS e certificado antes de publicar. Guia em `docs/BOTECOS_DA_QUEBRADA.md`.
 
@@ -512,7 +514,7 @@ Estas regras valem para qualquer agente ou pessoa que trabalhe neste repositóri
 25. **Integrações de marketing** (`/admin/marketing`, ADR-089): IDs e tokens só pelo painel do superadmin ou `.env` (`IntegrationSettings`, criptografados); token de servidor nunca vai ao navegador nem volta inteiro pela API. Nenhuma tag carrega sem consentimento (medição e publicidade separadas, cookie `dq_consent` do domínio), nem em painel, tela operacional, login ou link com token; página enviada sem query string. Matéria de política continua sem patrocínio e a tela de condução sem nada disso. Evento de servidor (CAPI, Events API, Measurement Protocol) só com consentimento de publicidade e sem dado pessoal em texto; plataforma nova entra em `IntegrationSettings::KEYS` + `MarketingCatalog` + `src/marketing/marketing.ts` dos 16 sites + CSP do nginx onde houver.
 26. **Conta central** (ADR-090, `config/connect.php`): Lojas da Quebrada e Loja na Rua entram com a conta Daquebrada, e a conta Daquebrada só entra pelo Google. Única exceção, pedida por Jones em 21/12/2026: o superadmin listado em `TEST_LOGIN_EMAILS` também entra com senha, cadastrada por ele no link de uso único (`auth:password-link`, 30 min); senha nunca em mensagem nem definida por outra pessoa. O outro sistema recebe só identificador próprio, nome e e-mail confirmado, nunca um token do Daquebrada; enviar outro dado exige aprovação. Endereço de retorno só da configuração, nunca do navegador; troca do código só de servidor para servidor, com segredo e PKCE. Primeira entrada sempre com aviso e confirmação. Conta antiga com o mesmo e-mail nunca é ligada sem a senha antiga. No ERP, nunca criar usuário, empresa ou permissão. Desligada por `CONNECT_ENABLED` até ser testada com os sistemas reais.
 27. **Painel de controle único** (`/admin`, ADR-091): tela ou aba nova do painel entra em `frontend/src/modules/admin/catalog.ts` com setor e papéis iguais aos do controller (o `tests/adminCatalog.test.ts` confere), e aba usa `useTab` (`?aba=`). Fila nova de moderação ou aprovação entra em `PendingWork` e em `PENDING`, só como contagem e só para quem pode tratá-la.
-28. **Botecos da Quebrada** (`botecos-web/`, ADR-100, tabelas `bt_*`): ficha de jurado enviada nunca muda, só é anulada com motivo (HMAC encadeado, `EvaluationService::verify`); nota individual e comentário de jurado nunca saem na API pública nem no painel do lojista; jurado não avalia estabelecimento próprio; conta nova de nota, desempate ou horário vai para `Engine/Scoring` ou `Engine/Hours` com caso feito à mão em `tests/Botecos/engine_cases.php` (`php scripts/botecos-selftest.php`). WhatsApp só por redirecionamento do servidor; responsável, e-mail e razão social só para o dono e a equipe; posição do visitante não é guardada e a do jurado vira só distância. Link do Google Meu Negócio não dá acesso à conta. Destaque pago sempre "Patrocinado"; preço de plano só no banco, sem cobrança simulada. Permissão da equipe em `BtCatalog::PERMS`.
+28. **Botecos da Quebrada** (`botecos-web/`, ADR-100, tabelas `bt_*`): ficha de jurado enviada nunca muda, só é anulada com motivo (HMAC encadeado, `EvaluationService::verify`); nota individual e comentário de jurado nunca saem na API pública nem no painel do lojista; jurado não avalia estabelecimento próprio; conta nova de nota, desempate ou horário vai para `Engine/Scoring` ou `Engine/Hours` com caso feito à mão em `tests/Botecos/engine_cases.php` (`php scripts/botecos-selftest.php`). WhatsApp só por redirecionamento do servidor; responsável, e-mail e razão social só para o dono e a equipe; posição do visitante não é guardada e a do jurado vira só distância. Link do Google Meu Negócio não dá acesso à conta. Destaque pago sempre "Patrocinado"; preço de plano só no banco, sem cobrança simulada. Permissão da equipe em `BtCatalog::PERMS`. Região (ADR-101): cidade atendida só em `bt_cities`, pelo painel, nunca fixa no código; todo estabelecimento tem município e bairro; tela nova de primeiro nível no `botecos-web` entra em `BtRegion::RESERVED` e na lista do nginx; critérios, pesos e desempate são da edição, iguais em todos os municípios; coordenador municipal passa por `BtAccess::scope`/`handles`, só na própria cidade, e nunca vê nota nem muda regra, resultado ou prêmio.
 
 # Parte 3 — Arquitetura e decisões (ADRs)
 
@@ -648,6 +650,7 @@ flowchart LR
 - **ADR-087** Site central `daquebrada.app.br` (`hub-web/`) com login central. Site institucional em páginas (Início, Sobre, Serviços por área, Uma conta para tudo, Minha conta), com visual suave (fundo creme, amarelo só de destaque, mesma marca), cada página leva à seguinte; notícias e rádio ao vivo pelas APIs públicas só na área Informação. Login: Google com `?app=hub`; a ida para outro site já conectado usa `POST /auth/handoff {app}`, que gera o mesmo código de uso único do login (lista fechada `GoogleAuthController::FRONTS`, sem URL vinda do navegador, sem `hub`/app nativo, auditado `identity.handoff`) e manda para `/auth/retorno` do site, que já existia em todos — nenhum site foi alterado. `POST /auth/logout-all` encerra todos os tokens (auditado). A lista de destinos do login passou a ser uma constante (`FRONTS`), com o mesmo comportamento de antes. Nginx com `www` → raiz e CSP restrita à API.
 - **ADR-088** Barbeiros da Quebrada (`barbeiros.daquebrada.app.br`, `barbeiros-web/`, domínio `App\Domains\Barbearia`, tabelas `bb_*`, migração 000070). Marketplace de barbearias com agendamento (motor puro de horários livres em minutos do dia, fuso America/Sao_Paulo, reserva com `lockForUpdate` no barbeiro), fila pelo celular por token de 24 caracteres, caixa com comissão (desconto rateado, comissão arredondada para baixo) e fechamento do dia, clientes e campanhas só dentro do site e só para quem aceitou ofertas (`bb_follows.offers`, limite 4 a cada 30 dias), avaliações e feed de cortes (selo verificado por atendimento concluído; 3 denúncias escondem). Sinal pelo Mercado Pago com OAuth de cada barbearia (Checkout Pro com o token dela, taxa da plataforma zero, aprovação só por webhook assinado + consulta de `/v1/payments/{id}`), desligado por `BARBEARIA_CHECKOUT_ENABLED=false`. Loja de produtos masculinos por app Nuvemshop da plataforma (`read_products`, API 2025-03, cópia em `bb_store_products` a cada 30 min, compra feita na Nuvemshop pelo `canonical_url`; a Storefront API foi descartada por depender de liberação manual). Superadmin em `/admin/barbeiros` sem acesso a agenda, caixa ou clientes das barbearias.
 - **ADR-089** Integrações de marketing (`/admin/marketing`, só superadmin). Google (GA4, Measurement Protocol, Tag Manager, Google Ads, AdSense, arquivo do Search Console), Microsoft (Clarity, UET, BingSiteAuth.xml), Meta (Pixel, token da API de Conversões, código de teste), TikTok (Pixel, Events API, código de teste), Pinterest, LinkedIn e X. Valores na mesma `integration_settings` (criptografados, grupo `marketing` em `IntegrationSettings::KEYS`), aplicados ao `config('marketing.*')` por cima do .env; catálogo em `App\Domains\Marketing\Support\MarketingCatalog`. Os sites recebem só IDs públicos por `GET /marketing/tags/{site}`, separados em `analytics` e `marketing`; o componente `src/marketing/` (idêntico nos 15 sites) só carrega cada categoria depois do consentimento, guardado no cookie `dq_consent` do domínio `.daquebrada.app.br` (vale para todos os sites), nunca nas rotas excluídas (painéis, telas operacionais, login, links com token) e manda as páginas sem query string. Verificação de propriedade: arquivo HTML do Google e `BingSiteAuth.xml` servidos pelo nginx de cada site via API; meta tags não, porque os robôs não executam o JavaScript dos sites (DNS TXT é o caminho recomendado). Tokens de servidor só são usados, por ora, no "Testar conexão" (evento único com código de teste e `external_id` fixo, `App\Integrations\Marketing\HttpServerEventsClient`); eventos de conversão pelo servidor ficam pendentes. O aviso único substitui o antigo `ConsentBanner` do app do Ônibus (o AdSense continua só com consentimento de publicidade).
+- **ADR-101** Expansão regional do Botecos (migração 000084). Estado → município → bairro → estabelecimento, usando os municípios do IBGE e os bairros já existentes; `bt_cities` só diz onde o Botecos atua, com o endereço da página, e cidade nova entra pelo painel. Cidade e bairro são obrigatórios para enviar o cadastro; bairro digitado fora da lista entra na lista oficial quando a equipe aprova. Página da cidade em `/{slug}`, com os nomes das telas reservados (`BtRegion::RESERVED`, repetidos no nginx). Edição sem cidade marcada vale para todas as ligadas. A ficha, os pesos e o desempate são da edição, nunca do município, para a nota ser comparável; a classificação por município é um recorte da mesma conta, congelado com o resultado. Coordenador municipal é o papel `boteco_coordinator` ligado ao município em `role_user.municipality_id`, sem tabela nova: cuida de cadastros, visitas, reportagens e eventos da própria cidade, e não vê notas nem mexe em regra, resultado ou prêmio. Reportagens e eventos reaproveitam Notícias (editoria Gastronomia) e Eventos, com a revisão de cada um; as pautas dos leitores, que têm contato, ficam só com a redação. Visualizações das páginas são contadas no servidor por dia (`bt_page_views`), sem dado do visitante. Descartado: um subdomínio por cidade.
 - **ADR-100** Botecos da Quebrada (`botecos.daquebrada.app.br`, `botecos-web/`, domínio `App\Domains\Botecos`, tabelas `bt_*`, migração 000083). Um só frontend com três áreas (site, lojista e jurado) e o painel da equipe dentro do `/admin` único, com o papel novo `boteco_admin`. Reaproveita login, municípios e bairros, anúncios (`botecos_banner`), marketing com consentimento e o conversor de fotos; não repete nada do ERP da Lojas. Ficha do jurado imutável com HMAC encadeado por edição, em vez de assinatura digital com certificado, que exigiria um certificado por jurado. Notas em inteiros (décimos na ficha, centésimos na média) para a conta não depender de arredondamento de ponto flutuante. Resultado congelado na publicação; reabrir exige motivo. WhatsApp e rota por redirecionamento do servidor, para contar o clique e não expor o número. Planos e destaques ligados à mão pela equipe até existir cobrança testada. A identidade visual é a do ecossistema, por decisão de Jones em 25/12/2026, no lugar da identidade própria da primeira versão. Descartado: ler dados do Google Meu Negócio, que exigiria autorização da conta do lojista.
 - **ADR-099** Lista de novidades no WhatsApp CRM (`services/news.py`). Pedido original: extrair contatos de grupos para uma lista de transmissão. Não foi feito, porque quem está em um grupo não autorizou receber mensagem e o envio em massa pela conexão não oficial pode bloquear o número. No lugar, um link `wa.me` (e QR code) com a frase "Quero receber novidades (origem)": a pessoa escreve primeiro, e o CRM grava `news_at` e `news_origin` e confirma. A própria mensagem é a prova do aceite. SAIR tira da lista sem desligar o robô. A equipe pode tirar, nunca incluir. O CRM não envia para a lista; o canal do WhatsApp pode ir junto na confirmação.
 - **ADR-098** Ficha do ecossistema, metas e satisfação no WhatsApp CRM. A ficha consulta `POST /internal/whatsapp/customer` (mesmo token da situação de pedido) e mostra pedidos do Marceneiros, campanhas e anúncios do Carangos, Imóveis e Gambiras das contas com aquele telefone, sem valor de pedido, e-mail, documento ou sobrenome. Como o telefone fica criptografado, `Identity\Services\PhoneAccounts` monta um índice HMAC em cache por 10 min (sem número aberto); com muitas contas, trocar por coluna de hash. Só vale para quem já escreveu: um número digitado pela equipe não abre dados de ninguém. O telefone do cadastro é declarado, e a tela avisa. O CRM não guarda cópia. Metas mensais ficam em `wa_settings` (`goals`) e contam só negócios ganhos com valor. A pesquisa (`services/survey.py`) é uma pergunta de 1 a 5 na mensagem de encerramento, desligada por padrão; só a nota sozinha, em até 24 h, conta como resposta; nota 1 ou 2 cria tarefa interna.
@@ -977,6 +980,12 @@ Medidas em milímetros (inteiros), dinheiro em centavos, percentuais em pontos-b
 - `mc_fin_movements` (imutável): `account_id`, `transaction_id`, `transfer_group`, `direction` (in, out), `amount_cents`, `principal_cents`, `interest_cents`, `discount_cents`, `on`, `description`, `reversal_of_id`, `reversed`, `user_id`, `created_at`.
 - `mc_bank_statements` (`account_id`, `source` ofx/csv/mercadopago, `filename`, `from_on`, `to_on`, `lines`, `duplicates`) e `mc_bank_statement_lines` (`fitid` único por conta, `posted_on`, `amount_cents` com sinal, `fee_cents`, `description`, `reference`, `status` unmatched/matched/ignored, `movement_id`, `transaction_id`).
 
+#### Migração 000084 (Botecos — expansão regional, ADR-101)
+- `bt_cities`: município atendido, `slug` único (página `/{slug}`), nome curto, ordem e ligada/desligada. As quatro cidades iniciais entram na migração ou no `BotecosRegionSeeder`, se o município já existir.
+- `bt_edition_cities`: cidades de cada edição; vazio = todas as ligadas. `bt_editions.municipality_id` fica, mas não é mais lido.
+- `bt_page_views`: soma de visualizações por página e dia, sem dado do visitante.
+- Colunas: `bt_places.neighborhood_id` (bairro da lista oficial), `bt_prizes.per_city` (um premiado por município), `bt_entries.final_city_position` (colocação no município, congelada no resultado). Editoria `gastronomia` em `news_categories`.
+
 #### Migração 000083 (Botecos da Quebrada, ADR-100)
 - Guia: `bt_categories` (12 iniciais), `bt_plans` (preço só aqui; vazio = a definir), `bt_places` (slug único; `status` draft/pending/published/rejected/paused/suspended; `legal_name`, `responsible_name` e `email` criptografados; lat/lng; `hours` e `payments` json; `featured_until` e `featured_kind` paid/prize), `bt_place_photos` (facade/ambience/dish, `hidden` pela equipe), `bt_menu_items` (centavos; vazio = consulte), `bt_metrics` (visitas, WhatsApp, mapa e redes por dia; sem pessoa).
 - Concurso: `bt_editions` (datas, regulamento, `live_ranking`, `min_visits`, `weights`, `tiebreakers`, `results_at`), `bt_edition_categories`, `bt_entries` (código CB-, um por estabelecimento e edição, colocação e nota congeladas no resultado), `bt_jurors` (convite por e-mail), `bt_visits` (única por inscrição e jurado).
@@ -1213,6 +1222,14 @@ VITE_REVERB_SCHEME=https
 - [ ] Build do `botecos-web` e, só depois, dos outros sites (o link do Botecos já aparece neles); `nginx -t` e recarregar
 - [ ] Dar o papel Administrador do Botecos a quem vai aprovar cadastros e organizar o concurso
 - [ ] Entrar com Google no site, cadastrar um estabelecimento de teste, aprovar, abrir a página e mandar o link no WhatsApp para ver a prévia
+
+#### Botecos — expansão regional (ADR-101), depois do bloco acima
+- [ ] `php artisan migrate --force` (000084) e `php artisan db:seed --class=RolesAndPermissionsSeeder --force`
+- [ ] Em `/admin/botecos`, aba Cidades e coordenadores, conferir as quatro cidades. Se vierem vazias, os municípios ainda não estavam no banco: `php artisan db:seed --class=BotecosRegionSeeder --force`
+- [ ] Atualizar o nginx com o `production.conf` (prévia das páginas das cidades), `nginx -t` e recarregar
+- [ ] Build do `botecos-web`, do `frontend` e dos outros sites (o atalho do painel passou a reconhecer o coordenador)
+- [ ] Abrir `/luziania`, `/cidade-ocidental`, `/valparaiso-de-goias` e `/novo-gama` e mandar um dos links no WhatsApp para ver a prévia
+- [ ] Dar acesso a cada coordenador municipal pelo painel
 
 #### Nuvemshop — loja do Barbeiros da Quebrada
 - [ ] Criar o app no portal de parceiros Nuvemshop com permissão `read_products` e redirect `https://api.daquebrada.app.br/api/v1/barbeiros/nuvemshop/retorno` → `NUVEMSHOP_APP_ID`, `NUVEMSHOP_CLIENT_SECRET`, `NUVEMSHOP_USER_AGENT` (nome do app + e-mail de contato)
@@ -2857,7 +2874,7 @@ Documentação oficial lida em 19/12/2026 (nuvemshop.dev): API `https://api.nuve
 <!-- fonte: docs/BOTECOS_DA_QUEBRADA.md -->
 ## Botecos da Quebrada
 
-Guia de bares, restaurantes e lanches da quebrada, com o concurso gastronômico **Comida de Boteco's da Quebrada**. Endereço: `botecos.daquebrada.app.br`. Código: `botecos-web/` (site, painel do lojista e área do jurado), `App\Domains\Botecos` (regras), tabelas `bt_*` (migração 000083) e `/admin/botecos` (equipe). Decisão: ADR-100.
+Guia de bares, restaurantes e lanches da quebrada, com o concurso gastronômico **Comida de Boteco's da Quebrada**. Endereço: `botecos.daquebrada.app.br`. Código: `botecos-web/` (site, painel do lojista e área do jurado), `App\Domains\Botecos` (regras), tabelas `bt_*` (migrações 000083 e 000084) e `/admin/botecos` (equipe). Decisões: ADR-100 e ADR-101.
 
 Visual: o padrão do ecossistema (amarelo `#FFD500`, preto `#171717`, cinza claro, fonte do sistema), com a barra amarela, o menu lateral e o mosaico iguais aos do Gambiras. A marca é a caneca de chopp no quadrado amarelo; a imagem de compartilhamento sai de `scripts/generate-og-images.py`.
 
@@ -2870,13 +2887,33 @@ Visual: o padrão do ecossistema (amarelo `#FFD500`, preto `#171717`, cinza clar
 | Jurado | `/jurado` (conta Google do e-mail convidado) | aceita o convite, vê as visitas e envia a ficha pelo celular |
 | Equipe | `/admin/botecos` e `/admin/botecos/concurso` | aprovação, listas, patrocinadores, planos, edições, jurados, visitas, notas, resultado, prêmios e relatórios |
 
-Papéis da equipe (além do superadministrador): **Administrador do Botecos** faz tudo; **Moderador** cuida só dos cadastros e fotos; **Comercial** cuida de patrocinadores, planos, destaques e relatórios. As notas só aparecem para quem organiza o concurso.
+Papéis da equipe (além do superadministrador): **Administrador do Botecos** faz tudo; **Moderador** cuida só dos cadastros e fotos; **Comercial** cuida de patrocinadores, planos, destaques e relatórios. As notas só aparecem para quem organiza o concurso. O **Coordenador municipal** cuida de uma cidade (veja abaixo).
+
+### Cidades
+
+O guia segue Estado → Município → Bairro → Estabelecimento, e nenhum cadastro é enviado sem cidade e bairro. Começa com Luziânia (`/luziania`), Cidade Ocidental (`/cidade-ocidental`), Valparaíso de Goiás (`/valparaiso-de-goias`) e Novo Gama (`/novo-gama`). A página da cidade mostra categorias, bairros, destaques, lugares, mapa, participantes do concurso, notícias da editoria Gastronomia e agenda. Seção sem conteúdo não aparece.
+
+- **Cidade nova:** `/admin/botecos`, aba Cidades e coordenadores, Nova cidade. Ela ganha página, entrada no início e lugar no sitemap, sem mexer no código.
+- **Cidade desligada:** sai do menu e não recebe cadastro novo; os lugares publicados continuam na busca.
+- **Bairro fora da lista:** o lojista escreve o nome e, quando a equipe aprova, ele entra na lista oficial. Confira a grafia antes de aprovar.
+
+#### Coordenador municipal
+
+A pessoa entra uma vez com o Google e a equipe dá o acesso pelo e-mail, escolhendo a cidade. Na própria cidade, pode aprovar e acompanhar cadastros, organizar as visitas dos jurados, ver os indicadores e escrever reportagens e eventos, que passam pela revisão da redação e do Eventos. Não aprova o próprio estabelecimento, não vê notas e não muda regras, inscrições, resultado ou prêmios.
+
+#### Concurso na região
+
+A edição vale para todas as cidades ligadas, ou só para as marcadas. A ficha, os pesos e o desempate são os mesmos em todas. O público vê a classificação da região, de cada município e os destaques por categoria. Prêmio "de cada município" é marcado na aba Prêmios, se o regulamento previr, e entregue ao primeiro colocado de cada cidade.
+
+#### Indicadores
+
+Por município: lugares, bairros, cadastros em análise, participantes, visitas de jurados, avaliações, visualizações, cliques no WhatsApp e rotas, mais os lugares mais acessados e a planilha. As visualizações contam uma vez por pessoa a cada 30 minutos.
 
 ### Caminho completo
 
 1. O lojista preenche o cadastro e envia. Falta algo obrigatório: a tela diz o quê.
 2. A equipe aprova, ou pede ajuste com o motivo.
-3. O estabelecimento aparece na busca, no mapa e no sitemap, com página própria em `/estabelecimento/nome-do-boteco`.
+3. O estabelecimento aparece na página da cidade, na busca, no mapa e no sitemap, com página própria em `/estabelecimento/nome-do-boteco`.
 4. O visitante chama no WhatsApp ou abre a rota. O clique é contado no servidor, e o número nunca vai na página.
 5. A equipe cria a edição (datas, regulamento, categorias, pesos e desempates) e publica.
 6. O lojista inscreve um prato e aceita o regulamento. A equipe aprova a inscrição.
@@ -4117,6 +4154,15 @@ Os testes Python cobrem:
 
 Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (MySQL ausente) · **Sem `vendor/` e sem `node_modules/`** (decisão do responsável).
 
+### 25/12/2026 — Botecos, expansão regional (ADR-101)
+
+- Suíte completa do backend verde (508 testes), 28 testes do painel, tipos dos 16 frontends, `audit-imports` e `audit-tenant` sem achado; `audit-db` só com os avisos antigos da Marcenaria.
+- Acesso: coordenador testado contra cadastro, visita, evento e planilha de outra cidade, contra notas, regras, resultado, prêmios, e-mail de jurado e pautas dos leitores (com contato), e contra o próprio estabelecimento.
+- Banco: 000084 aplicada, desfeita e reaplicada no PostgreSQL 16; fluxo do lojista, do jurado e do visitante percorrido no navegador.
+- Corrigido: os limites de acesso do mapa e do contador de visitas dividiam o mesmo contador, e poucas páginas por minuto na mesma rede bloqueavam o mapa. Agora cada um tem o seu.
+- Nginx: bloco do Botecos exercitado localmente com robô e com pessoa nas páginas das cidades; endereço inexistente devolve 404 ao robô.
+- Não testado: login real do Google, tiles do mapa e aparelho físico.
+
 ### 25/12/2026 — Botecos da Quebrada (ADR-100)
 
 - Nomes e rotas: 85 rotas `api.v1[.admin].botecos.*`, todas com controller e chamadas por teste de comportamento. `audit-imports`, `audit-db` e `audit-tenant` sem achado novo do Botecos (três relações `visits()` são falso positivo por nome curto repetido, registradas no script).
@@ -4247,6 +4293,7 @@ Ambiente: PHP 8.3.6 com `vendor/` instalado, `php artisan route:list`, reflexão
 
 | Item | Situação | O que falta |
 |---|---|---|
+| Botecos, expansão regional (ADR-101) | Páginas das quatro cidades, concurso por município, coordenadores e indicadores prontos e testados | Publicar: migração 000084, papéis, nginx e build dos sites; escolher os coordenadores (cada um entra uma vez com o Google e a equipe dá o acesso); conferir a lista de bairros de cada cidade; dizer no regulamento oficial se há prêmio por município |
 | Botecos da Quebrada (ADR-100) | API, site, painel do lojista, área do jurado e painel da equipe prontos; testes verdes no SQLite e fluxo percorrido no navegador com PostgreSQL | DNS e certificado de `botecos.daquebrada.app.br` **antes** de publicar os outros sites (o link já aparece no ecossistema); `BOTECOS_FRONTEND_URL`; `php artisan migrate` (000083) e papéis; build do `botecos-web`; recarregar o nginx; provedor de tiles do mapa; login real pelo Google e uma visita de teste com celular de verdade; texto oficial do regulamento e conferência da marca do concurso (parecida com "Comida di Buteco") com advogado; cobrança dos planos (hoje à mão) |
 | Integrações de marketing (ADR-089) | Tela `/admin/marketing`, tags nos 15 sites com consentimento, arquivos de verificação e teste de conexão prontos; `MarketingSettingsTest` (7) e `frontend/tests/marketing.test.ts` (5) verdes | Recarregar o nginx (blocos de verificação e CSP do site central e do Barbeiros); preencher os IDs no painel e conferir cada tag no navegador (Tag Assistant, Meta Pixel Helper, TikTok Pixel Helper); **Meta CAPI, TikTok Events API e GA4 Measurement Protocol não testados com credenciais reais** — usar "Testar conexão" e, depois, definir quais eventos do servidor enviar (cadastro, contato, pedido) com o consentimento de publicidade; verificar o domínio por DNS TXT (Search Console, Meta, Pinterest); enviar sitemaps ao Search Console quando existirem |
 | Barbeiros da Quebrada (ADR-088) | Backend, site, painel e superadmin prontos; motores testados aqui (7 grupos ok) e site percorrido com API simulada | `php artisan migrate` (000070) e `php artisan test --filter=Barbeiros`; DNS e certificado de `barbeiros.daquebrada.app.br`, `BARBEIROS_FRONTEND_URL`, build do `barbeiros-web`; **Mercado Pago**: cadastrar `https://api.daquebrada.app.br/api/v1/barbeiros/mercadopago/retorno` como redirect (`BARBEARIA_MP_REDIRECT_URI`) e o webhook `…/barbeiros/mercadopago/webhook`, testar em sandbox antes de `BARBEARIA_CHECKOUT_ENABLED=true`; **Nuvemshop**: criar o app (`read_products`), preencher `NUVEMSHOP_*`, conectar e sincronizar pelo superadmin |
@@ -4400,7 +4447,7 @@ Cobertura completa do PROMPT MASTER, item a item: `docs/AUDITORIA_MARCENEIROS.md
 
 # Apêndice A — Rotas da API (de docs/openapi.yaml)
 
-Base: `https://api.daquebrada.app.br/api/v1`. 1277 operações documentadas em 38 grupos. “Login” = exige token (Sanctum). A fonte é `docs/openapi.yaml`; rotas internas que não estão lá aparecem em `backend/routes/api.php`.
+Base: `https://api.daquebrada.app.br/api/v1`. 1286 operações documentadas em 38 grupos. “Login” = exige token (Sanctum). A fonte é `docs/openapi.yaml`; rotas internas que não estão lá aparecem em `backend/routes/api.php`.
 
 ## Admin
 
@@ -4658,6 +4705,11 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1277 operações documentadas em 3
 | GET | `/admin/botecos/categorias` | admin categories | sim |
 | POST | `/admin/botecos/categorias` | admin categories store | sim |
 | PUT | `/admin/botecos/categorias/{id}` | admin categories update | sim |
+| GET | `/admin/botecos/cidades` | Cidades atendidas e coordenadores | sim |
+| POST | `/admin/botecos/cidades` | Nova cidade | sim |
+| PUT | `/admin/botecos/cidades/{id}` | Muda endereço, nome curto, ordem ou liga/desliga | sim |
+| POST | `/admin/botecos/coordenadores` | Dá acesso de coordenador municipal | sim |
+| DELETE | `/admin/botecos/coordenadores/{id}` | Tira o acesso | sim |
 | GET | `/admin/botecos/edicoes` | admin contest editions | sim |
 | POST | `/admin/botecos/edicoes` | admin contest editions store | sim |
 | PUT | `/admin/botecos/edicoes/{id}` | admin contest editions update | sim |
@@ -4684,6 +4736,7 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1277 operações documentadas em 3
 | POST | `/admin/botecos/estabelecimentos/{id}/decidir` | admin places decide | sim |
 | POST | `/admin/botecos/estabelecimentos/{id}/plano` | admin places plan | sim |
 | POST | `/admin/botecos/fotos/{id}/ocultar` | admin photos hide | sim |
+| GET | `/admin/botecos/indicadores` | Indicadores por município | sim |
 | POST | `/admin/botecos/inscricoes/{entry}/decidir` | admin contest entries decide | sim |
 | GET | `/admin/botecos/patrocinadores` | admin sponsors | sim |
 | POST | `/admin/botecos/patrocinadores` | admin sponsors store | sim |
@@ -4699,6 +4752,7 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1277 operações documentadas em 3
 | GET | `/botecos/bairros` | Bairros do município | não |
 | GET | `/botecos/catalogo` | Categorias, pagamentos e planos | não |
 | GET | `/botecos/certificados/{code}` | Certificado | não |
+| GET | `/botecos/cidades/{slug}` | Página da cidade | não |
 | GET | `/botecos/concurso` | Edições do concurso | não |
 | GET | `/botecos/concurso/{slug}` | Edição, participantes e classificação pública | não |
 | GET | `/botecos/estabelecimentos` | Busca por prato, lugar ou bairro (filtros e distância) | não |
@@ -4712,6 +4766,7 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1277 operações documentadas em 3
 | GET | `/botecos/jurado/{edition}` | juror edition | sim |
 | POST | `/botecos/jurado/{edition}/visitas/{visit}/avaliar` | juror evaluate | sim |
 | GET | `/botecos/mapa` | Pontos do mapa | não |
+| GET | `/botecos/og/cidade/{slug}` | Prévia da cidade para robôs | não |
 | GET | `/botecos/og/concurso/{slug}` | Prévia de link da edição | não |
 | GET | `/botecos/og/estabelecimento/{slug}` | Prévia de link do estabelecimento | não |
 | GET | `/botecos/painel` | panel mine | sim |
@@ -4734,6 +4789,7 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1277 operações documentadas em 3
 | POST | `/botecos/painel/{place}/pausar` | panel pause | sim |
 | GET | `/botecos/selo/{code}.svg` | Selo em SVG | não |
 | GET | `/botecos/sitemap.xml` | Sitemap | não |
+| POST | `/botecos/visitas` | Conta a visita de uma página (soma do dia) | não |
 
 ## Carangos
 

@@ -11,7 +11,7 @@ class Entry extends Model
 {
     protected $table = 'bt_entries';
 
-    protected $fillable = ['code', 'edition_id', 'place_id', 'edition_category_id', 'dish_name', 'dish_description', 'dish_price_cents', 'dish_photo_path', 'status', 'review_note', 'rules_accepted_at', 'approved_at', 'final_position', 'final_category_position', 'final_score'];
+    protected $fillable = ['code', 'edition_id', 'place_id', 'edition_category_id', 'dish_name', 'dish_description', 'dish_price_cents', 'dish_photo_path', 'status', 'review_note', 'rules_accepted_at', 'approved_at', 'final_position', 'final_category_position', 'final_city_position', 'final_score'];
 
     protected function casts(): array
     {

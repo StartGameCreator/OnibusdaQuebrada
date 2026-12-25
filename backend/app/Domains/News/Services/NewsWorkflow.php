@@ -4,6 +4,7 @@ namespace App\Domains\News\Services;
 
 use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Geolocation\Models\Municipality;
+use App\Domains\Identity\Enums\RoleSlug;
 use App\Domains\Identity\Models\User;
 use App\Domains\News\Models\NewsArticle;
 use App\Domains\News\Models\NewsCategory;
@@ -23,6 +24,12 @@ class NewsWorkflow
     public static function canWrite(?User $u): bool
     {
         return (bool) $u?->hasPermission('news.write');
+    }
+
+    /** Equipe da redação: pautas dos leitores (têm contato) e reuniões. Quem só escreve de fora, como o coordenador do Botecos, não entra. */
+    public static function isNewsroom(?User $u): bool
+    {
+        return (bool) $u?->hasRole(RoleSlug::SuperAdmin, RoleSlug::NewsEditor, RoleSlug::NewsReporter);
     }
 
     public static function canPublish(?User $u): bool

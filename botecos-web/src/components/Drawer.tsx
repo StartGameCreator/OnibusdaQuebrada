@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router'
-import { ClipboardCheck, Home, LogIn, LogOut, Map as MapIcon, Plus, Store, Trophy, Utensils, X } from 'lucide-react'
+import { ClipboardCheck, Home, LogIn, LogOut, Map as MapIcon, MapPin, Plus, Store, Trophy, Utensils, X } from 'lucide-react'
 import { LogoMark } from './Logo'
 import { AdminAccess } from './AdminAccess'
 import { EcosystemGrid } from './EcosystemGrid'
@@ -58,6 +58,12 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
           {logged ? <button type="button" onClick={() => logout.mutate()} className={`${item} w-full hover:bg-black/5`}><LogOut size={18} /> Sair{me ? ` (${me.name.split(' ')[0]})` : ''}</button>
             : <a href={googleLoginUrl()} className={`${item} hover:bg-black/5`}><LogIn size={18} /> Entrar com Google</a>}
         </nav>
+        {!!c?.cities.length && (
+          <nav aria-label="Cidades" className="px-2">
+            <p className={heading}>Cidades</p>
+            {c.cities.map((k) => <NavLink key={k.slug} to={`/${k.slug}`} onClick={onClose} className={cls}><MapPin size={18} /> {k.full_name}</NavLink>)}
+          </nav>
+        )}
         {c && (
           <nav aria-label="Categorias" className="px-2">
             <p className={heading}>Categorias</p>

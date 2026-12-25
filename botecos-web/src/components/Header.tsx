@@ -5,6 +5,7 @@ import { googleLoginUrl } from '@/services/api'
 import { useMe } from '@/services/session'
 import { Drawer } from './Drawer'
 import { Logo } from './Logo'
+import { useCatalog } from '@/pages/SearchPage'
 
 const NAV = [['/estabelecimentos', 'Onde comer'], ['/mapa', 'Mapa'], ['/concurso', 'Concurso'], ['/cadastrar', 'Cadastre seu boteco']] as const
 
@@ -19,9 +20,10 @@ export function Header() {
   const [q, setQ] = useState(params.get('q') ?? '')
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => setQ(params.get('q') ?? ''), [params])
-  // Início e busca já têm o campo na página; as telas de trabalho ficam só com o menu
+  // Início, cidades, mapa e busca já têm o campo na página; as telas de trabalho ficam só com o menu
   const work = /^\/(jurado|painel)/.test(pathname)
-  const search = !work && !/^\/($|estabelecimentos|categoria)/.test(pathname)
+  const inCity = useCatalog()?.cities.some((c) => pathname === `/${c.slug}`)
+  const search = !work && !inCity && !/^\/($|estabelecimentos|categoria|mapa)/.test(pathname)
   const submit = (e: FormEvent) => { e.preventDefault(); void nav(`/estabelecimentos${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`) }
   const icon = 'grid size-11 place-items-center rounded-lg hover:bg-black/10'
   return (

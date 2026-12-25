@@ -49,7 +49,7 @@ export function PointMap({ lat, lng, label, onPick, className = 'h-64' }: { lat:
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /** Todos os estabelecimentos, agrupados quando estão juntos. */
-export function PlacesMap({ points, me, onOpen }: { points: MapPoint[]; me: { lat: number; lng: number } | null; onOpen: (slug: string) => void }) {
+export function PlacesMap({ points, me, onOpen, cooperative = false }: { points: MapPoint[]; me: { lat: number; lng: number } | null; onOpen: (slug: string) => void; cooperative?: boolean }) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
   const open = useRef(onOpen); open.current = onOpen
@@ -63,7 +63,8 @@ export function PlacesMap({ points, me, onOpen }: { points: MapPoint[]; me: { la
   }
   useEffect(() => {
     if (!el.current) return
-    const m = newMap(el.current, [-47.93, -15.79], 10); map.current = m
+    const m = newMap(el.current, [-47.95, -16.15], 9.5, cooperative); map.current = m
+    if (cooperative) fit(m)
     m.on('styleimagemissing', ({ id }) => {
       const g = id.startsWith('n-') && !m.hasImage(id) ? Object.assign(document.createElement('canvas'), { width: 80, height: 40 }).getContext('2d') : null
       if (!g) return
@@ -91,6 +92,7 @@ export function PlacesMap({ points, me, onOpen }: { points: MapPoint[]; me: { la
       for (const l of ['clusters', 'points']) { m.on('mouseenter', l, () => { m.getCanvas().style.cursor = 'pointer' }); m.on('mouseleave', l, () => { m.getCanvas().style.cursor = '' }) }
     })
     return () => { m.remove(); map.current = null }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
     const m = map.current; if (!m) return

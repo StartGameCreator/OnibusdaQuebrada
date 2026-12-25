@@ -4,11 +4,11 @@ import type { RankRow } from '@/services/types'
 import { score } from '@/services/format'
 
 /** Linha da classificação: posição, prato, casa e a média geral (nunca nota de jurado). */
-export function RankList({ rows, byCategory = false }: { rows: RankRow[]; byCategory?: boolean }) {
+export function RankList({ rows, place = (r) => r.position }: { rows: RankRow[]; place?: (r: RankRow) => number }) {
   return (
     <ol className="divide-y divide-line">
       {rows.map((r) => {
-        const n = byCategory ? r.category_position : r.position
+        const n = place(r)
         const name = <span className="display line-clamp-2 text-lg sm:text-xl">{r.place.name}</span>
         return (
           <li key={r.id} className="flex items-center gap-3 py-3 sm:gap-4">
@@ -16,7 +16,7 @@ export function RankList({ rows, byCategory = false }: { rows: RankRow[]; byCate
             {r.photo ? <img src={r.photo} alt={r.dish} loading="lazy" className="size-14 shrink-0 rounded-xl object-cover sm:size-20" /> : <span className="bg-ink size-14 shrink-0 rounded-xl sm:size-20" aria-hidden />}
             <div className="min-w-0 flex-1">
               {r.place.slug ? <Link to={`/estabelecimento/${r.place.slug}`} className="hover:underline">{name}</Link> : name}
-              <p className="truncate text-sm text-muted">{[r.dish, r.category].filter(Boolean).join(' · ')}</p>
+              <p className="truncate text-sm text-muted">{[r.dish, r.place.city].filter(Boolean).join(' · ')}</p>
               {r.awards.length > 0 && <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-ink"><Award className="size-4 shrink-0" aria-hidden /><span className="truncate">{r.awards.join(', ')}</span></p>}
             </div>
             <b className="display shrink-0 text-2xl tabular-nums text-ink" aria-label={`Média ${score(r.score)}`}>{score(r.score)}</b>

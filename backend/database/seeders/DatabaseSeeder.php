@@ -11,6 +11,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RolesAndPermissionsSeeder::class,
             GeographySeeder::class,
+            BotecosRegionSeeder::class,
             ServiceCalendarSeeder::class,
             HolidaySeeder::class,
             AdvertisingSeeder::class,

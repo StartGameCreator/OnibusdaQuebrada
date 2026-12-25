@@ -1,15 +1,15 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { LocateFixed, Plus, X } from 'lucide-react'
 import { api } from '@/services/api'
 import { DAYS, phone } from '@/services/format'
 import type { Managed, Week } from '@/services/types'
 import { ErrorNote, Field } from '@/components/Ui'
 import { useCatalog } from '@/pages/SearchPage'
+import { useHoods } from '@/components/Area'
 import { base, useSaved } from './PlacePanel'
 
 const PointMap = lazy(() => import('@/components/PlacesMap').then((m) => ({ default: m.PointMap })))
-interface City { id: number; name: string; center: [number, number] | null; regions: { id: number; name: string }[] }
 
 const Group = ({ title, children }: { title: string; children: ReactNode }) => <fieldset className="surface grid gap-4 p-5 sm:grid-cols-2"><legend className="sr-only">{title}</legend><h2 className="display text-xl sm:col-span-2">{title}</h2>{children}</fieldset>
 
@@ -25,12 +25,10 @@ export function DataTab({ p }: { p: Managed }) {
     payments: p.payments, dine_in: p.dine_in, pickup: p.pickup, delivery: p.delivery, delivery_info: p.delivery_info ?? '',
   })
   const [dirty, setDirty] = useState(false)
-  const [uf, setUf] = useState(p.uf ?? 'DF')
   const [geo, setGeo] = useState<string | null>(null)
   const set = (v: Partial<typeof f>) => { setF((x) => ({ ...x, ...v })); setDirty(true) }
-  const states = useQuery({ queryKey: ['states'], queryFn: () => api<{ data: { uf: string; name: string }[] }>('/geo/states'), staleTime: Infinity }).data?.data ?? []
-  const cities = useQuery({ queryKey: ['cities', uf], queryFn: () => api<{ data: City[] }>(`/geo/states/${uf}/municipalities`), staleTime: Infinity }).data?.data ?? []
-  const hoods = useQuery({ queryKey: ['hoods', f.municipality_id], enabled: !!f.municipality_id, queryFn: () => api<{ data: string[] }>(`/botecos/bairros?municipality_id=${f.municipality_id}`), staleTime: 60_000 }).data?.data ?? []
+  const cities = cat?.cities ?? []
+  const hoods = useHoods(f.municipality_id)
   const city = cities.find((c) => c.id === f.municipality_id)
   const save = useMutation({
     mutationFn: () => {
@@ -59,10 +57,8 @@ export function DataTab({ p }: { p: Managed }) {
         <Field label="Facebook">{text('facebook', { placeholder: 'facebook.com/seuboteco', maxLength: 200, autoCapitalize: 'none' })}</Field>
       </Group>
       <Group title="Endereço">
-        <Field label="Estado"><select value={uf} onChange={(e) => { setUf(e.target.value); set({ municipality_id: null, administrative_region_id: null }) }} className="field">{states.map((s) => <option key={s.uf} value={s.uf}>{s.name}</option>)}</select></Field>
-        <Field label="Cidade"><select value={f.municipality_id ?? ''} onChange={(e) => set({ municipality_id: e.target.value ? Number(e.target.value) : null, administrative_region_id: null })} className="field"><option value="">Escolha</option>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-        {!!city?.regions.length && <Field label="Região"><select value={f.administrative_region_id ?? ''} onChange={(e) => set({ administrative_region_id: e.target.value ? Number(e.target.value) : null })} className="field"><option value="">Escolha</option>{city.regions.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>}
-        <Field label="Bairro ou setor"><input list="bairros" maxLength={120} value={f.neighborhood} onChange={(e) => set({ neighborhood: e.target.value })} className="field" /><datalist id="bairros">{hoods.map((h) => <option key={h} value={h} />)}</datalist></Field>
+        <Field label="Cidade"><select value={f.municipality_id ?? ''} onChange={(e) => set({ municipality_id: e.target.value ? Number(e.target.value) : null, administrative_region_id: null, neighborhood: '' })} className="field"><option value="">Escolha</option>{p.municipality_id && !cities.some((c) => c.id === p.municipality_id) && <option value={p.municipality_id}>{p.city}/{p.uf}</option>}{cities.map((c) => <option key={c.id} value={c.id}>{c.full_name}/{c.uf}</option>)}</select></Field>
+        <Field label="Bairro ou setor" hint="Escolha da lista. Se não estiver nela, escreva o nome: a equipe confere e acrescenta."><input disabled={!f.municipality_id} list="bairros" maxLength={120} value={f.neighborhood} onChange={(e) => set({ neighborhood: e.target.value })} className="field" /><datalist id="bairros">{hoods.map((h) => <option key={h} value={h} />)}</datalist></Field>
         <Field label="Rua, quadra, número">{text('address', { maxLength: 200, autoComplete: 'street-address' })}</Field>
         <Field label="CEP">{text('zip', { inputMode: 'numeric', maxLength: 10 })}</Field>
         <Field label="Link do Google Maps ou Google Meu Negócio" hint="Cole o link de compartilhar: o ponto no mapa é preenchido sozinho. O portal não tem acesso à sua conta Google." className="sm:col-span-2">{text('google_url', { placeholder: 'https://maps.app.goo.gl/…', maxLength: 300, autoCapitalize: 'none' })}</Field>

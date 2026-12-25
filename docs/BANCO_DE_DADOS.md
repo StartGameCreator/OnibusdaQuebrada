@@ -292,6 +292,12 @@ Medidas em milímetros (inteiros), dinheiro em centavos, percentuais em pontos-b
 - `mc_fin_movements` (imutável): `account_id`, `transaction_id`, `transfer_group`, `direction` (in, out), `amount_cents`, `principal_cents`, `interest_cents`, `discount_cents`, `on`, `description`, `reversal_of_id`, `reversed`, `user_id`, `created_at`.
 - `mc_bank_statements` (`account_id`, `source` ofx/csv/mercadopago, `filename`, `from_on`, `to_on`, `lines`, `duplicates`) e `mc_bank_statement_lines` (`fitid` único por conta, `posted_on`, `amount_cents` com sinal, `fee_cents`, `description`, `reference`, `status` unmatched/matched/ignored, `movement_id`, `transaction_id`).
 
+### Migração 000084 (Botecos — expansão regional, ADR-101)
+- `bt_cities`: município atendido, `slug` único (página `/{slug}`), nome curto, ordem e ligada/desligada. As quatro cidades iniciais entram na migração ou no `BotecosRegionSeeder`, se o município já existir.
+- `bt_edition_cities`: cidades de cada edição; vazio = todas as ligadas. `bt_editions.municipality_id` fica, mas não é mais lido.
+- `bt_page_views`: soma de visualizações por página e dia, sem dado do visitante.
+- Colunas: `bt_places.neighborhood_id` (bairro da lista oficial), `bt_prizes.per_city` (um premiado por município), `bt_entries.final_city_position` (colocação no município, congelada no resultado). Editoria `gastronomia` em `news_categories`.
+
 ### Migração 000083 (Botecos da Quebrada, ADR-100)
 - Guia: `bt_categories` (12 iniciais), `bt_plans` (preço só aqui; vazio = a definir), `bt_places` (slug único; `status` draft/pending/published/rejected/paused/suspended; `legal_name`, `responsible_name` e `email` criptografados; lat/lng; `hours` e `payments` json; `featured_until` e `featured_kind` paid/prize), `bt_place_photos` (facade/ambience/dish, `hidden` pela equipe), `bt_menu_items` (centavos; vazio = consulte), `bt_metrics` (visitas, WhatsApp, mapa e redes por dia; sem pessoa).
 - Concurso: `bt_editions` (datas, regulamento, `live_ranking`, `min_visits`, `weights`, `tiebreakers`, `results_at`), `bt_edition_categories`, `bt_entries` (código CB-, um por estabelecimento e edição, colocação e nota congeladas no resultado), `bt_jurors` (convite por e-mail), `bt_visits` (única por inscrição e jurado).

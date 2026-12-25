@@ -18,18 +18,20 @@ class ReportService
     public const REPORTS = [
         'estabelecimentos' => ['Estabelecimentos cadastrados', 'reports', false],
         'numeros' => ['Visitas e cliques por estabelecimento', 'reports', false],
+        'municipios' => ['Indicadores por município', 'region', false],
         'inscricoes' => ['Inscrições do concurso', 'contest', true],
         'avaliacoes' => ['Fichas dos jurados (interno)', 'contest', true],
         'classificacao' => ['Classificação', 'contest', true],
         'premios' => ['Prêmios e entregas', 'contest', true],
     ];
 
-    public function __construct(private readonly ContestService $contest) {}
+    public function __construct(private readonly ContestService $contest, private readonly RegionService $region) {}
 
-    public function csv(string $type, ?Edition $e, int $days): string
+    /** @param int[]|null $cities municípios de quem pediu (null = todos) */
+    public function csv(string $type, ?array $cities, ?Edition $e, int $days): string
     {
         $rows = match ($type) {
-            'estabelecimentos' => $this->places(), 'numeros' => $this->metrics($days), 'inscricoes' => $this->entries($e),
+            'estabelecimentos' => $this->places(), 'numeros' => $this->metrics($days), 'municipios' => $this->cities($cities, $e, $days), 'inscricoes' => $this->entries($e),
             'avaliacoes' => $this->evaluations($e), 'classificacao' => $this->ranking($e), 'premios' => $this->awards($e),
         };
         $h = fopen('php://temp', 'r+');
@@ -79,12 +81,26 @@ class ReportService
         }
     }
 
+    private function cities(?array $scope, ?Edition $e, int $days): iterable
+    {
+        $d = $this->region->indicators($scope, $days, $e?->id);
+        yield ['Município', 'Estabelecimentos publicados', 'Aguardando análise', 'Bairros com estabelecimento', 'Participantes do concurso', 'Visitas de jurados feitas', 'Visitas de jurados marcadas', 'Avaliações válidas', "Visualizações ({$days} dias)", 'Cliques no WhatsApp', 'Cliques no mapa'];
+        foreach ([...$d['cities'], ['name' => 'Total'] + $d['totals']] as $c) {
+            yield [$c['name'], $c['places'], $c['pending'], $c['neighborhoods'], $c['participants'], $c['visits_done'], $c['visits_open'], $c['evaluations'], $c['views'], $c['whatsapp'], $c['maps']];
+        }
+        yield [];
+        yield ['Mais acessados', 'Município', 'Bairro', 'Visualizações', 'Cliques no WhatsApp'];
+        foreach ($d['top'] as $t) {
+            yield [$t['name'], $t['city'], $t['neighborhood'], $t['views'], $t['whatsapp']];
+        }
+    }
+
     private function entries(Edition $e): iterable
     {
-        yield ['Código', 'Estabelecimento', 'Bairro', 'Categoria', 'Prato', 'Preço do prato', 'Situação', 'Motivo', 'Inscrito em', 'Visitas marcadas', 'Visitas feitas'];
+        yield ['Código', 'Estabelecimento', 'Bairro', 'Município', 'Categoria', 'Prato', 'Preço do prato', 'Situação', 'Motivo', 'Inscrito em', 'Visitas marcadas', 'Visitas feitas'];
         $status = ['pending' => 'Em análise', 'approved' => 'Aprovada', 'rejected' => 'Recusada', 'withdrawn' => 'Desistiu'];
-        foreach (Entry::with('place', 'category')->withCount(['visits', 'visits as done_count' => fn ($q) => $q->where('status', 'done')])->where('edition_id', $e->id)->orderBy('id')->get() as $x) {
-            yield [$x->code, $x->place?->name, $x->place?->neighborhood, $x->category?->name, $x->dish_name, $x->dish_price_cents === null ? '' : number_format($x->dish_price_cents / 100, 2, ',', ''), $status[$x->status], $x->review_note,
+        foreach (Entry::with('place.municipality', 'category')->withCount(['visits', 'visits as done_count' => fn ($q) => $q->where('status', 'done')])->where('edition_id', $e->id)->orderBy('id')->get() as $x) {
+            yield [$x->code, $x->place?->name, $x->place?->neighborhood, $x->place?->municipality?->name, $x->category?->name, $x->dish_name, $x->dish_price_cents === null ? '' : number_format($x->dish_price_cents / 100, 2, ',', ''), $status[$x->status], $x->review_note,
                 self::when($x->created_at), $x->visits_count, $x->done_count];
         }
     }
@@ -106,14 +122,14 @@ class ReportService
 
     private function ranking(Edition $e): iterable
     {
-        yield ['Posição geral', 'Posição na categoria', 'Estabelecimento', 'Categoria', 'Prato', 'Média geral', ...array_map(fn ($c) => $c[0], array_values(Scoring::CRITERIA)), 'Visitas', 'Desempate usado'];
+        yield ['Posição geral', 'Posição na categoria', 'Posição no município', 'Município', 'Estabelecimento', 'Categoria', 'Prato', 'Média geral', ...array_map(fn ($c) => $c[0], array_values(Scoring::CRITERIA)), 'Visitas', 'Desempate usado'];
         ['rows' => $rows, 'waiting' => $waiting] = $this->contest->ranking($e);
         foreach ($rows as $r) {
-            yield [$r['position'], $r['category_position'], $r['entry']->place?->name, $r['entry']->category?->name, $r['entry']->dish_name, self::score($r['total']), ...array_map([self::class, 'score'], array_values($r['criteria'])), $r['visits'],
+            yield [$r['position'], $r['category_position'], $r['city_position'], $r['entry']->place?->municipality?->name, $r['entry']->place?->name, $r['entry']->category?->name, $r['entry']->dish_name, self::score($r['total']), ...array_map([self::class, 'score'], array_values($r['criteria'])), $r['visits'],
                 $r['tiebreak'] ? Scoring::TIEBREAKERS[$r['tiebreak']] : ($r['tied'] ? 'Empate' : '')];
         }
         foreach ($waiting as $x) {
-            yield ['', '', $x->place?->name, $x->category?->name, $x->dish_name, 'Sem visitas suficientes'];
+            yield ['', '', '', $x->place?->municipality?->name, $x->place?->name, $x->category?->name, $x->dish_name, 'Sem visitas suficientes'];
         }
     }
 

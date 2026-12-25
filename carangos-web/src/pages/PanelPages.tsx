@@ -6,6 +6,7 @@ import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
 import { PhotoUploader } from '@/components/PhotoUploader'
 import { PinPicker } from '@/components/PinPicker'
+import { ListingStatusNote } from '@/components/ListingStatusNote'
 import { FipeLine } from '@/components/FipeLine'
 import { FipePicker, type FipeType } from '@/components/FipePicker'
 import { FipeSummary, useVehicle, VehicleFields } from '@/components/VehicleFields'
@@ -108,10 +109,9 @@ export function PanelPage() {
                 <p className="text-sm">{brl(l.price_cents)} · {years(l)} · {km(l.km)}</p>
                 <FipeLine c={l} className="mt-1" />
                 <p className="flex flex-wrap gap-3 text-xs text-neutral-500"><span className="flex items-center gap-1"><Eye size={12} />{l.views}</span><span className="flex items-center gap-1"><Inbox size={12} />{l.leads_count}{l.unread_leads > 0 && <b className="text-ink"> ({l.unread_leads} novo)</b>}</span>{l.expires_at && l.status === 'published' && <span>Vence {new Date(l.expires_at).toLocaleDateString('pt-BR')}</span>}{l.featured_until && new Date(l.featured_until) > new Date() && <span className="font-bold text-ink">Destaque até {new Date(l.featured_until).toLocaleDateString('pt-BR')}</span>}</p>
-                {l.status === 'review' && l.review_reasons && <p className="mt-1 text-xs text-amber-900">Em análise: {l.review_reasons.join('; ')}</p>}
-                {l.status === 'rejected' && l.rejection_reason && <p className="mt-1 text-xs text-red-700">Motivo: {l.rejection_reason}</p>}
               </div>
-              <div className="flex flex-wrap gap-1">
+              <div className="w-full space-y-2 empty:hidden sm:order-last"><ListingStatusNote l={l} /></div>
+              <div className="flex w-full flex-wrap gap-1 sm:w-auto">
                 {l.status !== 'sold' && <Link to={`/vender/${l.id}`} className="btn-ghost min-h-10 border border-neutral-300 px-3 text-sm"><Pencil size={16} /> Editar</Link>}
                 {['draft', 'paused', 'expired', 'rejected'].includes(l.status) && <button onClick={() => act.mutate({ id: l.id, a: 'publish' })} className="btn-primary min-h-10 px-3 text-sm"><Send size={16} /> Publicar</button>}
                 {l.status === 'published' && <button onClick={() => act.mutate({ id: l.id, a: 'renew' })} title="Renovar por mais 60 dias (a partir de 7 dias antes do vencimento)" className="btn-ghost min-h-10 px-3 text-sm"><RefreshCw size={16} /> Renovar</button>}
@@ -233,6 +233,7 @@ export function EditorPage() {
       <div className="mx-auto max-w-3xl space-y-5 px-3 py-6 sm:px-4">
         <h1 className="text-3xl font-black">{lid ? 'Editar anúncio' : 'Vender meu veículo'}</h1>
         {m && <p className="text-sm">Situação: <b>{STATUS[m.status][0]}</b>{m.status === 'published' && <> · <Link to={m.url_path} className="underline">ver anúncio</Link></>}</p>}
+        {m && <ListingStatusNote l={m} />}
         <form onSubmit={(e) => { e.preventDefault(); save.mutate() }} className="space-y-5">
           <section className={box}>
             <h2 className="text-lg font-black">1. Qual veículo?</h2>
@@ -287,7 +288,7 @@ export function EditorPage() {
           </section>
 
           {save.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{(save.error as Error).message}</p>}
-          {save.isSuccess && lid && <p className="rounded bg-[#0aac23]/10 p-3 text-sm font-semibold">Salvo.</p>}
+          {save.isSuccess && lid && <p className="rounded bg-[#0aac23]/10 p-3 text-sm font-semibold">{m?.status === 'draft' ? 'Rascunho salvo. Para ir ao ar, falta tocar em Publicar anúncio, no fim da página.' : 'Alterações salvas.'}</p>}
           <button className="btn-dark" disabled={save.isPending}>{lid ? 'Salvar alterações' : 'Continuar para as fotos'}</button>
           {!lid && <p className="text-xs text-neutral-500">Peça, roda ou acessório? Anuncie no <a href={ECOSYSTEM.gambiras.url} className="underline">Gambiras da Quebrada</a>.</p>}
         </form>

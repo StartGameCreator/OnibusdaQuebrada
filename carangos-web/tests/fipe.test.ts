@@ -18,6 +18,6 @@ describe('Tabela FIPE', () => {
   it('diferença para a FIPE', () => {
     expect(fipeDiffText(fipeDiff(5_500_000, 5_000_000))).toBe('10% acima da FIPE')
     expect(fipeDiffText(fipeDiff(4_000_000, 5_000_000))).toBe('20% abaixo da FIPE')
-    expect(fipeDiffText(fipeDiff(5_001_000, 5_000_000))).toBe('no mesmo valor da FIPE')
+    expect(fipeDiffText(fipeDiff(5_001_000, 5_000_000))).toBe('no valor da FIPE')
   })
 })

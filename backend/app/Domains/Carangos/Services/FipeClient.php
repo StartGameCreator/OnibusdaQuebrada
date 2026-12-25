@@ -27,6 +27,9 @@ class FipeClient
     /** Ano que a FIPE usa para veículo 0 km. */
     private const ZERO_KM = '32000';
 
+    /** A última resposta veio da cópia guardada porque o provedor não respondeu. */
+    private bool $stale = false;
+
     public function enabled(): bool
     {
         return (bool) config('onibus.carangos.fipe_enabled');
@@ -60,6 +63,8 @@ class FipeClient
             if ($e->status === 404) {
                 Cache::put($key, ['reference' => $reference, 'data' => null], now()->addDay());
             } elseif ($saved && $saved['data'] !== null) {
+                $this->stale = true;
+
                 return $saved['data'];
             }
             throw $e;
@@ -164,14 +169,65 @@ class FipeClient
             return null;
         }
         try {
-            $base = "/{$this->t($l->type)}/{$l->fipe_code}/years";
-            $year = $this->listingYear($l, $base);
-            $r = $year ? $this->shape($this->get("{$base}/{$year}")) : null;
-
-            return $r && $r['price_cents'] ? $r : null;
+            return $this->lookup($l);
         } catch (TrackingException) {
             return null;
         }
+    }
+
+    private function lookup(CarListing $l): ?array
+    {
+        $base = "/{$this->t($l->type)}/{$l->fipe_code}/years";
+        $year = $this->listingYear($l, $base);
+        $r = $year ? $this->shape($this->get("{$base}/{$year}")) : null;
+
+        return $r && $r['price_cents'] ? $r : null;
+    }
+
+    /**
+     * Guarda no anúncio o valor do mês, usado nos cartões (a busca nunca consulta o provedor).
+     * Devolve false se o provedor não respondeu: o anúncio fica como estava e é tentado depois.
+     */
+    public function refresh(CarListing $l): bool
+    {
+        if (! $this->enabled() || ! $l->fipe_code || ! ($reference = $this->reference())) {
+            return false;
+        }
+        $this->stale = false;
+        try {
+            $r = $this->lookup($l);
+        } catch (TrackingException $e) {
+            if ($e->status !== 404) {
+                return false;
+            }
+            $r = null;
+        }
+        if ($this->stale) {
+            return false;
+        }
+        // Não é edição do anunciante: não mexe em updated_at
+        CarListing::withoutTimestamps(fn () => $l->update(['fipe_price_cents' => $r['price_cents'] ?? null, 'fipe_month' => $r['reference_month'] ?? null, 'fipe_reference' => $reference]));
+
+        return true;
+    }
+
+    /** Atualiza os anúncios no ar que ainda não têm o valor da tabela atual. Para na primeira falha do provedor. */
+    public function refreshPublished(int $limit = 200): int
+    {
+        if (! $this->enabled() || ! CarListing::published()->whereNotNull('fipe_code')->exists() || ! ($reference = $this->reference())) {
+            return 0;
+        }
+        $done = 0;
+        $rows = CarListing::published()->whereNotNull('fipe_code')
+            ->where(fn ($w) => $w->whereNull('fipe_reference')->orWhere('fipe_reference', '!=', $reference))->orderBy('id')->limit($limit)->get();
+        foreach ($rows as $l) {
+            if (! $this->refresh($l)) {
+                break;
+            }
+            $done++;
+        }
+
+        return $done;
     }
 
     private function listingYear(CarListing $l, string $base): ?string

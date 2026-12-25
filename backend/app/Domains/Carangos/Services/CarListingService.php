@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
  */
 class CarListingService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly FipeClient $fipe) {}
 
     private function fail(string $code, string $msg, int $status = 422): never
     {
@@ -102,6 +102,7 @@ class CarListingService
         $l->slug = $l->makeSlug();
         $l->save();
         RateLimiter::hit($key, 86400);   // só conta anúncio criado de verdade
+        $this->fipe->refresh($l);
 
         return $l;
     }
@@ -122,7 +123,14 @@ class CarListingService
             $l->status = 'review';
             $l->review_reasons = $reasons;
         }
+        // Outra versão, ano ou combustível: o valor FIPE guardado não serve mais
+        if ($fipe = $l->isDirty(['fipe_code', 'fipe_year', 'type', 'condition', 'year_model', 'fuel'])) {
+            $l->fill(['fipe_price_cents' => null, 'fipe_month' => null, 'fipe_reference' => null]);
+        }
         $l->save();
+        if ($fipe) {
+            $this->fipe->refresh($l);
+        }
 
         return $l;
     }

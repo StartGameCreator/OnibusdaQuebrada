@@ -105,8 +105,11 @@ class CarangosPublicController extends Controller
 
     private function detail(CarListing $l, bool $full = true): array
     {
+        $fipe = $full ? $this->fipe->forListing($l) : null;
+
         return [
             ...$l->card(),
+            ...($fipe ? ['fipe_price_cents' => $fipe['price_cents'], 'fipe_month' => $fipe['reference_month']] : []),
             'status' => $l->status,
             'body' => $l->body, 'body_label' => CarCatalog::BODIES[$l->type][$l->body] ?? null,
             'color' => $l->color, 'color_label' => CarCatalog::COLORS[$l->color] ?? null,
@@ -119,7 +122,7 @@ class CarangosPublicController extends Controller
                 'point' => $l->advertiser?->verifiedDealer() ? null : $l->approxPoint(),
                 'advertiser' => $l->advertiser?->publicCard(),
                 'meeting_points' => $this->listings->meetingPoints($l),
-                'fipe' => $this->fipe->forListing($l),
+                'fipe' => $fipe,
                 'views' => $l->views,
                 'updated_at' => $l->updated_at?->toIso8601String(),
             ] : []),

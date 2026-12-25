@@ -8,6 +8,7 @@ import { Gallery } from '@/components/Gallery'
 import { LocationMap } from '@/components/LocationMap'
 import { CarCard, CompareToggle, FavoriteButton } from '@/components/CarCard'
 import { FinancingSimulator } from '@/components/Financing'
+import { FipeLine } from '@/components/FipeLine'
 import { fipeYear } from '@/components/FipePicker'
 import { fipeDiff, fipeDiffText } from '@/fipe'
 import { brl, HISTORY_WARN_TEXT, km, parseMoney, useCatalog, years } from '@/lib'
@@ -81,6 +82,7 @@ export function VehiclePage() {
             <h1 className="text-2xl font-black uppercase leading-tight">{l.brand} {l.model}</h1>
             <p className="text-neutral-600">{l.version}</p>
             <p className="mt-2 text-3xl font-black">{brl(l.price_cents)}</p>
+            <FipeLine c={l} className="mt-1" />
           </header>
 
           <section className="rounded-2xl bg-white p-5 ring-1 ring-black/5">
@@ -142,6 +144,7 @@ export function VehiclePage() {
               <h1 className="text-2xl font-black uppercase leading-tight">{l.brand} {l.model}</h1>
               <p className="text-neutral-600">{l.version}</p>
               <p className="mt-3 text-4xl font-black tracking-tight">{brl(l.price_cents)}</p>
+              <FipeLine c={l} className="mt-1" />
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold">
               {l.negotiable && <span className="rounded bg-mist px-2 py-1">Aceita proposta</span>}

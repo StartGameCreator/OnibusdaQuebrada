@@ -2,6 +2,8 @@
 
 Atualizado em 24/12/2026.
 
+> **24/12/2026 — FIPE nos cartões do Carangos:** a busca, o comparador e o painel do vendedor mostram o valor FIPE do mês e quanto o preço está acima ou abaixo, calculado pelo sistema. O valor muda sozinho quando sai a tabela do mês (`carangos:fipe`). Precisa de `php artisan migrate` (000080).
+
 > **24/12/2026 — Tabela FIPE no Carangos (ADR-095):** `/tabela-fipe` mostra o preço médio do mês por marca, modelo e ano, pela Fipe API v2 (serviço de terceiros, sem credencial). No anúncio, a pessoa escolhe a versão nas listas e vê quanto o preço está acima ou abaixo; a página do veículo mostra o mesmo. Testado com a API real. Precisa de `php artisan migrate` (000079).
 
 > **24/12/2026 — taxa por km para o passageiro:** cada motorista da lista mostra quanto cobra por km, junto do total da corrida, e o passageiro define até quanto aceita pagar por km.

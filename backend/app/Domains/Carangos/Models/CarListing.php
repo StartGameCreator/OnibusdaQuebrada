@@ -16,7 +16,7 @@ class CarListing extends Model
     protected $fillable = [
         'slug', 'user_id', 'type', 'condition', 'car_brand_id', 'model', 'version', 'year_manufacture', 'year_model', 'km', 'fuel', 'transmission', 'body', 'color',
         'doors', 'engine_cc', 'plate', 'plate_hash', 'plate_final', 'title', 'description', 'price_cents', 'negotiable', 'accepts_trade', 'accepts_financing',
-        'features', 'history', 'fipe_code', 'fipe_year', 'fipe_price_cents', 'fipe_month', 'fipe_reference', 'municipality_id', 'administrative_region_id', 'neighborhood', 'lat', 'lng', 'status', 'review_reasons',
+        'features', 'history', 'fipe_code', 'fipe_year', 'fipe_price_cents', 'fipe_month', 'fipe_reference', 'municipality_id', 'administrative_region_id', 'neighborhood', 'lat', 'lng', 'show_exact_location', 'status', 'review_reasons',
         'rejection_reason', 'published_at', 'expires_at', 'featured_until', 'cover_photo_id', 'views', 'leads_count',
     ];
 
@@ -26,7 +26,7 @@ class CarListing extends Model
     {
         return [
             'plate' => 'encrypted', 'negotiable' => 'boolean', 'accepts_trade' => 'boolean', 'accepts_financing' => 'boolean', 'features' => 'array', 'history' => 'array',
-            'review_reasons' => 'array', 'lat' => 'float', 'lng' => 'float', 'published_at' => 'datetime', 'expires_at' => 'datetime', 'featured_until' => 'datetime',
+            'review_reasons' => 'array', 'show_exact_location' => 'boolean', 'lat' => 'float', 'lng' => 'float', 'published_at' => 'datetime', 'expires_at' => 'datetime', 'featured_until' => 'datetime',
         ];
     }
 
@@ -65,7 +65,30 @@ class CarListing extends Model
         return Str::limit(Str::slug($this->title), 100, '') ?: 'veiculo';
     }
 
-    /** Área aproximada (~800 m, deslocamento fixo): o endereço de particular nunca aparece. */
+    /**
+     * Ponto público do anúncio:
+     * - revenda com link do Google Meu Negócio: o ponto exato da loja;
+     * - particular que marcou "mostrar o local exato": o ponto marcado;
+     * - os demais: área aproximada (~800 m); revenda conferida sem link fica sem ponto, como antes.
+     */
+    public function publicPoint(): ?array
+    {
+        $a = $this->relationLoaded('advertiser') ? $this->advertiser : $this->advertiser()->first();
+        if ($a?->isDealer() && $a->store_lat !== null) {
+            return ['lat' => $a->store_lat, 'lng' => $a->store_lng, 'exact' => true, 'store' => true];
+        }
+        if ($a?->verifiedDealer()) {
+            return null;
+        }
+        if ($this->show_exact_location && $this->lat !== null && $this->lng !== null) {
+            return ['lat' => $this->lat, 'lng' => $this->lng, 'exact' => true, 'store' => false];
+        }
+        $p = $this->approxPoint();
+
+        return $p ? [...$p, 'exact' => false, 'store' => false] : null;
+    }
+
+    /** Área aproximada (~800 m, deslocamento fixo): o endereço de particular não aparece. */
     public function approxPoint(): ?array
     {
         if ($this->lat === null || $this->lng === null) {

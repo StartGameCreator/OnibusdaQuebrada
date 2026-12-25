@@ -130,7 +130,7 @@ class CarangosPublicController extends Controller
             ...($full ? [
                 'description' => $l->description,
                 'photos' => $l->photos->where('status', 'ready')->sortBy(fn ($ph) => $ph->id === $l->cover_photo_id ? -1 : $ph->position)->map->toApiArray()->values(),
-                'point' => $l->advertiser?->verifiedDealer() ? null : $l->approxPoint(),
+                'point' => $l->publicPoint(),
                 'advertiser' => $l->advertiser?->publicCard(),
                 'meeting_points' => $this->listings->meetingPoints($l),
                 'fipe' => $fipe,

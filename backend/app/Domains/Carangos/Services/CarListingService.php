@@ -4,6 +4,7 @@ namespace App\Domains\Carangos\Services;
 
 use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Administration\Services\PrepublishModeration;
+use App\Domains\Barbearia\Support\GoogleMapsLink;
 use App\Domains\Carangos\Models\CarAdvertiser;
 use App\Domains\Carangos\Models\CarBrand;
 use App\Domains\Carangos\Models\CarListing;
@@ -70,6 +71,21 @@ class CarListingService
             'hours' => isset($d['hours']) ? Str::limit(strip_tags((string) $d['hours']), 120, '') : null,
             'municipality_id' => $d['municipality_id'] ?? null,
         ];
+        // Revenda: link do Google Meu Negócio (só hosts do Google) e o ponto da loja lido dele
+        if (array_key_exists('maps_url', $d)) {
+            $url = trim((string) $d['maps_url']);
+            $attrs['maps_url'] = null;
+            $attrs['store_lat'] = $attrs['store_lng'] = null;
+            if ($d['kind'] === 'dealer' && $url !== '') {
+                $attrs['maps_url'] = GoogleMapsLink::normalize($url)
+                    ?? $this->fail('maps_link', 'Use o link de compartilhar do Google Maps ou do seu perfil no Google Meu Negócio (começa com https://maps.app.goo.gl ou https://www.google.com/maps).');
+                if ($url === $a?->maps_url && $a->store_lat !== null) {
+                    [$attrs['store_lat'], $attrs['store_lng']] = [$a->store_lat, $a->store_lng];
+                } elseif ($c = GoogleMapsLink::locate($attrs['maps_url'])) {
+                    [$attrs['store_lat'], $attrs['store_lng']] = $c;
+                }
+            }
+        }
         if (! $a) {
             return CarAdvertiser::create([...$attrs, 'user_id' => $u->id, 'adult_confirmed_at' => now(), 'terms_accepted_at' => now()]);
         }
@@ -336,6 +352,12 @@ class CarListingService
         if (isset($out['lat'])) {
             $out['lat'] = round((float) $out['lat'], 4);
             $out['lng'] = round((float) $out['lng'], 4);
+        }
+        if (array_key_exists('show_exact_location', $d)) {
+            $out['show_exact_location'] = (bool) $d['show_exact_location'];
+        }
+        if (array_key_exists('lat', $d) && $d['lat'] === null) {
+            $out['show_exact_location'] = false;   // sem ponto marcado, não há local exato
         }
 
         return $out;

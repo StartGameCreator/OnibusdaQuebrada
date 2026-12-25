@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, NavLink, useNavigate, useParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BadgeCheck, CheckCircle2, Eye, Inbox, Pause, Pencil, Plus, RefreshCw, Send, Trash2 } from 'lucide-react'
+import { BadgeCheck, CheckCircle2, Eye, Inbox, LocateFixed, Pause, Pencil, Plus, RefreshCw, Send, Trash2 } from 'lucide-react'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
 import { PhotoUploader } from '@/components/PhotoUploader'
@@ -56,9 +56,9 @@ export function AdvertiserForm({ edit = false }: { edit?: boolean }) {
   const me = useAuthStore((s) => s.me)
   const cur = useAdvertiser().data?.data
   const qc = useQueryClient()
-  const [f, setF] = useState({ kind: 'private', display_name: me?.name ?? '', cnpj: '', phone: '', whatsapp: true, address: '', hours: '', municipality_id: '', adult: false, accept_terms: false })
-  useEffect(() => { if (cur) setF((s) => ({ ...s, kind: cur.kind, display_name: cur.name, cnpj: cur.cnpj ?? '', phone: cur.phone ?? '', whatsapp: cur.whatsapp || !cur.phone, address: cur.address ?? '', hours: cur.hours ?? '', municipality_id: cur.municipality_id ? String(cur.municipality_id) : '' })) }, [cur])
-  const save = useMutation({ mutationFn: () => api('/carangos/me/advertiser', { method: 'PUT', body: { ...f, cnpj: f.kind === 'dealer' ? f.cnpj : null, phone: f.phone || null, address: f.address || null, hours: f.hours || null, municipality_id: f.municipality_id ? Number(f.municipality_id) : null } }), onSuccess: () => void qc.invalidateQueries({ queryKey: ['advertiser'] }) })
+  const [f, setF] = useState({ kind: 'private', display_name: me?.name ?? '', cnpj: '', phone: '', whatsapp: true, address: '', hours: '', maps_url: '', municipality_id: '', adult: false, accept_terms: false })
+  useEffect(() => { if (cur) setF((s) => ({ ...s, kind: cur.kind, display_name: cur.name, cnpj: cur.cnpj ?? '', phone: cur.phone ?? '', whatsapp: cur.whatsapp || !cur.phone, address: cur.address ?? '', hours: cur.hours ?? '', maps_url: cur.maps_url ?? '', municipality_id: cur.municipality_id ? String(cur.municipality_id) : '' })) }, [cur])
+  const save = useMutation({ mutationFn: () => api('/carangos/me/advertiser', { method: 'PUT', body: { ...f, cnpj: f.kind === 'dealer' ? f.cnpj : null, phone: f.phone || null, address: f.address || null, hours: f.hours || null, maps_url: f.kind === 'dealer' ? f.maps_url || null : null, municipality_id: f.municipality_id ? Number(f.municipality_id) : null } }), onSuccess: () => void qc.invalidateQueries({ queryKey: ['advertiser'] }) })
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate() }
   const dealer = f.kind === 'dealer'
   return (
@@ -71,6 +71,7 @@ export function AdvertiserForm({ edit = false }: { edit?: boolean }) {
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-ink" checked={f.whatsapp} onChange={(e) => setF({ ...f, whatsapp: e.target.checked })} /> Receber contatos pelo WhatsApp</label>
       <label className="block text-sm font-semibold">Cidade<select value={f.municipality_id} onChange={(e) => setF({ ...f, municipality_id: e.target.value })} className="field mt-1"><option value="">Escolha</option>{c?.municipalities.map((m) => <option key={m.id} value={m.id}>{m.name} - {m.uf}</option>)}</select></label>
       {dealer && <label className="block text-sm font-semibold">Endereço da loja (público)<input maxLength={160} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} className="field mt-1" /></label>}
+      {dealer && <label className="block text-sm font-semibold">Link do Google Meu Negócio<input type="url" inputMode="url" maxLength={300} value={f.maps_url} onChange={(e) => setF({ ...f, maps_url: e.target.value.trim() })} placeholder="https://maps.app.goo.gl/…" className="field mt-1" /><span className="text-xs font-normal text-neutral-500">No Google Maps, abra a sua loja, toque em Compartilhar e copie o link. Ele vira o mapa e o botão “Como chegar” nos seus anúncios.</span></label>}
       {dealer && <label className="block text-sm font-semibold">Horário<input maxLength={120} value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} placeholder="Seg a sex 8h–18h, sáb 8h–13h" className="field mt-1" /></label>}
       {!cur && <>
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" required checked={f.adult} onChange={(e) => setF({ ...f, adult: e.target.checked })} className="mt-0.5 size-4 accent-ink" /> Tenho 18 anos ou mais.</label>
@@ -198,10 +199,22 @@ export function EditorPage() {
   const empty = { type: 'car' as VehicleType, condition: 'used', brand: '', model: '', version: '', ym: '', yy: '', km: '', fuel: 'flex', transmission: 'manual', body: '', color: '', doors: '', engine_cc: '', plate: '', description: '', price: '', negotiable: true, accepts_trade: false, accepts_financing: false, features: [] as string[], history: [] as string[], fipe_code: '', fipe_year: '', municipality_id: '', region: '', neighborhood: '' }
   const [f, setF] = useState(empty)
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null)
+  const [exact, setExact] = useState(false)
+  const [gps, setGps] = useState<string | null>(null)   // 'busy' ou mensagem de erro
+  const locate = () => {
+    if (!navigator.geolocation) { setGps('Este aparelho não informa a localização. Toque no mapa para marcar.'); return }
+    setGps('busy')
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setPin({ lat: Number(p.coords.latitude.toFixed(7)), lng: Number(p.coords.longitude.toFixed(7)) }); setGps(null) },
+      (e) => setGps(e.code === e.PERMISSION_DENIED ? 'Permissão de localização negada. Libere nas configurações do navegador ou toque no mapa.' : 'Não deu para achar sua localização agora. Toque no mapa para marcar.'),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    )
+  }
   useEffect(() => {
     if (m) {
       setF({ type: m.type, condition: m.condition, brand: String(m.car_brand_id), model: m.model, version: m.version ?? '', ym: String(m.year_manufacture), yy: String(m.year_model), km: String(m.km), fuel: m.fuel, transmission: m.transmission ?? '', body: m.body ?? '', color: m.color ?? '', doors: m.doors ? String(m.doors) : '', engine_cc: m.engine_cc ? String(m.engine_cc) : '', plate: m.plate ?? '', description: m.description, price: (m.price_cents / 100).toLocaleString('pt-BR'), negotiable: m.negotiable, accepts_trade: m.accepts_trade, accepts_financing: m.accepts_financing, features: m.features ?? [], history: m.history ?? [], fipe_code: m.fipe_code ?? '', fipe_year: m.fipe_year ?? '', municipality_id: String(m.municipality_id), region: m.administrative_region_id ? String(m.administrative_region_id) : '', neighborhood: m.neighborhood ?? '' })
       setPin(m.lat !== null && m.lng !== null ? { lat: m.lat, lng: m.lng } : null)
+      setExact(!!m.show_exact_location)
     } else if (adv?.municipality_id && !f.municipality_id) setF((s) => ({ ...s, municipality_id: String(adv.municipality_id) }))
   }, [m?.id, adv]) // eslint-disable-line react-hooks/exhaustive-deps
   const moto = f.type === 'motorcycle'
@@ -217,7 +230,7 @@ export function EditorPage() {
     km: Number(f.km.replace(/\D/g, '') || 0), fuel: f.fuel, transmission: moto ? null : f.transmission || null, body: f.body || null, color: f.color || null,
     doors: !moto && f.doors ? Number(f.doors) : null, engine_cc: f.engine_cc ? Number(f.engine_cc) : null, plate: f.plate || null, description: f.description,
     price_cents: parseMoney(f.price), negotiable: f.negotiable, accepts_trade: f.accepts_trade, accepts_financing: f.accepts_financing, features: f.features, history: f.history,
-    fipe_code: f.fipe_code || null, fipe_year: f.fipe_year || null, municipality_id: Number(f.municipality_id), administrative_region_id: f.region ? Number(f.region) : null, neighborhood: f.neighborhood || null, lat: pin?.lat ?? null, lng: pin?.lng ?? null,
+    fipe_code: f.fipe_code || null, fipe_year: f.fipe_year || null, municipality_id: Number(f.municipality_id), administrative_region_id: f.region ? Number(f.region) : null, neighborhood: f.neighborhood || null, lat: pin?.lat ?? null, lng: pin?.lng ?? null, show_exact_location: !!pin && exact,
   })
   const save = useMutation({
     mutationFn: () => (lid ? api<{ data: Mine }>(`/carangos/me/listings/${lid}`, { method: 'PATCH', body: body() }) : api<{ data: Mine }>('/carangos/me/listings', { method: 'POST', body: body() })),
@@ -284,7 +297,17 @@ export function EditorPage() {
               {regions.length > 0 && <label className="text-sm font-semibold">Região<select value={f.region} onChange={(e) => setF({ ...f, region: e.target.value })} className="field mt-1"><option value="">Escolha</option>{regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>}
               <label className="text-sm font-semibold">Bairro / setor<input maxLength={80} value={f.neighborhood} onChange={(e) => setF({ ...f, neighborhood: e.target.value })} className="field mt-1" /></label>
             </div>
-            {!adv?.verified && <><p className="text-sm text-neutral-600">Marque no mapa perto de onde o veículo fica (opcional). O anúncio mostra só uma área de ~800 m e sugere o terminal de ônibus mais perto para o primeiro encontro.</p><PinPicker value={pin} center={muni?.center_lat ? [Number(muni.center_lng), Number(muni.center_lat)] : null} onChange={setPin} /></>}
+            {adv?.kind === 'dealer'
+              ? <p className="text-sm text-neutral-600">O mapa do anúncio mostra a sua loja, pelo link do Google Meu Negócio do <Link to="/painel/cadastro" className="underline">seu cadastro</Link>.{!adv.maps_url && ' Cadastre o link para o cliente achar a loja mais fácil.'}</p>
+              : <>
+                <p className="text-sm text-neutral-600">Marque onde o veículo está (opcional): toque em “Usar minha localização” ou toque no mapa.</p>
+                <button type="button" onClick={locate} disabled={gps === 'busy'} className="btn-dark"><LocateFixed size={18} /> {gps === 'busy' ? 'Procurando…' : 'Usar minha localização'}</button>
+                {gps && gps !== 'busy' && <p role="alert" className="text-sm text-red-700">{gps}</p>}
+                <PinPicker value={pin} center={muni?.center_lat ? [Number(muni.center_lng), Number(muni.center_lat)] : null} onChange={setPin} />
+                {pin && <label className="flex items-start gap-2 rounded-xl bg-mist p-3 text-sm"><input type="checkbox" className="mt-0.5 size-4 accent-ink" checked={exact} onChange={(e) => setExact(e.target.checked)} />
+                  <span><b>Mostrar o local exato no anúncio</b>, com o botão “Como chegar”, para o comprador chegar mais fácil. Se for a sua casa, prefira marcar um ponto perto. Desmarcado, o anúncio mostra só uma área de ~800 m.</span></label>}
+                <button type="button" hidden={!pin} onClick={() => { setPin(null); setExact(false) }} className="text-sm underline">Tirar a marcação</button>
+              </>}
           </section>
 
           {save.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{(save.error as Error).message}</p>}

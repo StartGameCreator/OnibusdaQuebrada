@@ -10,13 +10,14 @@ export interface Card {
 export interface Advertiser {
   user_id: number; name: string; kind: 'private' | 'dealer'; kind_label: string; verified: boolean; url_path: string | null; address: string | null; hours: string | null
   city: string | null; whatsapp: boolean; member_since: string | null; new_account: boolean
+  maps_url?: string | null; store_point?: { lat: number; lng: number } | null
 }
 export interface MeetingPoint { id: number; name: string; address: string | null; lat: number; lng: number; distance_km: number }
 export interface Fipe { price_cents: number | null; reference_month: string | null; fipe_code: string | null; brand: string | null; model: string | null; year: number | null; zero_km: boolean; fuel: string | null }
 export interface Detail extends Card {
   status: string; body: string | null; body_label: string | null; color: string | null; color_label: string | null; doors: number | null; engine_cc: number | null; plate_final: number | null
   features: { key: string; label: string }[]; history: { key: string; label: string; warning: boolean }[]
-  description?: string; photos?: Photo[]; point?: { lat: number; lng: number; radius_m: number } | null; advertiser?: Advertiser | null
+  description?: string; photos?: Photo[]; point?: { lat: number; lng: number; radius_m?: number; exact: boolean; store: boolean } | null; advertiser?: Advertiser | null
   meeting_points?: MeetingPoint[]; fipe?: Fipe | null; views?: number; similar?: Card[]; mine?: boolean; favorite?: boolean
 }
 export interface Brand { id: number; slug: string; name: string; types: VehicleType[]; popular: boolean }
@@ -32,7 +33,7 @@ export type Status = 'draft' | 'review' | 'published' | 'rejected' | 'paused' | 
 export interface Mine extends Card {
   status: Status; car_brand_id: number; description: string; body: string | null; color: string | null; doors: number | null; engine_cc: number | null; plate: string | null; plate_final: number | null
   features: string[] | null; history: string[] | null; fipe_code: string | null; fipe_year: string | null; municipality_id: number; administrative_region_id: number | null; lat: number | null; lng: number | null
-  review_reasons: string[] | null; rejection_reason: string | null; views: number; leads_count: number; photos: Photo[]; expires_at: string | null; featured_until: string | null; unread_leads: number
+  show_exact_location?: boolean; review_reasons: string[] | null; rejection_reason: string | null; views: number; leads_count: number; photos: Photo[]; expires_at: string | null; featured_until: string | null; unread_leads: number
 }
 export interface MyAdvertiser extends Advertiser { phone: string | null; cnpj: string | null; municipality_id: number | null; suspended: boolean; pending_verification: boolean }
 export interface Lead { id: number; listing_id: number; listing_title: string; name: string; email: string | null; phone: string | null; message: string; offer_cents: number | null; trade_vehicle: string | null; wants_financing: boolean; read: boolean; created_at: string }

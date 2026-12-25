@@ -17,6 +17,9 @@ def test_intents():
     assert understand("notícias sobre saúde", {}, FAQS).entities == {"term": "saude"}
     assert understand("onde fica a loja?", {}, FAQS).entities == {"faq_id": 1}
     assert understand("asdkjh qwe", {}, FAQS).intent == "unknown"
+    # Mensagem pronta do botão do "Anuncie conosco" cita ônibus, mas é anunciante
+    assert understand("Olá! Acabei de cadastrar o negócio Padaria X no Anuncie conosco e quero anunciar para quem anda de ônibus.", {}, FAQS).intent == "anunciar"
+    assert understand("vocês fazem publicidade na rádio?", {}, FAQS).intent == "anunciar"
 
 
 def test_waiting_states():

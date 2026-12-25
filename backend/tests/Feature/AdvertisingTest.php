@@ -49,7 +49,7 @@ class AdvertisingTest extends TestCase
 
         Sanctum::actingAs($owner);
         $advId = $this->putJson('/api/v1/advertiser/profile', [
-            'business_name' => 'Mercadinho da Quebrada', 'document' => '12.345.678/0001-90', 'category' => 'supermercado', 'municipality_id' => $this->brasilia,
+            'business_name' => 'Mercadinho da Quebrada', 'document' => '11.222.333/0001-81', 'category' => 'supermercado', 'municipality_id' => $this->brasilia,
         ])->assertCreated()->json('data.id');
 
         Sanctum::actingAs($this->commercial);
@@ -129,7 +129,11 @@ class AdvertisingTest extends TestCase
     {
         $planId = $this->plan();
         Sanctum::actingAs($u = User::factory()->create());
-        $this->putJson('/api/v1/advertiser/profile', ['business_name' => 'Loja', 'document' => '12345678901', 'category' => 'roupas'])->assertCreated();
+        $this->putJson('/api/v1/advertiser/profile', ['business_name' => 'Loja', 'document' => '12345678901', 'category' => 'roupas'])->assertStatus(422)->assertJsonValidationErrors('document');
+        $this->putJson('/api/v1/advertiser/profile', ['business_name' => 'Loja', 'document' => '11.222.333/0001-82', 'category' => 'roupas'])->assertStatus(422);
+        $this->putJson('/api/v1/advertiser/profile', ['business_name' => 'Loja', 'document' => '529.982.247-25', 'category' => 'roupas'])->assertCreated();
+        config(['onibus.whatsapp_crm.public_number' => '5561999990000']);
+        $this->getJson('/api/v1/advertiser/profile')->assertOk()->assertJsonPath('sales_whatsapp', '5561999990000')->assertJsonPath('data.business_name', 'Loja');
         $c = $this->postJson('/api/v1/advertiser/campaigns', ['advertising_plan_id' => $planId, 'name' => 'X', 'starts_on' => now()->toDateString(), 'placements' => ['home_banner']])->json('data.id');
         $this->postJson("/api/v1/advertiser/campaigns/{$c}/creatives", ['format' => 'banner', 'title' => 'Oferta'])->assertCreated();
         $this->postJson("/api/v1/advertiser/campaigns/{$c}/checkout", ['method' => 'boleto'])->assertForbidden()->assertJsonPath('error', 'advertiser_not_approved');

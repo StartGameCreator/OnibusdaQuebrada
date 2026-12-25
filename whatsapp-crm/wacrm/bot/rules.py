@@ -7,7 +7,7 @@ import unicodedata
 from dataclasses import dataclass, field
 
 INTENTS = ("greeting", "menu", "onibus", "marceneiros_pedido", "marceneiros_orcamento", "jornal", "faq", "humano", "optout",
-           "optin", "thanks", "marceneiros_menu", "faq_list", "unknown")
+           "optin", "thanks", "marceneiros_menu", "faq_list", "anunciar", "unknown")
 
 ORDER_RE = re.compile(r"\bPED[\s-]?([A-Z0-9]{8})\b", re.I)
 LINE_CODE_RE = re.compile(r"\b(\d{1,4}(?:[.,]\d{1,4})?[a-z]?)\b", re.I)
@@ -93,6 +93,9 @@ def understand(text: str, state: dict, faqs: list[dict]) -> Understanding:
         return Understanding({"1": "onibus", "2": "marceneiros_menu", "3": "jornal", "4": "faq_list"}[t], {"menu": True})
     if waiting == "marceneiros_menu" and t in {"a", "b"}:
         return Understanding("marceneiros_pedido" if t == "a" else "marceneiros_orcamento")
+    # Vem do botão do "Anuncie conosco" (antes de ônibus: a mensagem cita "quem anda de ônibus")
+    if _has(t, ("quero anunciar", "anunciar", "anuncie conosco", "publicidade", "patrocin")):
+        return Understanding("anunciar")
     if _has(t, ("onibus", "busao", "linha", "horario", "parada", "itinerario", "lotacao")):
         return Understanding("onibus", {"term": line_term(text)})
     if _has(t, ("pedido", "encomenda", "minha entrega", "meu movel")):

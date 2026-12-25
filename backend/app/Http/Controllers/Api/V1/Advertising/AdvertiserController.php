@@ -9,6 +9,7 @@ use App\Domains\Advertising\Models\AdvertisingCreative;
 use App\Domains\Advertising\Models\AdvertisingPlan;
 use App\Domains\Billing\Models\Invoice;
 use App\Domains\Billing\Services\BillingService;
+use App\Domains\Carangos\Support\CarCatalog;
 use App\Http\Controllers\Controller;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -37,7 +38,9 @@ class AdvertiserController extends Controller
     /** GET /api/v1/advertiser/profile */
     public function profile(Request $request): JsonResponse
     {
-        return response()->json(['data' => Advertiser::where('user_id', $request->user()->id)->first(), 'categories' => Advertiser::CATEGORIES]);
+        return response()->json(['data' => Advertiser::where('user_id', $request->user()->id)->first(), 'categories' => Advertiser::CATEGORIES,
+            // Botão "Falar com a equipe comercial": a pessoa escreve primeiro e a conversa cai no WhatsApp CRM (ADR-086)
+            'sales_whatsapp' => config('onibus.whatsapp_crm.public_number')]);
     }
 
     /** PUT /api/v1/advertiser/profile — cadastro/atualização (aprovação pelo comercial) */
@@ -46,7 +49,12 @@ class AdvertiserController extends Controller
         $request->merge(['document' => preg_replace('/\D/', '', (string) $request->input('document'))]);
         $data = $request->validate([
             'business_name' => ['required', 'string', 'max:160'],
-            'document' => ['required', 'regex:/^(\d{11}|\d{14})$/'],
+            'document' => ['required', 'regex:/^(\d{11}|\d{14})$/', function (string $attr, mixed $v, \Closure $fail) {
+                // Dígitos verificadores conferidos (mesma regra do navegador)
+                if (! (strlen($v) === 11 ? CarCatalog::validCpf($v) : CarCatalog::validCnpj($v))) {
+                    $fail(strlen($v) === 11 ? 'CPF inválido. Confira os números.' : 'CNPJ inválido. Confira os números.');
+                }
+            }],
             'category' => ['required', Rule::in(Advertiser::CATEGORIES)],
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email'],

@@ -19,7 +19,7 @@ class Base(DeclarativeBase):
 STAGES = {"novo": "Novo", "em_atendimento": "Em atendimento", "qualificado": "Qualificado", "proposta": "Proposta",
           "ganho": "Ganho", "perdido": "Perdido"}
 TOPICS = {"geral": "Atendimento geral", "onibus": "Ônibus da Quebrada", "marceneiros": "Marceneiros da Quebrada",
-          "jornal": "Jornal da Quebrada"}
+          "jornal": "Jornal da Quebrada", "publicidade": "Anunciantes (publicidade)"}
 CONV_STATUS = {"bot": "Com o robô", "queue": "Na fila", "assigned": "Em atendimento", "closed": "Encerrada"}
 
 

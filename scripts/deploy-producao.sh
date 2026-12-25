@@ -18,7 +18,7 @@ set -euo pipefail
 
 APP="${APP:-/var/www/onibus-da-quebrada}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/onibus-da-quebrada}"
-FRONTS=(frontend radio-web news-web imoveis-web gambiras-web carangos-web cultura-web profissionais-web cursos-web eventos-web politica-web motorista-web marceneiro-web)
+FRONTS=(frontend radio-web news-web imoveis-web gambiras-web carangos-web cultura-web profissionais-web cursos-web eventos-web politica-web motorista-web marceneiro-web botecos-web)
 API_URL="${API_URL:-https://api.daquebrada.app.br}"
 CULTURA_URL="${CULTURA_URL:-https://cultura.daquebrada.app.br}"
 
@@ -71,6 +71,9 @@ composer install --no-dev --optimize-autoloader --no-interaction
 
 step "Motores do Marceneiros (projetos de referência)"
 php ../scripts/marcenaria-selftest.php >/tmp/marcenaria-selftest.log && ok "motor paramétrico e interpretação conferidos" || { warn "self-test do Marceneiros falhou: veja /tmp/marcenaria-selftest.log"; exit 1; }
+
+step "Motor de notas do Botecos (contas conferidas à mão)"
+php ../scripts/botecos-selftest.php >/tmp/botecos-selftest.log && ok "notas, desempates e horários conferidos" || { warn "self-test do Botecos falhou: veja /tmp/botecos-selftest.log"; exit 1; }
 
 step "Migrações e papéis"
 php artisan migrate --force
@@ -134,6 +137,7 @@ check() { # url, texto esperado, user-agent
 check "$API_URL/api/v1/health" ""
 check "$API_URL/api/v1/cultura/catalog" "segments"
 check "$API_URL/api/v1/geo/states" "uf"
+check "$API_URL/api/v1/botecos/catalogo" "categories"
 check "$CULTURA_URL/" "og:image"
 check "$CULTURA_URL/noticias" "root"
 # Prévia como o WhatsApp vê (precisa existir ao menos um perfil ativo)

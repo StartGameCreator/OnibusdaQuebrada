@@ -2,6 +2,15 @@
 
 Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (MySQL ausente) · **Sem `vendor/` e sem `node_modules/`** (decisão do responsável).
 
+## 25/12/2026 — Botecos da Quebrada (ADR-100)
+
+- Nomes e rotas: 85 rotas `api.v1[.admin].botecos.*`, todas com controller e chamadas por teste de comportamento. `audit-imports`, `audit-db` e `audit-tenant` sem achado novo do Botecos (três relações `visits()` são falso positivo por nome curto repetido, registradas no script).
+- Acesso: dono só vê o próprio cadastro (404 para o resto), jurado só as próprias visitas, moderador não vê notas nem dinheiro.
+- Privacidade: a API pública não devolve WhatsApp, responsável, e-mail, notas individuais nem comentários (testado).
+- Banco: rodado em SQLite (testes) e PostgreSQL 16 (migração, carga de exemplo e uso pelo navegador).
+- Nginx: configuração validada com `nginx -t` e o bloco do Botecos exercitado localmente (prévia para robôs, sitemap, noindex, CSP).
+- Não testado: login real do Google, tiles do mapa (rede bloqueada no ambiente) e aparelho físico.
+
 ## O que foi verificado
 
 | Verificação | Ferramenta | Resultado |

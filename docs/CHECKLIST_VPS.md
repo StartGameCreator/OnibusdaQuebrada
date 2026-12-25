@@ -9,7 +9,7 @@ Legenda: 🔴 obrigatório para subir · 🟡 necessário para a função citada
 
 ## 1. Servidor e DNS 🔴
 
-- [ ] DNS (registro A) apontando para o IP da VPS: a raiz `daquebrada.app.br` e `www` (site central, ADR-087), `api`, `onibus`, `radio`, `noticias`, `imoveis`, `gambiras`, `carangos`, `cultura`, `profissionais`, `cursos`, `eventos`, `politica`, `motorista`, `marceneiro`, `barbeiros` (`.daquebrada.app.br`)
+- [ ] DNS (registro A) apontando para o IP da VPS: a raiz `daquebrada.app.br` e `www` (site central, ADR-087), `api`, `onibus`, `radio`, `noticias`, `imoveis`, `gambiras`, `carangos`, `cultura`, `profissionais`, `cursos`, `eventos`, `politica`, `motorista`, `marceneiro`, `barbeiros`, `botecos` (`.daquebrada.app.br`)
 - [ ] Pacotes: PHP 8.3 (+ `php8.3-pgsql`, `redis`, `gd`/`imagick`, `intl`, `zip`), PostgreSQL 17, Redis, Nginx, Supervisor, Node 22, Composer, cron
 - [ ] Banco: criar usuário e base `onibus_da_quebrada` com senha forte
 - [ ] Nginx: `infrastructure/nginx/production.conf` (+ `infrastructure/azuracast/nginx-radio.conf` para a rádio)
@@ -48,7 +48,7 @@ Não dependem de terceiros — gere e cole no `backend/.env` (copiado de `.env.e
 - [ ] `motorista-app`: `GOOGLE_MAPS_ANDROID_KEY` / `GOOGLE_MAPS_IOS_KEY` e `EAS_PROJECT_ID` 🟡 só para gerar o APK/IPA
 
 ### Mapas (tiles)
-- [ ] 🟡 Escolher provedor de tiles e preencher `VITE_MAP_STYLE_URL` nos sites que usam mapa (`frontend`, `imoveis-web`, `gambiras-web`, `carangos-web`, `cultura-web`, `motorista-web`). Sem isso usam o estilo de demonstração (não serve para produção)
+- [ ] 🟡 Escolher provedor de tiles e preencher `VITE_MAP_STYLE_URL` nos sites que usam mapa (`frontend`, `imoveis-web`, `gambiras-web`, `carangos-web`, `cultura-web`, `motorista-web`, `botecos-web`). Sem isso usam o estilo de demonstração (não serve para produção)
 
 ## 4. `.env.production` de cada site 🔴
 
@@ -61,7 +61,7 @@ VITE_REVERB_HOST=api.daquebrada.app.br
 VITE_REVERB_PORT=443
 VITE_REVERB_SCHEME=https
 ```
-- [ ] frontend · radio-web · news-web · imoveis-web · gambiras-web · carangos-web · cultura-web · profissionais-web · cursos-web · eventos-web · politica-web · motorista-web · marceneiro-web · **barbeiros-web** · hub-web
+- [ ] frontend · radio-web · news-web · imoveis-web · gambiras-web · carangos-web · cultura-web · profissionais-web · cursos-web · eventos-web · politica-web · motorista-web · marceneiro-web · **barbeiros-web** · **botecos-web** · hub-web
 - [ ] `motorista-app/.env` (`EXPO_PUBLIC_*`) se for gerar o app
 
 ## 5. Primeira implantação 🔴
@@ -94,6 +94,14 @@ VITE_REVERB_SCHEME=https
 - [ ] Download de projeto digital pelo link assinado (confere `APP_URL` https)
 
 ## 8. Pagamentos 🟡
+
+### Botecos da Quebrada (ADR-100), nesta ordem
+- [ ] DNS de `botecos.daquebrada.app.br` e certificado com o novo domínio (`certbot … --expand`, lista completa no topo do `production.conf`)
+- [ ] `BOTECOS_FRONTEND_URL=https://botecos.daquebrada.app.br` no `backend/.env` e `VITE_API_URL` no `botecos-web/.env.production`
+- [ ] `php artisan migrate --force` (000083) e `php artisan db:seed --class=RolesAndPermissionsSeeder --force`
+- [ ] Build do `botecos-web` e, só depois, dos outros sites (o link do Botecos já aparece neles); `nginx -t` e recarregar
+- [ ] Dar o papel Administrador do Botecos a quem vai aprovar cadastros e organizar o concurso
+- [ ] Entrar com Google no site, cadastrar um estabelecimento de teste, aprovar, abrir a página e mandar o link no WhatsApp para ver a prévia
 
 ### Nuvemshop — loja do Barbeiros da Quebrada
 - [ ] Criar o app no portal de parceiros Nuvemshop com permissão `read_products` e redirect `https://api.daquebrada.app.br/api/v1/barbeiros/nuvemshop/retorno` → `NUVEMSHOP_APP_ID`, `NUVEMSHOP_CLIENT_SECRET`, `NUVEMSHOP_USER_AGENT` (nome do app + e-mail de contato)

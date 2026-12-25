@@ -2455,3 +2455,158 @@ paths:
     get: { tags: [Marceneiros], security: [{ bearer: [] }], summary: 'Tutoriais já vistos/pulados', responses: { '200': { description: OK } } }
     post: { tags: [Marceneiros], security: [{ bearer: [] }], summary: 'Marca tutoriais (items: tour, status done|skipped, version)', responses: { '200': { description: OK } } }
     delete: { tags: [Marceneiros], security: [{ bearer: [] }], summary: 'Mostrar todos os tutoriais de novo', responses: { '200': { description: OK } } }
+  /admin/botecos:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin overview', responses: { '200': { description: OK } } }
+  /admin/botecos/avaliacoes/{evaluation}/anular:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest evaluations void', responses: { '200': { description: OK } } }
+  /admin/botecos/bairros:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin neighborhoods', responses: { '200': { description: OK } } }
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin neighborhoods store', responses: { '200': { description: OK } } }
+  /admin/botecos/bairros/{id}:
+    put: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin neighborhoods update', responses: { '200': { description: OK } } }
+    delete: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin neighborhoods destroy', responses: { '200': { description: OK } } }
+  /admin/botecos/categorias:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin categories', responses: { '200': { description: OK } } }
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin categories store', responses: { '200': { description: OK } } }
+  /admin/botecos/categorias/{id}:
+    put: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin categories update', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest editions', responses: { '200': { description: OK } } }
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest editions store', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes/{id}:
+    put: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest editions update', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes/{id}/avaliacoes:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest evaluations', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes/{id}/capa:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest editions cover', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes/{id}/classificacao:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest ranking', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes/{id}/inscricoes:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest entries', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes/{id}/jurados:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest jurors', responses: { '200': { description: OK } } }
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest jurors store', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes/{id}/jurados/{juror}:
+    delete: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest jurors destroy', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes/{id}/premios:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest prizes', responses: { '200': { description: OK } } }
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest prizes store', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes/{id}/premios/{prize}:
+    put: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest prizes update', responses: { '200': { description: OK } } }
+    delete: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest prizes destroy', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes/{id}/premios/{prize}/conceder:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest prizes grant', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes/{id}/publicar:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest editions publish', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes/{id}/reabrir:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest results reopen', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes/{id}/resultado:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest results publish', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes/{id}/visitas:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest visits', responses: { '200': { description: OK } } }
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest visits store', responses: { '200': { description: OK } } }
+  /admin/botecos/edicoes/{id}/visitas/distribuir:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest visits distribute', responses: { '200': { description: OK } } }
+  /admin/botecos/estabelecimentos:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin places', responses: { '200': { description: OK } } }
+  /admin/botecos/estabelecimentos/{id}:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin places show', responses: { '200': { description: OK } } }
+  /admin/botecos/estabelecimentos/{id}/decidir:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin places decide', responses: { '200': { description: OK } } }
+  /admin/botecos/estabelecimentos/{id}/plano:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin places plan', responses: { '200': { description: OK } } }
+  /admin/botecos/fotos/{id}/ocultar:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin photos hide', responses: { '200': { description: OK } } }
+  /admin/botecos/inscricoes/{entry}/decidir:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest entries decide', responses: { '200': { description: OK } } }
+  /admin/botecos/patrocinadores:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin sponsors', responses: { '200': { description: OK } } }
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin sponsors store', responses: { '200': { description: OK } } }
+  /admin/botecos/patrocinadores/{id}:
+    put: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin sponsors update', responses: { '200': { description: OK } } }
+  /admin/botecos/patrocinadores/{id}/logo:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin sponsors logo', responses: { '200': { description: OK } } }
+  /admin/botecos/planos:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin plans', responses: { '200': { description: OK } } }
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin plans store', responses: { '200': { description: OK } } }
+  /admin/botecos/planos/{id}:
+    put: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin plans update', responses: { '200': { description: OK } } }
+  /admin/botecos/relatorios/{type}:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin reports show', responses: { '200': { description: OK } } }
+  /admin/botecos/vencedores/{award}/entrega:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest awards deliver', responses: { '200': { description: OK } } }
+  /admin/botecos/visitas/{visit}:
+    patch: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest visits update', responses: { '200': { description: OK } } }
+    delete: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin contest visits destroy', responses: { '200': { description: OK } } }
+  /botecos/bairros:
+    get: { tags: [Botecos], summary: 'Bairros do município', responses: { '200': { description: OK } } }
+  /botecos/catalogo:
+    get: { tags: [Botecos], summary: 'Categorias, pagamentos e planos', responses: { '200': { description: OK } } }
+  /botecos/certificados/{code}:
+    get: { tags: [Botecos], summary: 'Certificado', responses: { '200': { description: OK } } }
+  /botecos/concurso:
+    get: { tags: [Botecos], summary: 'Edições do concurso', responses: { '200': { description: OK } } }
+  /botecos/concurso/{slug}:
+    get: { tags: [Botecos], summary: 'Edição, participantes e classificação pública', responses: { '200': { description: OK } } }
+  /botecos/estabelecimentos:
+    get: { tags: [Botecos], summary: 'Busca por prato, lugar ou bairro (filtros e distância)', responses: { '200': { description: OK } } }
+  /botecos/estabelecimentos/{slug}:
+    get: { tags: [Botecos], summary: 'Página do estabelecimento', responses: { '200': { description: OK } } }
+  /botecos/estabelecimentos/{slug}/ir/{target}:
+    get: { tags: [Botecos], summary: 'Redireciona para WhatsApp, rota ou rede e conta o clique', responses: { '200': { description: OK } } }
+  /botecos/estabelecimentos/{slug}/visita:
+    post: { tags: [Botecos], summary: 'Conta a visita', responses: { '200': { description: OK } } }
+  /botecos/fichas/{id}/fotos/{n}:
+    get: { tags: [Botecos], summary: 'Foto da ficha (link assinado)', responses: { '200': { description: OK } } }
+  /botecos/inicio:
+    get: { tags: [Botecos], summary: 'Início do site', responses: { '200': { description: OK } } }
+  /botecos/jurado:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'juror mine', responses: { '200': { description: OK } } }
+  /botecos/jurado/convites/{id}/aceitar:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'juror accept', responses: { '200': { description: OK } } }
+  /botecos/jurado/{edition}:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'juror edition', responses: { '200': { description: OK } } }
+  /botecos/jurado/{edition}/visitas/{visit}/avaliar:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'juror evaluate', responses: { '200': { description: OK } } }
+  /botecos/mapa:
+    get: { tags: [Botecos], summary: 'Pontos do mapa', responses: { '200': { description: OK } } }
+  /botecos/og/concurso/{slug}:
+    get: { tags: [Botecos], summary: 'Prévia de link da edição', responses: { '200': { description: OK } } }
+  /botecos/og/estabelecimento/{slug}:
+    get: { tags: [Botecos], summary: 'Prévia de link do estabelecimento', responses: { '200': { description: OK } } }
+  /botecos/painel:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel mine', responses: { '200': { description: OK } } }
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel store', responses: { '200': { description: OK } } }
+  /botecos/painel/{place}:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel show', responses: { '200': { description: OK } } }
+    patch: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel update', responses: { '200': { description: OK } } }
+  /botecos/painel/{place}/cardapio:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel menu store', responses: { '200': { description: OK } } }
+  /botecos/painel/{place}/cardapio/{id}:
+    put: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel menu update', responses: { '200': { description: OK } } }
+    delete: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel menu destroy', responses: { '200': { description: OK } } }
+  /botecos/painel/{place}/cardapio/{id}/foto:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel menu photo', responses: { '200': { description: OK } } }
+  /botecos/painel/{place}/concurso:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel contest', responses: { '200': { description: OK } } }
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel contest enter', responses: { '200': { description: OK } } }
+  /botecos/painel/{place}/concurso/{id}/desistir:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel contest withdraw', responses: { '200': { description: OK } } }
+  /botecos/painel/{place}/concurso/{id}/foto:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel contest photo', responses: { '200': { description: OK } } }
+  /botecos/painel/{place}/enviar:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel submit', responses: { '200': { description: OK } } }
+  /botecos/painel/{place}/fotos:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel photos store', responses: { '200': { description: OK } } }
+  /botecos/painel/{place}/fotos/{id}:
+    delete: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel photos destroy', responses: { '200': { description: OK } } }
+  /botecos/painel/{place}/imagem/{role}:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel image', responses: { '200': { description: OK } } }
+  /botecos/painel/{place}/numeros:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel metrics', responses: { '200': { description: OK } } }
+  /botecos/painel/{place}/pausar:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel pause', responses: { '200': { description: OK } } }
+  /botecos/selo/{code}.svg:
+    get: { tags: [Botecos], summary: 'Selo em SVG', responses: { '200': { description: OK } } }
+  /botecos/sitemap.xml:
+    get: { tags: [Botecos], summary: 'Sitemap', responses: { '200': { description: OK } } }

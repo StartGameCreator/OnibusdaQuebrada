@@ -361,4 +361,92 @@ class BotecosTest extends TestCase
         $this->assertStringContainsString("/estabelecimento/{$p->slug}</loc>", $xml);
         $this->assertNotFalse(simplexml_load_string($xml));
     }
+
+    public function test_admin_edits_lists_sponsors_and_plans(): void
+    {
+        $p = $this->place('Bar do Cadastro');
+        $json = ['Accept' => 'application/json'];
+        $this->getJson(self::A."/estabelecimentos/{$p->id}")->assertOk()->assertJsonPath('data.name', 'Bar do Cadastro');
+        $this->getJson(self::A.'/categorias')->assertOk()->assertJsonCount(12, 'data');
+
+        // Corrigir o bairro na lista corrige também os cadastros
+        $n = $this->postJson(self::A.'/bairros', ['municipality_id' => $this->city, 'name' => 'Setor Teste'])->assertCreated()->json('data.id');
+        $this->putJson(self::A."/bairros/{$n}", ['municipality_id' => $this->city, 'name' => 'Setor Novo'])->assertOk();
+        $this->assertSame('Setor Novo', $p->refresh()->neighborhood);
+        $this->getJson(self::P.'/bairros?municipality_id='.$this->city)->assertOk()->assertJsonFragment(['Setor Novo']);
+        $this->deleteJson(self::A."/bairros/{$n}")->assertOk();
+
+        $s = $this->postJson(self::A.'/patrocinadores', ['name' => 'Patrocinador', 'tier' => 'ouro', 'notes' => 'condição interna'])->assertCreated()->json('data.id');
+        $this->putJson(self::A."/patrocinadores/{$s}", ['name' => 'Patrocinador Novo', 'tier' => 'master'])->assertOk()->assertJsonPath('data.tier', 'master');
+        $this->post(self::A."/patrocinadores/{$s}/logo", ['photo' => $this->photo(300, 200)], $json)->assertOk();
+        $this->getJson(self::A.'/patrocinadores')->assertOk()->assertJsonPath('data.0.name', 'Patrocinador Novo');
+        $this->assertStringNotContainsString('condição interna', (string) $this->getJson(self::P.'/inicio')->assertOk()->getContent());
+
+        $plan = $this->getJson(self::A.'/planos')->assertOk()->json('data.0.id');
+        $this->putJson(self::A."/planos/{$plan}", ['name' => 'Gratuito', 'active' => true])->assertStatus(422);
+        $this->putJson(self::A."/planos/{$plan}", ['name' => 'Básico', 'price_cents' => 0, 'active' => true])->assertOk()->assertJsonPath('data.name', 'Básico');
+
+        // Moderador cuida dos cadastros, não das listas nem do dinheiro
+        $this->asUser(User::factory()->withRole('moderator')->create());
+        $this->getJson(self::A."/estabelecimentos/{$p->id}")->assertOk();
+        $this->getJson(self::A.'/categorias')->assertForbidden();
+        $this->getJson(self::A.'/planos')->assertForbidden();
+    }
+
+    public function test_admin_organizes_edition_jurors_visits_and_prizes(): void
+    {
+        $json = ['Accept' => 'application/json'];
+        $a = $this->place('Bar Um');
+        $b = $this->place('Bar Dois');
+        $e = $this->edition();
+        $entry = $this->enter($a, $e, 'Torresmo');
+        $other = $this->enter($b, $e, 'Caldo');
+        $this->getJson(self::P.'/concurso')->assertOk()->assertJsonPath('data.0.id', $e);
+        $this->asUser($this->admin)->post(self::A."/edicoes/{$e}/capa", ['photo' => $this->photo(1600, 900)], $json)->assertOk();
+        $this->getJson(self::A."/edicoes/{$e}/inscricoes")->assertOk()->assertJsonCount(2, 'data');
+
+        $row = $this->getJson(self::A.'/edicoes')->assertOk()->json('data.0');
+        $keep = ['name' => 'Edição Renomeada', 'live_ranking' => true, 'categories' => $row['categories']];
+        $this->putJson(self::A."/edicoes/{$e}", $keep + collect($row)->only(['year', 'rules', 'municipality_id', 'entries_from', 'entries_until', 'visits_from', 'visits_until', 'min_visits'])->all())
+            ->assertOk()->assertJsonPath('data.name', 'Edição Renomeada');
+
+        $this->juror($e, 'ana@exemplo.test');
+        $this->juror($e, 'bia@exemplo.test');
+        $jurors = $this->asUser($this->admin)->getJson(self::A."/edicoes/{$e}/jurados")->assertOk()->assertJsonCount(2, 'data')->json('data.*.id');
+        $this->postJson(self::A."/edicoes/{$e}/visitas", ['entry_ids' => [$entry, $other], 'juror_ids' => $jurors])->assertCreated()->assertJsonPath('data.created', 4);
+        $visits = $this->getJson(self::A."/edicoes/{$e}/visitas")->assertOk()->assertJsonCount(4, 'data')->json('data');
+        $this->patchJson(self::A."/visitas/{$visits[0]['id']}", ['scheduled_for' => '2026-03-13'])->assertOk()->assertJsonPath('data.scheduled_for', '2026-03-13');
+        $this->deleteJson(self::A."/visitas/{$visits[0]['id']}")->assertOk();
+        $this->deleteJson(self::A."/edicoes/{$e}/jurados/{$jurors[1]}")->assertOk();
+        $this->getJson(self::A."/edicoes/{$e}/jurados")->assertOk()->assertJsonCount(1, 'data');
+
+        $prize = $this->postJson(self::A."/edicoes/{$e}/premios", ['title' => 'Troféu', 'kind' => 'outro', 'place_position' => 1])->assertCreated()->json('data.id');
+        $this->putJson(self::A."/edicoes/{$e}/premios/{$prize}", ['title' => 'Troféu de ouro', 'kind' => 'outro', 'place_position' => 1])->assertOk()->assertJsonPath('data.title', 'Troféu de ouro');
+        $this->getJson(self::A."/edicoes/{$e}/premios")->assertOk()->assertJsonCount(1, 'data.prizes');
+        $this->deleteJson(self::A."/edicoes/{$e}/premios/{$prize}")->assertOk();
+        $this->getJson(self::A."/edicoes/{$e}/premios")->assertOk()->assertJsonCount(0, 'data.prizes');
+    }
+
+    public function test_owner_lists_places_removes_photo_and_leaves_the_contest(): void
+    {
+        $json = ['Accept' => 'application/json'];
+        $p = $this->place('Bar do Dono');
+        $e = $this->edition();
+        $cat = Edition::findOrFail($e)->categories->first()->id;
+        $this->asUser($p->owner)->getJson(self::P.'/painel')->assertOk()->assertJsonPath('data.places.0.id', $p->id)->assertJsonPath('data.juror', false);
+        $this->post(self::P."/painel/{$p->id}/fotos", ['photo' => $this->photo(), 'kind' => 'dish'], $json)->assertCreated();
+        $photo = $p->photos()->firstOrFail();
+        $entry = $this->postJson(self::P."/painel/{$p->id}/concurso", ['edition_id' => $e, 'category_id' => $cat, 'dish_name' => 'Pastel', 'accept_rules' => true])->assertCreated()->json('data.id');
+        $this->post(self::P."/painel/{$p->id}/concurso/{$entry}/foto", ['photo' => $this->photo()], $json)->assertOk();
+
+        // Outra pessoa não mexe no que não é dela
+        $this->asUser(User::factory()->create());
+        $this->deleteJson(self::P."/painel/{$p->id}/fotos/{$photo->id}")->assertNotFound();
+        $this->postJson(self::P."/painel/{$p->id}/concurso/{$entry}/desistir")->assertNotFound();
+
+        $this->asUser($p->owner)->deleteJson(self::P."/painel/{$p->id}/fotos/{$photo->id}")->assertOk();
+        $this->assertDatabaseMissing('bt_place_photos', ['id' => $photo->id]);
+        $this->postJson(self::P."/painel/{$p->id}/concurso/{$entry}/desistir")->assertOk();
+        $this->assertDatabaseHas('bt_entries', ['id' => $entry, 'status' => 'withdrawn']);
+    }
 }

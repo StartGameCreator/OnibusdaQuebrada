@@ -2465,6 +2465,17 @@ paths:
   /admin/botecos/bairros/{id}:
     put: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin neighborhoods update', responses: { '200': { description: OK } } }
     delete: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin neighborhoods destroy', responses: { '200': { description: OK } } }
+  /admin/botecos/cidades:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'Cidades atendidas e coordenadores', responses: { '200': { description: OK } } }
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'Nova cidade', responses: { '200': { description: OK } } }
+  /admin/botecos/cidades/{id}:
+    put: { tags: [Botecos], security: [{ bearer: [] }], summary: 'Muda endereço, nome curto, ordem ou liga/desliga', responses: { '200': { description: OK } } }
+  /admin/botecos/coordenadores:
+    post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'Dá acesso de coordenador municipal', responses: { '200': { description: OK } } }
+  /admin/botecos/coordenadores/{id}:
+    delete: { tags: [Botecos], security: [{ bearer: [] }], summary: 'Tira o acesso', responses: { '200': { description: OK } } }
+  /admin/botecos/indicadores:
+    get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'Indicadores por município', responses: { '200': { description: OK } } }
   /admin/botecos/categorias:
     get: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin categories', responses: { '200': { description: OK } } }
     post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'admin categories store', responses: { '200': { description: OK } } }
@@ -2544,6 +2555,8 @@ paths:
     get: { tags: [Botecos], summary: 'Categorias, pagamentos e planos', responses: { '200': { description: OK } } }
   /botecos/certificados/{code}:
     get: { tags: [Botecos], summary: 'Certificado', responses: { '200': { description: OK } } }
+  /botecos/cidades/{slug}:
+    get: { tags: [Botecos], summary: 'Página da cidade', responses: { '200': { description: OK } } }
   /botecos/concurso:
     get: { tags: [Botecos], summary: 'Edições do concurso', responses: { '200': { description: OK } } }
   /botecos/concurso/{slug}:
@@ -2570,6 +2583,8 @@ paths:
     post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'juror evaluate', responses: { '200': { description: OK } } }
   /botecos/mapa:
     get: { tags: [Botecos], summary: 'Pontos do mapa', responses: { '200': { description: OK } } }
+  /botecos/og/cidade/{slug}:
+    get: { tags: [Botecos], summary: 'Prévia da cidade para robôs', responses: { '200': { description: OK } } }
   /botecos/og/concurso/{slug}:
     get: { tags: [Botecos], summary: 'Prévia de link da edição', responses: { '200': { description: OK } } }
   /botecos/og/estabelecimento/{slug}:
@@ -2608,5 +2623,7 @@ paths:
     post: { tags: [Botecos], security: [{ bearer: [] }], summary: 'panel pause', responses: { '200': { description: OK } } }
   /botecos/selo/{code}.svg:
     get: { tags: [Botecos], summary: 'Selo em SVG', responses: { '200': { description: OK } } }
+  /botecos/visitas:
+    post: { tags: [Botecos], summary: 'Conta a visita de uma página (soma do dia)', responses: { '200': { description: OK } } }
   /botecos/sitemap.xml:
     get: { tags: [Botecos], summary: 'Sitemap', responses: { '200': { description: OK } } }

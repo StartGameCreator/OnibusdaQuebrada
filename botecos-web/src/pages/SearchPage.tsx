@@ -4,7 +4,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { LocateFixed, Map as MapIcon, Search, X } from 'lucide-react'
 import { api, qs } from '@/services/api'
 import { useNear } from '@/services/near'
+import { usePageVisit } from '@/services/visit'
 import type { Catalog, PlaceCard as P } from '@/services/types'
+import { AreaFilter } from '@/components/Area'
 import { PlaceGrid } from '@/components/PlaceCard'
 import { AdBanner } from '@/components/Ads'
 import { CategoryIcon, Empty, ErrorNote, Spinner } from '@/components/Ui'
@@ -27,10 +29,13 @@ export function SearchPage() {
   }
   useEffect(() => { if (near.me) set({ lat: String(near.me.lat), lng: String(near.me.lng) }) }, [near.me])   // eslint-disable-line react-hooks/exhaustive-deps
   const page = Number(params.get('page') ?? 1)
-  const f = { ...Object.fromEntries(['q', 'neighborhood', 'delivery', 'open_now', 'contest', 'lat', 'lng'].map((k) => [k, params.get(k)])), category: slug ?? params.get('category'), page }
+  const f = { ...Object.fromEntries(['q', 'city', 'neighborhood', 'delivery', 'open_now', 'contest', 'lat', 'lng'].map((k) => [k, params.get(k)])), category: slug ?? params.get('category'), page }
   const r = useQuery({ queryKey: ['places', f], queryFn: () => api<{ data: P[]; meta: { total: number; last: number } }>(`/botecos/estabelecimentos${qs(f)}`, { auth: false }), placeholderData: keepPreviousData })
   const category = cat?.categories.find((c) => c.slug === slug)
-  const title = category ? category.name : params.get('q') ? `Busca por ${params.get('q')}` : 'Onde comer na quebrada'
+  const city = cat?.cities.find((c) => c.slug === params.get('city'))
+  const place = [params.get('neighborhood'), city?.full_name].filter(Boolean).join(', ')
+  const title = (category ? category.name : params.get('q') ? `Busca por ${params.get('q')}` : place ? 'Onde comer' : 'Onde comer na quebrada') + (place ? ` em ${place}` : '')
+  usePageVisit({ page: 'busca' })
   useSeo({ title: `${title} | Botecos da Quebrada`, description: category ? `${category.name} da quebrada com cardápio, horário, mapa e WhatsApp.` : 'Bares, restaurantes, lanchonetes e espetinhos da quebrada com cardápio, horário, mapa e WhatsApp.', path: slug ? `/categoria/${slug}` : '/estabelecimentos' })
   const toggle = (k: string, label: string) => <button type="button" aria-pressed={!!params.get(k)} onClick={() => set({ [k]: params.get(k) ? null : '1' })} className={`chip ${params.get(k) ? 'chip-active' : ''}`}>{label}</button>
   const isNear = !!params.get('lat')
@@ -43,10 +48,11 @@ export function SearchPage() {
         <label className="field flex min-w-0 flex-1 items-center gap-2 py-1"><Search className="size-5 shrink-0 text-muted" aria-hidden /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} placeholder="Prato, lugar ou bairro" aria-label="Buscar prato, lugar ou bairro" className="min-w-0 flex-1 bg-transparent py-1 outline-none" /></label>
         <button className="btn-dark">Buscar</button>
       </form>
+      <AreaFilter city={params.get('city') ?? ''} hood={params.get('neighborhood') ?? ''} onChange={(v) => set({ city: v.city || null, neighborhood: v.hood || null })} className="mt-2 max-w-xl" />
       <div className="no-bar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
         <button type="button" aria-pressed={isNear} disabled={near.busy} onClick={() => { if (isNear) { near.clear(); set({ lat: null, lng: null }) } else near.locate() }} className={`chip ${isNear ? 'chip-active' : ''}`}><LocateFixed className="size-4" aria-hidden />{near.busy ? 'Procurando…' : 'Perto de mim'}</button>
         {toggle('open_now', 'Aberto agora')}{toggle('delivery', 'Faz entrega')}{toggle('contest', 'No concurso')}
-        <Link to="/mapa" className="chip"><MapIcon className="size-4" aria-hidden />Ver no mapa</Link>
+        <Link to={`/mapa${qs({ city: params.get('city'), neighborhood: params.get('neighborhood') })}`} className="chip"><MapIcon className="size-4" aria-hidden />Ver no mapa</Link>
       </div>
       <nav aria-label="Categorias" className="no-bar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1">
         {slug && <Link to={`/estabelecimentos${keep ? `?${keep}` : ''}`} className="chip"><X className="size-4" aria-hidden />Todas</Link>}

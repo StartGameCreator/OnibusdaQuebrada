@@ -28,7 +28,7 @@ class MeetingService
 
     public static function canUse(?User $u): bool
     {
-        return NewsWorkflow::canWrite($u);
+        return NewsWorkflow::isNewsroom($u);
     }
 
     public function assertCanSee(User $u, Meeting $m): void
@@ -55,7 +55,7 @@ class MeetingService
     private function participants(array $ids, User $organizer): array
     {
         $users = User::whereIn('id', array_unique(array_map('intval', $ids)))->where('id', '!=', $organizer->id)->get()
-            ->filter(fn (User $u) => NewsWorkflow::canWrite($u))->values();
+            ->filter(fn (User $u) => NewsWorkflow::isNewsroom($u))->values();
 
         return $users->all();
     }

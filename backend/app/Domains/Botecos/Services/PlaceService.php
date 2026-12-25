@@ -8,10 +8,13 @@ use App\Domains\Barbearia\Support\GoogleMapsLink;
 use App\Domains\Botecos\Engine\BtError;
 use App\Domains\Botecos\Engine\Hours;
 use App\Domains\Botecos\Models\Category;
+use App\Domains\Botecos\Models\City;
+use App\Domains\Botecos\Models\Entry;
 use App\Domains\Botecos\Models\MenuItem;
 use App\Domains\Botecos\Models\Place;
 use App\Domains\Botecos\Models\PlacePhoto;
 use App\Domains\Botecos\Support\BtCatalog;
+use App\Domains\Botecos\Support\BtRegion;
 use App\Domains\Geolocation\Models\AdministrativeRegion;
 use App\Domains\Geolocation\Models\Neighborhood;
 use App\Domains\Identity\Models\User;
@@ -32,7 +35,7 @@ class PlaceService
     public function create(User $u, array $d): Place
     {
         $max = (int) config('onibus.botecos.max_places_per_owner', 5);
-        if (! BtAccess::staff($u, 'places') && Place::where('owner_user_id', $u->id)->count() >= $max) {
+        if ((! BtAccess::staff($u, 'places') || BtAccess::scope($u, 'places') !== null) && Place::where('owner_user_id', $u->id)->count() >= $max) {
             throw new TrackingException('too_many_places', "Cada conta pode ter até {$max} estabelecimentos.", 422);
         }
 
@@ -74,6 +77,14 @@ class PlaceService
             if (array_key_exists($k, $d)) {
                 $f[$k] = $d[$k];
             }
+        }
+        // Cadastro novo só nas cidades atendidas; quem já está em outra cidade continua editando o resto
+        if (! empty($f['municipality_id']) && (int) $f['municipality_id'] !== $p->municipality_id && ! in_array((int) $f['municipality_id'], BtRegion::ids(), true)) {
+            throw new TrackingException('city_not_available', 'Por enquanto o Botecos atende '.BtRegion::active()->pluck('municipality.name')->join(', ', ' e ').'.', 422);
+        }
+        if (array_key_exists('municipality_id', $f) && (int) $f['municipality_id'] !== (int) $p->municipality_id
+            && Entry::where('place_id', $p->id)->whereIn('status', ['pending', 'approved'])->whereHas('edition', fn ($q) => $q->where('status', '!=', 'finished'))->exists()) {
+            throw new TrackingException('in_contest', 'O estabelecimento está no concurso: a cidade só pode mudar depois do resultado.', 409);
         }
         if (array_key_exists('category_id', $d) && (int) $d['category_id'] !== $p->category_id) {
             $f['category_id'] = $this->category((int) $d['category_id']);
@@ -134,7 +145,7 @@ class PlaceService
         return $p->refresh();
     }
 
-    /** Região precisa ser do município; bairro cadastrado pela equipe entra com a grafia oficial e a região dele. */
+    /** Região precisa ser do município; bairro cadastrado pela equipe entra com a grafia oficial, o vínculo com a lista e a região dele. */
     private function normalizeArea(Place $p, array &$f): void
     {
         $city = array_key_exists('municipality_id', $f) ? $f['municipality_id'] : $p->municipality_id;
@@ -142,15 +153,30 @@ class PlaceService
         if ($region && ! AdministrativeRegion::where('id', $region)->where('municipality_id', $city)->exists()) {
             $f['administrative_region_id'] = $region = null;
         }
-        if (! empty($f['neighborhood']) && $city) {
-            $key = Str::slug($f['neighborhood']);
+        if (array_key_exists('neighborhood', $f) || array_key_exists('municipality_id', $f)) {
+            $f['neighborhood_id'] = null;
+        }
+        if (($name = $f['neighborhood'] ?? (array_key_exists('neighborhood', $f) ? null : $p->neighborhood)) && $city) {
+            $key = Str::slug($name);
             $n = Neighborhood::where('municipality_id', $city)->when($region, fn ($q) => $q->where(fn ($w) => $w->whereNull('administrative_region_id')->orWhere('administrative_region_id', $region)))
                 ->get()->first(fn ($x) => Str::slug($x->name) === $key);
             if ($n) {
                 $f['neighborhood'] = $n->name;
+                $f['neighborhood_id'] = $n->id;
                 $region || $f['administrative_region_id'] = $n->administrative_region_id;
             }
         }
+    }
+
+    /** Todo estabelecimento publicado fica ligado a um bairro da lista: o que a equipe conferiu e ainda não estava lá entra agora. */
+    private function linkNeighborhood(Place $p): void
+    {
+        if ($p->neighborhood_id || ! $p->municipality_id || ! $p->neighborhood) {
+            return;
+        }
+        $n = Neighborhood::where('municipality_id', $p->municipality_id)->get()->first(fn ($x) => Str::slug($x->name) === Str::slug($p->neighborhood))
+            ?? Neighborhood::create(['municipality_id' => $p->municipality_id, 'administrative_region_id' => $p->administrative_region_id, 'name' => $p->neighborhood]);
+        $p->update(['neighborhood_id' => $n->id, 'neighborhood' => $n->name]);
     }
 
     /** Número brasileiro com DDD, só dígitos, sem o 55. */
@@ -227,6 +253,7 @@ class PlaceService
         }
         $direct = ! $this->moderation->on('botecos_places');
         $p->update($direct ? ['status' => 'published', 'submitted_at' => now(), 'published_at' => $p->published_at ?? now(), 'review_note' => null] : ['status' => 'pending', 'submitted_at' => now()]);
+        $direct && $this->linkNeighborhood($p);
         $this->audit->log($direct ? 'botecos.place_published' : 'botecos.place_submitted', $p, [], $by);
         self::forgetCache();
 
@@ -264,6 +291,7 @@ class PlaceService
             'reject' => ['status' => 'rejected', 'review_note' => BtCatalog::clean($note, 400)],
             'suspend' => ['status' => 'suspended', 'review_note' => BtCatalog::clean($note, 400)],
         });
+        $decision === 'approve' && $this->linkNeighborhood($p);
         $this->audit->log("botecos.place_{$decision}", $p, ['note' => $note], $by);
         self::forgetCache();
 
@@ -350,5 +378,8 @@ class PlaceService
     {
         Cache::forget('bt:home');
         Cache::forget('bt:sitemap');
+        foreach (City::pluck('id') as $id) {
+            Cache::forget("bt:city:{$id}");
+        }
     }
 }

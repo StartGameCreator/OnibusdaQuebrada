@@ -2,6 +2,15 @@
 
 Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (MySQL ausente) · **Sem `vendor/` e sem `node_modules/`** (decisão do responsável).
 
+## 25/12/2026 — Botecos, expansão regional (ADR-101)
+
+- Suíte completa do backend verde (508 testes), 28 testes do painel, tipos dos 16 frontends, `audit-imports` e `audit-tenant` sem achado; `audit-db` só com os avisos antigos da Marcenaria.
+- Acesso: coordenador testado contra cadastro, visita, evento e planilha de outra cidade, contra notas, regras, resultado, prêmios, e-mail de jurado e pautas dos leitores (com contato), e contra o próprio estabelecimento.
+- Banco: 000084 aplicada, desfeita e reaplicada no PostgreSQL 16; fluxo do lojista, do jurado e do visitante percorrido no navegador.
+- Corrigido: os limites de acesso do mapa e do contador de visitas dividiam o mesmo contador, e poucas páginas por minuto na mesma rede bloqueavam o mapa. Agora cada um tem o seu.
+- Nginx: bloco do Botecos exercitado localmente com robô e com pessoa nas páginas das cidades; endereço inexistente devolve 404 ao robô.
+- Não testado: login real do Google, tiles do mapa e aparelho físico.
+
 ## 25/12/2026 — Botecos da Quebrada (ADR-100)
 
 - Nomes e rotas: 85 rotas `api.v1[.admin].botecos.*`, todas com controller e chamadas por teste de comportamento. `audit-imports`, `audit-db` e `audit-tenant` sem achado novo do Botecos (três relações `visits()` são falso positivo por nome curto repetido, registradas no script).

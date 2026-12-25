@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, LocateFixed, Search } from 'lucide-react'
-import { api } from '@/services/api'
+import { api, qs } from '@/services/api'
 import { useNear } from '@/services/near'
 import { brl, shortDay } from '@/services/format'
-import type { Category, Edition, MenuItem, PlaceCard as P, RankRow, Sponsor } from '@/services/types'
+import { usePageVisit } from '@/services/visit'
+import type { Category, CityLink, Edition, MenuItem, PlaceCard as P, RankRow, Sponsor } from '@/services/types'
+import { AreaFilter, CityTiles } from '@/components/Area'
 import { PlaceGrid } from '@/components/PlaceCard'
 import { AdBanner, Sponsors } from '@/components/Ads'
 import { RankList } from '@/components/Podium'
@@ -13,7 +15,7 @@ import { CategoryIcon, Empty, ErrorNote, Section, Spinner } from '@/components/U
 import { useSeo } from '@/components/useSeo'
 
 interface Home {
-  total: number; categories: Category[]; featured: P[]; recent: P[]; sponsors: Sponsor[]
+  cities: (CityLink & { count: number; cover: string | null; cover_of: string | null })[]; total: number; categories: Category[]; featured: P[]; recent: P[]; sponsors: Sponsor[]
   dishes: (MenuItem & { place: { name: string; slug: string; neighborhood: string | null } })[]
   edition: (Edition & { participants: number; top: RankRow[] }) | null
 }
@@ -29,7 +31,8 @@ export function phaseText(e: Edition): string {
 export function HomePage() {
   const nav = useNavigate()
   const near = useNear()
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(''); const [area, setArea] = useState({ city: '', hood: '' })
+  usePageVisit({ page: 'inicio' })
   const r = useQuery({ queryKey: ['home'], queryFn: () => api<{ data: Home }>('/botecos/inicio', { auth: false }) })
   useSeo({ title: 'Botecos da Quebrada: bares, restaurantes e comida boa perto de você', path: '/', description: 'Ache bares, restaurantes, lanchonetes e espetinhos da quebrada: cardápio, horário, mapa e WhatsApp direto com o dono. E o concurso de comida de boteco.',
     jsonLd: { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Botecos da Quebrada', url: 'https://botecos.daquebrada.app.br/', potentialAction: { '@type': 'SearchAction', target: 'https://botecos.daquebrada.app.br/estabelecimentos?q={busca}', 'query-input': 'required name=busca' } } })
@@ -44,9 +47,10 @@ export function HomePage() {
           <div className="min-w-0">
             <h1 className="display text-4xl sm:text-6xl">Hoje a gente come <span className="text-brand">onde</span>?</h1>
             <p className="mt-4 max-w-md text-lg text-neutral-300">Bar, restaurante, lanche e espetinho da quebrada, com cardápio, horário e o WhatsApp de quem cozinha.</p>
-            <form role="search" onSubmit={(e) => { e.preventDefault(); nav(`/estabelecimentos${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`) }} className="mt-7 flex max-w-lg gap-2 rounded-2xl bg-paper p-1.5">
+            <form role="search" onSubmit={(e) => { e.preventDefault(); void nav(`/estabelecimentos${qs({ q: q.trim(), city: area.city, neighborhood: area.hood })}`) }} className="mt-7 max-w-lg space-y-2"><div className="flex gap-2 rounded-2xl bg-paper p-1.5">
               <label className="flex min-w-0 flex-1 items-center gap-2 pl-4 text-ink"><Search className="size-5 shrink-0 text-muted" aria-hidden /><input value={q} onChange={(e) => setQ(e.target.value)} type="search" maxLength={80} placeholder="Torresmo, feijoada, Bar do Zé…" aria-label="Buscar prato, lugar ou bairro" className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-muted" /></label>
-              <button className="btn-primary">Buscar</button>
+              <button className="btn-primary">Buscar</button></div>
+              <AreaFilter city={area.city} hood={area.hood} onChange={setArea} />
             </form>
             <button type="button" onClick={near.locate} disabled={near.busy} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 font-bold text-brand hover:underline"><LocateFixed className="size-5" aria-hidden />{near.busy ? 'Procurando você…' : 'Mostrar os mais perto de mim'}</button>
             {near.error && <p role="alert" className="mt-1 max-w-md text-sm">{near.error}</p>}
@@ -62,6 +66,7 @@ export function HomePage() {
       {r.isLoading && <Spinner />}
       {r.error && <div className="wrap py-10"><ErrorNote error={r.error} /></div>}
       {d && <>
+        {d.cities.length > 0 && <section aria-label="Escolha a cidade" className="wrap pt-6"><CityTiles cities={d.cities} /></section>}
         <nav aria-label="Categorias" className="wrap pt-6"><ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">
           {d.categories.map((c) => <li key={c.slug}><Link to={`/categoria/${c.slug}`} className="flex h-full flex-col items-center gap-2 rounded-2xl bg-white p-3 text-center text-xs font-bold ring-1 ring-black/5 hover:bg-brand"><span className="grid size-11 place-items-center rounded-full bg-mist"><CategoryIcon icon={c.icon} /></span><span>{c.name}{!!c.count && <span className="font-semibold text-muted"> ({c.count})</span>}</span></Link></li>)}
         </ul></nav>

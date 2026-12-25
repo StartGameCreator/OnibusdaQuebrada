@@ -2,7 +2,7 @@
 
 namespace App\Domains\Identity\Enums;
 
-/** Os 17 perfis do sistema. Slugs em inglês, rótulos em português. */
+/** Os 18 perfis do sistema. Slugs em inglês, rótulos em português. */
 enum RoleSlug: string
 {
     case SuperAdmin = 'super_admin';
@@ -22,6 +22,7 @@ enum RoleSlug: string
     case CultureAdvisor = 'culture_advisor';
     case WoodworkAdmin = 'woodwork_admin';
     case BotecoAdmin = 'boteco_admin';
+    case BotecoCoordinator = 'boteco_coordinator';
 
     public function label(): string
     {
@@ -43,6 +44,7 @@ enum RoleSlug: string
             self::CultureAdvisor => 'Assessor de projetos culturais',
             self::WoodworkAdmin => 'Administrador do Marceneiros da Quebrada',
             self::BotecoAdmin => 'Administrador do Botecos da Quebrada',
+            self::BotecoCoordinator => 'Coordenador municipal do Botecos',
         };
     }
 
@@ -72,6 +74,8 @@ enum RoleSlug: string
             self::CultureAdvisor => ['culture.advise'],
             self::WoodworkAdmin => ['marcenaria.manage', 'dashboard.view'],
             self::BotecoAdmin => ['botecos.manage'],
+            // Só nos municípios do vínculo (role_user.municipality_id). As reportagens passam pela revisão da redação
+            self::BotecoCoordinator => ['botecos.coordinate', 'news.write'],
         };
     }
 }

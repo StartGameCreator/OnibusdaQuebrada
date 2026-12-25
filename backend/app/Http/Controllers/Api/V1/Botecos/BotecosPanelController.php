@@ -69,6 +69,9 @@ class BotecosPanelController extends Controller
     {
         $p = $this->access->place($r->user(), $place);
         $d = $r->validate(['name' => ['sometimes', 'string', 'min:2', 'max:120'], 'category_id' => ['sometimes', 'integer']] + $this->rules());
+        if ($p->owner_user_id !== $r->user()->id && array_key_exists('municipality_id', $d)) {
+            BtAccess::city($r->user(), 'places', $d['municipality_id']);      // coordenador não leva cadastro para outra cidade
+        }
 
         return $this->out($this->places->update($p, $d, $r->user()->id));
     }
@@ -148,9 +151,9 @@ class BotecosPanelController extends Controller
     public function contest(Request $r, int $place): JsonResponse
     {
         $p = $this->access->place($r->user(), $place);
-        $open = Edition::with('municipality:id,name,uf', 'categories')->where('status', 'published')->orderBy('entries_until')->get()
-            ->filter(fn (Edition $e) => $e->acceptsEntries() && (! $e->municipality_id || $e->municipality_id === $p->municipality_id));
-        $entries = Entry::with('edition.municipality:id,name,uf', 'edition.categories', 'category', 'awards', 'place.municipality')->where('place_id', $p->id)->orderByDesc('id')->get();
+        $open = Edition::with('municipalities:id,name,uf', 'categories')->where('status', 'published')->orderBy('entries_until')->get()
+            ->filter(fn (Edition $e) => $e->acceptsEntries() && $e->cities()->contains('id', $p->municipality_id));
+        $entries = Entry::with('edition.municipalities:id,name,uf', 'edition.categories', 'category', 'awards', 'place.municipality')->where('place_id', $p->id)->orderByDesc('id')->get();
 
         return response()->json(['data' => ['published' => $p->status === 'published', 'open' => $open->map(fn ($e) => BtView::edition($e) + ['rules' => $e->rules])->values(),
             'entries' => $entries->map(function (Entry $e) {

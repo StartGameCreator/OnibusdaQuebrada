@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Botecos\Models\Category;
+use App\Domains\Botecos\Models\City;
 use App\Domains\Botecos\Models\Edition;
 use App\Domains\Botecos\Models\Entry;
 use App\Domains\Botecos\Models\Evaluation;
@@ -15,10 +16,12 @@ use App\Domains\Botecos\Services\BtAccess;
 use App\Domains\Botecos\Services\BtMedia;
 use App\Domains\Botecos\Services\BtView;
 use App\Domains\Botecos\Services\PlaceService;
+use App\Domains\Botecos\Services\RegionService;
 use App\Domains\Botecos\Services\ReportService;
 use App\Domains\Botecos\Support\BtCatalog;
 use App\Domains\Geolocation\Models\AdministrativeRegion;
 use App\Domains\Geolocation\Models\Neighborhood;
+use App\Domains\Identity\Models\User;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,7 +33,7 @@ use Illuminate\Validation\Rule;
 /** Administração do guia (ADR-100): cadastros, fotos, categorias, bairros, patrocinadores, planos e relatórios. */
 class BotecosAdminController extends Controller
 {
-    public function __construct(private readonly AuditLogger $audit, private readonly PlaceService $places) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly PlaceService $places, private readonly RegionService $region) {}
 
     private function guard(Request $r, string $perm): void
     {
@@ -49,10 +52,13 @@ class BotecosAdminController extends Controller
         $perms = BtAccess::perms($r->user());
         abort_if($perms === [], 403);
         $since = now()->subDays(30)->format('Y-m-d');
-        $m = DB::table('bt_metrics')->where('day', '>=', $since)->selectRaw('coalesce(sum(views),0) as views, coalesce(sum(whatsapp),0) as whatsapp, coalesce(sum(maps),0) as maps, coalesce(sum(social),0) as social')->first();
+        // Coordenador municipal vê só os números da própria cidade
+        $cities = BtAccess::scope($r->user(), $perms[0]);
+        $local = fn ($q) => $q->when($cities !== null, fn ($x) => $x->whereIn('place_id', Place::whereIn('municipality_id', $cities)->select('id')));
+        $m = $local(DB::table('bt_metrics'))->where('day', '>=', $since)->selectRaw('coalesce(sum(views),0) as views, coalesce(sum(whatsapp),0) as whatsapp, coalesce(sum(maps),0) as maps, coalesce(sum(social),0) as social')->first();
 
-        return response()->json(['data' => ['perms' => $perms, 'places' => Place::selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
-            'pending_entries' => Entry::where('status', 'pending')->count(), 'evaluations' => Evaluation::whereNull('voided_at')->count(),
+        return response()->json(['data' => ['perms' => $perms, 'cities' => $cities === null ? null : City::whereIn('municipality_id', $cities)->orderBy('position')->pluck('name'), 'places' => Place::when($cities !== null, fn ($q) => $q->whereIn('municipality_id', $cities))->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
+            'pending_entries' => $local(Entry::where('status', 'pending'))->count(), 'evaluations' => Evaluation::whereNull('voided_at')->whereIn('entry_id', $local(Entry::query())->select('id'))->count(),
             'metrics_30d' => ['views' => (int) $m->views, 'whatsapp' => (int) $m->whatsapp, 'maps' => (int) $m->maps, 'social' => (int) $m->social],
             'lists' => ['status' => BtCatalog::STATUS, 'icons' => BtCatalog::ICONS, 'tiers' => BtCatalog::TIERS, 'prize_kinds' => BtCatalog::PRIZE_KINDS, 'reports' => ReportService::REPORTS],
             'editions' => Edition::orderByDesc('year')->orderByDesc('id')->get(['id', 'name', 'status'])]]);
@@ -63,8 +69,9 @@ class BotecosAdminController extends Controller
     public function places(Request $r): JsonResponse
     {
         abort_unless(BtAccess::staff($r->user(), 'places') || BtAccess::staff($r->user(), 'sponsors'), 403);
-        $f = $r->validate(['status' => ['nullable', 'string', 'max:12'], 'q' => ['nullable', 'string', 'max:80'], 'category_id' => ['nullable', 'integer'], 'page' => ['nullable', 'integer', 'min:1']]);
-        $q = Place::with([...BtView::CARD_WITH, 'owner:id,name', 'plan'])->when($f['status'] ?? null, fn ($x, $s) => $x->where('status', $s))->when($f['category_id'] ?? null, fn ($x, $c) => $x->where('category_id', $c))
+        $f = $r->validate(['status' => ['nullable', 'string', 'max:12'], 'municipality_id' => ['nullable', 'integer'], 'q' => ['nullable', 'string', 'max:80'], 'category_id' => ['nullable', 'integer'], 'page' => ['nullable', 'integer', 'min:1']]);
+        $cities = BtAccess::staff($r->user(), 'sponsors') ? null : BtAccess::scope($r->user(), 'places');
+        $q = Place::with([...BtView::CARD_WITH, 'owner:id,name', 'plan'])->when($cities !== null, fn ($x) => $x->whereIn('municipality_id', $cities))->when($f['municipality_id'] ?? null, fn ($x, $m) => $x->where('municipality_id', $m))->when($f['status'] ?? null, fn ($x, $s) => $x->where('status', $s))->when($f['category_id'] ?? null, fn ($x, $c) => $x->where('category_id', $c))
             ->when($f['q'] ?? null, fn ($x, $t) => $x->where(fn ($w) => $w->whereLikeText('name', '%'.addcslashes($t, '%_').'%')->orWhereLikeText('neighborhood', '%'.addcslashes($t, '%_').'%')))
             ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")->orderByDesc('id')->paginate(30);
 
@@ -78,6 +85,7 @@ class BotecosAdminController extends Controller
     {
         $this->guard($r, 'places');
         $p = Place::with([...BtView::CARD_WITH, 'photos', 'menu', 'plan', 'owner:id,name,email'])->findOrFail($id);
+        BtAccess::city($r->user(), 'places', $p->municipality_id);
         $this->audit->log('botecos.place_viewed', $p, [], $r->user()->id);   // a tela mostra dados do responsável
 
         return response()->json(['data' => BtView::manage($p, $this->places->missing($p)) + ['owner' => ['name' => $p->owner?->name, 'email' => $p->owner?->email]]]);
@@ -87,7 +95,10 @@ class BotecosAdminController extends Controller
     {
         $this->guard($r, 'places');
         $d = $r->validate(['decision' => ['required', 'in:approve,reject,suspend'], 'note' => ['nullable', 'string', 'max:400']]);
-        $p = $this->places->decide(Place::findOrFail($id), $d['decision'], $d['note'] ?? null, $r->user()->id);
+        $p = Place::findOrFail($id);
+        BtAccess::city($r->user(), 'places', $p->municipality_id);
+        abort_if(BtAccess::scope($r->user(), 'places') !== null && $p->owner_user_id === $r->user()->id, 403, 'Outra pessoa da equipe precisa analisar o seu próprio cadastro.');
+        $p = $this->places->decide($p, $d['decision'], $d['note'] ?? null, $r->user()->id);
 
         return response()->json(['data' => ['status' => $p->status, 'status_label' => BtCatalog::STATUS[$p->status]]]);
     }
@@ -97,7 +108,8 @@ class BotecosAdminController extends Controller
     {
         $this->guard($r, 'places');
         $d = $r->validate(['on' => ['required', 'boolean']]);
-        $ph = PlacePhoto::findOrFail($id);
+        $ph = PlacePhoto::with('place:id,municipality_id')->findOrFail($id);
+        BtAccess::city($r->user(), 'places', $ph->place->municipality_id);
         $ph->update(['hidden' => $d['on']]);
         $this->log($r, $d['on'] ? 'photo_hidden' : 'photo_shown', $ph, ['place_id' => $ph->place_id]);
 
@@ -170,9 +182,10 @@ class BotecosAdminController extends Controller
         $n = $id ? Neighborhood::where('municipality_id', $d['municipality_id'])->findOrFail($id) : new Neighborhood(['municipality_id' => $d['municipality_id']]);
         $old = $n->name;
         $n->fill(['name' => $name, 'administrative_region_id' => $region])->save();
+        Place::where('neighborhood_id', $n->id)->update(['neighborhood' => $name]);
         // Cadastros com o mesmo bairro passam a usar a grafia da lista
         $names = Place::where('municipality_id', $d['municipality_id'])->whereNotNull('neighborhood')->distinct()->pluck('neighborhood')->filter(fn ($x) => in_array(Str::slug($x), [Str::slug((string) $name), Str::slug((string) ($old ?: $name))], true));
-        Place::where('municipality_id', $d['municipality_id'])->whereIn('neighborhood', $names)->when($region, fn ($q) => $q->where(fn ($w) => $w->whereNull('administrative_region_id')->orWhere('administrative_region_id', $region)))->update(['neighborhood' => $name]);
+        Place::where('municipality_id', $d['municipality_id'])->whereIn('neighborhood', $names)->when($region, fn ($q) => $q->where(fn ($w) => $w->whereNull('administrative_region_id')->orWhere('administrative_region_id', $region)))->update(['neighborhood' => $name, 'neighborhood_id' => $n->id]);
         $this->log($r, 'neighborhood_saved', $n);
 
         return response()->json(['data' => $n->only('id', 'name', 'administrative_region_id')], $id ? 200 : 201);
@@ -182,10 +195,61 @@ class BotecosAdminController extends Controller
     {
         $this->guard($r, 'catalog');
         $n = Neighborhood::findOrFail($id);
+        abort_if(Place::where('neighborhood_id', $n->id)->exists(), 409, 'Há estabelecimentos neste bairro. Corrija o nome ou mude os cadastros antes de apagar.');
         $this->log($r, 'neighborhood_deleted', $n, ['name' => $n->name]);
         $n->delete();
 
         return response()->json(['ok' => true]);
+    }
+
+    // ------------------------------------------------------------------ região: cidades, coordenadores e indicadores
+
+    /** GET /admin/botecos/cidades — cidades atendidas e quem coordena cada uma. */
+    public function cities(Request $r): JsonResponse
+    {
+        $this->guard($r, 'team');
+
+        return response()->json(['data' => ['cities' => $this->region->cities(), 'coordinators' => $this->region->coordinators()]]);
+    }
+
+    public function saveCity(Request $r, ?int $id = null): JsonResponse
+    {
+        $this->guard($r, 'team');
+        $d = $r->validate(['municipality_id' => [$id ? 'prohibited' : 'required', 'integer', 'exists:municipalities,id', Rule::unique('bt_cities', 'municipality_id')], 'name' => ['required', 'string', 'min:2', 'max:60'],
+            'intro' => ['nullable', 'string', 'max:400'], 'active' => ['required', 'boolean'], 'position' => ['nullable', 'integer', 'between:0,999']], ['municipality_id.unique' => 'Esta cidade já está na lista.']);
+        $c = $this->region->saveCity($d, $id ? City::findOrFail($id) : null);
+        $this->log($r, 'city_saved', $c, $d);
+
+        return response()->json(['data' => $this->region->cities()], $id ? 200 : 201);
+    }
+
+    /** POST /admin/botecos/coordenadores — dá o papel de coordenador municipal a uma conta que já entrou na Daquebrada. */
+    public function addCoordinator(Request $r): JsonResponse
+    {
+        $this->guard($r, 'team');
+        $d = $r->validate(['email' => ['required', 'email', 'max:190'], 'municipality_id' => ['required', 'integer', 'exists:bt_cities,municipality_id']]);
+        $u = $this->region->addCoordinator($d['email'], (int) $d['municipality_id'], $r->user()->id);
+        $this->log($r, 'coordinator_added', $u, ['municipality_id' => (int) $d['municipality_id']]);
+
+        return response()->json(['data' => $this->region->coordinators()], 201);
+    }
+
+    public function removeCoordinator(Request $r, int $id): JsonResponse
+    {
+        $this->guard($r, 'team');
+        $row = $this->region->removeCoordinator($id);
+        $this->log($r, 'coordinator_removed', User::find($row->user_id), ['municipality_id' => $row->municipality_id]);
+
+        return response()->json(['data' => $this->region->coordinators()]);
+    }
+
+    /** GET /admin/botecos/indicadores?days=&edition_id= — números por município; o coordenador recebe só os dele. */
+    public function indicators(Request $r): JsonResponse
+    {
+        $this->guard($r, 'region');
+        $d = $r->validate(['days' => ['nullable', 'integer', 'in:7,30,90,365'], 'edition_id' => ['nullable', 'integer', 'exists:bt_editions,id']]);
+
+        return response()->json(['data' => $this->region->indicators(BtAccess::scope($r->user(), 'region'), (int) ($d['days'] ?? 30), $d['edition_id'] ?? null)]);
     }
 
     // ------------------------------------------------------------------ patrocinadores e planos
@@ -256,7 +320,7 @@ class BotecosAdminController extends Controller
         [$label, $perm] = ReportService::REPORTS[$type] ?? abort(404);
         $this->guard($r, $perm);
         $d = $r->validate(['edition_id' => [Rule::requiredIf(ReportService::REPORTS[$type][2]), 'nullable', 'integer', 'exists:bt_editions,id'], 'days' => ['nullable', 'integer', 'between:1,365']]);
-        $csv = $reports->csv($type, isset($d['edition_id']) ? Edition::findOrFail($d['edition_id']) : null, (int) ($d['days'] ?? 30));
+        $csv = $reports->csv($type, BtAccess::scope($r->user(), $perm), isset($d['edition_id']) ? Edition::findOrFail($d['edition_id']) : null, (int) ($d['days'] ?? 30));
         $this->audit->log('botecos.report', null, ['type' => $type] + $d, $r->user()->id);
 
         return response($csv, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="botecos-'.$type.'-'.now()->format('Y-m-d').'.csv"', 'Cache-Control' => 'no-store']);

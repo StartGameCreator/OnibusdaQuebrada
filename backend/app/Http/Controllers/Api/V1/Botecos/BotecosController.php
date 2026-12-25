@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Botecos;
 
 use App\Domains\Botecos\Models\Award;
 use App\Domains\Botecos\Models\Category;
+use App\Domains\Botecos\Models\City;
 use App\Domains\Botecos\Models\Edition;
 use App\Domains\Botecos\Models\Entry;
 use App\Domains\Botecos\Models\MenuItem;
@@ -14,7 +15,9 @@ use App\Domains\Botecos\Services\BtView;
 use App\Domains\Botecos\Services\ContestService;
 use App\Domains\Botecos\Services\MetricService;
 use App\Domains\Botecos\Services\PlaceService;
+use App\Domains\Botecos\Services\RegionService;
 use App\Domains\Botecos\Support\BtCatalog;
+use App\Domains\Botecos\Support\BtRegion;
 use App\Domains\Geolocation\Models\Neighborhood;
 use App\Domains\Tracking\Exceptions\TrackingException;
 use App\Http\Controllers\Controller;
@@ -26,13 +29,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 
 /** Botecos da Quebrada (ADR-100): guia público, mapa, página do estabelecimento, concurso, certificados, prévia de link e sitemap. */
 class BotecosController extends Controller
 {
     private const PER_PAGE = 24;
 
-    public function __construct(private readonly ContestService $contest, private readonly MetricService $metrics) {}
+    public function __construct(private readonly ContestService $contest, private readonly MetricService $metrics, private readonly RegionService $region) {}
 
     private function place(string $slug): Place
     {
@@ -52,7 +56,7 @@ class BotecosController extends Controller
 
     private function findEdition(string $slug): Edition
     {
-        $e = Edition::with('municipality:id,name,uf', 'categories')->where('slug', $slug)->where('status', '!=', 'draft')->first();
+        $e = Edition::with('municipalities:id,name,uf', 'categories')->where('slug', $slug)->where('status', '!=', 'draft')->first();
         if (! $e) {
             throw new TrackingException('not_found', 'Edição não encontrada.', 404);
         }
@@ -64,7 +68,7 @@ class BotecosController extends Controller
     public function catalog(): JsonResponse
     {
         return response()->json(['data' => ['categories' => Category::where('active', true)->orderBy('position')->orderBy('name')->get(['id', 'slug', 'name', 'icon']),
-            'payments' => BtCatalog::PAYMENTS, 'photo_kinds' => BtCatalog::PHOTO_KINDS,
+            'cities' => BtRegion::active()->map(fn ($c) => BtRegion::card($c)), 'payments' => BtCatalog::PAYMENTS, 'photo_kinds' => BtCatalog::PHOTO_KINDS,
             'plans' => Plan::where('active', true)->whereNotNull('price_cents')->orderBy('position')->get(['id', 'name', 'description', 'price_cents', 'highlight'])]]);
     }
 
@@ -83,13 +87,13 @@ class BotecosController extends Controller
     {
         $data = Cache::remember('bt:home', 120, function () {
             $base = fn () => Place::with(BtView::CARD_WITH)->where('status', 'published');
-            $edition = Edition::with('municipality:id,name,uf', 'categories')->where('status', '!=', 'draft')->orderByRaw("CASE WHEN status = 'published' THEN 0 ELSE 1 END")->orderByDesc('year')->orderByDesc('id')->first();
+            $edition = Edition::with('municipalities:id,name,uf', 'categories')->where('status', '!=', 'draft')->orderByRaw("CASE WHEN status = 'published' THEN 0 ELSE 1 END")->orderByDesc('year')->orderByDesc('id')->first();
             $counts = Place::where('status', 'published')->selectRaw('category_id, count(*) as n')->groupBy('category_id')->pluck('n', 'category_id');
 
-            return self::plain(['total' => (int) $counts->sum(),
+            return self::plain(['total' => (int) $counts->sum(), 'cities' => $this->region->entrances(),
                 'categories' => Category::where('active', true)->orderBy('position')->orderBy('name')->get()->map(fn ($c) => ['slug' => $c->slug, 'name' => $c->name, 'icon' => $c->icon, 'count' => (int) ($counts[$c->id] ?? 0)]),
                 'featured' => $base()->where('featured_until', '>', now())->orderByDesc('featured_until')->limit(8)->get()->map(fn ($p) => BtView::card($p)),
-                'recent' => $base()->orderByDesc('published_at')->orderByDesc('id')->limit(8)->get()->map(fn ($p) => BtView::card($p)),
+                'recent' => $this->region->fair(8)->map(fn ($p) => BtView::card($p)),
                 'dishes' => MenuItem::with('place:id,name,slug,neighborhood')->where('active', true)->whereNotNull('photo_path')->whereHas('place', fn ($q) => $q->where('status', 'published'))->orderByDesc('id')->limit(12)->get()
                     ->map(fn ($m) => BtView::item($m) + ['place' => ['name' => $m->place->name, 'slug' => $m->place->slug, 'neighborhood' => $m->place->neighborhood]]),
                 'edition' => $edition ? BtView::edition($edition) + ['participants' => $edition->entries()->where('status', 'approved')->count(), 'top' => BtView::board($edition, $this->contest)['ranking']->take(5)->values()] : null,
@@ -97,6 +101,33 @@ class BotecosController extends Controller
         });
 
         return response()->json(['data' => $data]);
+    }
+
+    private function findCity(string $slug): City
+    {
+        $c = BtRegion::active()->firstWhere('slug', $slug);
+        if (! $c) {
+            throw new TrackingException('not_found', 'Cidade não encontrada no Botecos.', 404);
+        }
+
+        return $c;
+    }
+
+    /** GET /botecos/cidades/{slug} — página da cidade: cadastros, categorias, destaques, participantes do concurso, notícias e agenda. */
+    public function city(string $slug): JsonResponse
+    {
+        $c = $this->findCity($slug);
+
+        return response()->json(['data' => Cache::remember("bt:city:{$c->id}", 120, fn () => self::plain($this->region->page($c)))]);
+    }
+
+    /** POST /botecos/visitas — conta a visita a uma página do portal (só a soma do dia). */
+    public function pageVisit(Request $r): JsonResponse
+    {
+        $d = $r->validate(['page' => ['required_without:city', Rule::in(array_keys(BtCatalog::PAGES))], 'city' => ['nullable', 'string', 'max:60']]);
+        $this->metrics->page(isset($d['city']) ? 'cidade-'.$this->findCity($d['city'])->municipality_id : $d['page'], $r->ip(), $r->userAgent());
+
+        return response()->json(['ok' => true]);
     }
 
     private function filtered(array $f): Builder
@@ -116,6 +147,9 @@ class BotecosController extends Controller
                 $q->where($k, $f[$k]);
             }
         }
+        if (! empty($f['city'])) {
+            $q->whereIn('municipality_id', City::where('slug', $f['city'])->select('municipality_id'));
+        }
         if (! empty($f['uf'])) {
             $q->whereHas('municipality', fn ($m) => $m->where('uf', strtoupper($f['uf'])));
         }
@@ -131,7 +165,7 @@ class BotecosController extends Controller
 
     private function filters(Request $r): array
     {
-        return $r->validate(['q' => ['nullable', 'string', 'max:80'], 'category' => ['nullable', 'string', 'max:60'], 'uf' => ['nullable', 'alpha', 'size:2'], 'municipality_id' => ['nullable', 'integer'],
+        return $r->validate(['q' => ['nullable', 'string', 'max:80'], 'category' => ['nullable', 'string', 'max:60'], 'uf' => ['nullable', 'alpha', 'size:2'], 'city' => ['nullable', 'string', 'max:60'], 'municipality_id' => ['nullable', 'integer'],
             'administrative_region_id' => ['nullable', 'integer'], 'neighborhood' => ['nullable', 'string', 'max:120'], 'delivery' => ['nullable', 'boolean'], 'contest' => ['nullable', 'boolean'], 'open_now' => ['nullable', 'boolean'],
             'lat' => ['nullable', 'required_with:lng', 'numeric', 'between:-34,6'], 'lng' => ['nullable', 'required_with:lat', 'numeric', 'between:-75,-28'], 'radius_km' => ['nullable', 'numeric', 'between:1,50'],
             'sort' => ['nullable', 'in:near,new,name'], 'page' => ['nullable', 'integer', 'between:1,500']]);
@@ -228,7 +262,7 @@ class BotecosController extends Controller
 
     public function editions(): JsonResponse
     {
-        return response()->json(['data' => Edition::with('municipality:id,name,uf', 'categories')->where('status', '!=', 'draft')->orderByDesc('year')->orderByDesc('id')->get()->map(fn ($e) => BtView::edition($e))]);
+        return response()->json(['data' => Edition::with('municipalities:id,name,uf', 'categories')->where('status', '!=', 'draft')->orderByDesc('year')->orderByDesc('id')->get()->map(fn ($e) => BtView::edition($e))]);
     }
 
     public function edition(string $slug): JsonResponse
@@ -246,7 +280,7 @@ class BotecosController extends Controller
             throw new TrackingException('not_found', 'Certificado não encontrado. Confira o código.', 404);
         }
 
-        return ['code' => $code, 'kind' => $a ? 'award' : 'participation', 'title' => $a?->title, 'position' => $a?->prize?->place_position, 'place' => $en->place->name, 'place_slug' => $en->place->status === 'published' ? $en->place->slug : null,
+        return ['code' => $code, 'kind' => $a ? 'award' : 'participation', 'title' => $a?->title, 'position' => $a?->prize?->place_position, 'position_in' => $a?->prize?->per_city ? $en->place->municipality?->name : ($a?->prize?->edition_category_id ? $en->category?->name : null), 'place' => $en->place->name, 'place_slug' => $en->place->status === 'published' ? $en->place->slug : null,
             'city' => $en->place->municipality ? "{$en->place->municipality->name}/{$en->place->municipality->uf}" : null, 'dish' => $en->dish_name, 'category' => $en->category?->name, 'edition' => $en->edition->name, 'year' => $en->edition->year,
             'edition_slug' => $en->edition->slug, 'issued_at' => ($a ? $en->edition->results_at : $en->approved_at)?->toIso8601String()];
     }
@@ -330,6 +364,21 @@ class BotecosController extends Controller
             'sameAs' => array_values(array_filter([$p->instagram ? "https://www.instagram.com/{$p->instagram}/" : null, $p->facebook])) ?: null]);
     }
 
+    /** GET /botecos/og/cidade/{slug} — prévia da página da cidade, com a lista de lugares em texto. */
+    public function ogCity(string $slug): Response
+    {
+        $c = $this->findCity($slug);
+        $full = "{$c->municipality?->name}/{$c->municipality?->uf}";
+        $e = fn (?string $v) => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $places = Place::with('category:id,name')->where('status', 'published')->where('municipality_id', $c->municipality_id)->orderBy('name')->limit(200)->get();
+        $body = '<h1>'.$e("Botecos de {$c->municipality?->name}").'</h1><p>'.$e($c->intro).'</p><ul>'
+            .$places->map(fn ($p) => '<li><a href="'.$e(BtView::site("/estabelecimento/{$p->slug}")).'">'.$e($p->name).'</a> '.$e(implode(', ', array_filter([$p->category?->name, $p->neighborhood]))).'</li>')->implode('').'</ul>';
+
+        return OgHtml::render($this->siteInfo(), ['type' => 'website', 'title' => "Botecos de {$full}", 'page_title' => "Bares, restaurantes e botecos em {$full} | Botecos da Quebrada",
+            'description' => $c->intro ?: "Onde comer em {$c->municipality?->name}: bares, restaurantes e lanches com cardápio, horário, mapa e WhatsApp.", 'url' => BtView::site("/{$c->slug}"), 'body' => $body]
+            + $this->image($places->firstWhere('cover_path', '!=', null)?->cover_path, "Botecos de {$full}"));
+    }
+
     /** GET /botecos/og/concurso/{slug} */
     public function ogEdition(string $slug): Response
     {
@@ -345,6 +394,9 @@ class BotecosController extends Controller
         $xml = Cache::remember('bt:sitemap', 900, function () {
             $u = fn (string $path, ?string $mod = null) => '<url><loc>'.htmlspecialchars(BtView::site($path), ENT_XML1).'</loc>'.($mod ? "<lastmod>{$mod}</lastmod>" : '').'</url>';
             $out = $u('/').$u('/estabelecimentos').$u('/mapa').$u('/concurso').$u('/cadastrar');
+            foreach (City::where('active', true)->orderBy('position')->pluck('slug') as $s) {
+                $out .= $u("/{$s}");
+            }
             foreach (Category::where('active', true)->orderBy('position')->pluck('slug') as $s) {
                 $out .= $u("/categoria/{$s}");
             }

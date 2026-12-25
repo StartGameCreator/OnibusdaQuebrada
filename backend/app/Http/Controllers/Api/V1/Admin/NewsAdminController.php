@@ -263,7 +263,7 @@ class NewsAdminController extends Controller
 
     public function tips(Request $request): JsonResponse
     {
-        $this->writer($request);
+        abort_unless(NewsWorkflow::isNewsroom($request->user()), 403);
         $rows = NewsTip::with(['user:id,name,email', 'municipality:id,name'])
             ->when($request->filled('status'), fn ($q) => $q->where('status', (string) $request->input('status')))
             ->latest()->limit(200)->get();
@@ -279,7 +279,7 @@ class NewsAdminController extends Controller
 
     public function updateTip(Request $request, NewsTip $tip): JsonResponse
     {
-        $this->writer($request);
+        abort_unless(NewsWorkflow::isNewsroom($request->user()), 403);
         $data = $request->validate(['status' => ['required', Rule::in(NewsTip::STATUSES)], 'news_article_id' => ['nullable', 'integer', 'exists:news_articles,id']]);
         $tip->update([...$data, 'handled_by' => $request->user()->id]);
 

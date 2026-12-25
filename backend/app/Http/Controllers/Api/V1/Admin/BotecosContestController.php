@@ -22,7 +22,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 
-/** Organização do concurso Comida de Botecos (ADR-100): só superadministrador e administrador do Botecos. */
+/**
+ * Organização do concurso Comida de Boteco (ADR-100): superadministrador e administrador do Botecos. O coordenador
+ * municipal (ADR-101) só vê os inscritos e organiza as visitas da própria cidade, sem acesso a notas, regras e resultado.
+ */
 class BotecosContestController extends Controller
 {
     public function __construct(private readonly ContestService $contest, private readonly EvaluationService $evaluations, private readonly AuditLogger $audit) {}
@@ -34,20 +37,39 @@ class BotecosContestController extends Controller
         return $r->user()->id;
     }
 
+    /** @return array{0: int, 1: int[]|null} pessoa e municípios (null = todos) */
+    private function visitGuard(Request $r): array
+    {
+        abort_unless(BtAccess::staff($r->user(), 'visits'), 403);
+
+        return [$r->user()->id, BtAccess::scope($r->user(), 'visits')];
+    }
+
+    /** Visita da cidade da pessoa; coordenador não mexe na agenda do próprio estabelecimento. */
+    private function visit(Request $r, int $id): Visit
+    {
+        [$by, $cities] = $this->visitGuard($r);
+        $v = Visit::with('edition', 'entry.place')->findOrFail($id);
+        BtAccess::city($r->user(), 'visits', $v->entry->place->municipality_id);
+        abort_if($cities !== null && $v->entry->place->owner_user_id === $by, 403, 'Outra pessoa da organização cuida das visitas do seu estabelecimento.');
+
+        return $v;
+    }
+
     private static function out(Edition $e): array
     {
-        $e->loadMissing('municipality', 'categories');
+        $e->loadMissing('municipalities', 'categories');
 
-        return BtView::edition($e) + ['status' => $e->status, 'rules' => $e->rules, 'live_ranking' => $e->live_ranking, 'min_visits' => $e->min_visits, 'weights' => Scoring::weights($e->weights), 'tiebreakers' => Scoring::tiebreakers($e->tiebreakers)];
+        return BtView::edition($e) + ['status' => $e->status, 'municipality_ids' => $e->municipalities->pluck('id'), 'rules' => $e->rules, 'live_ranking' => $e->live_ranking, 'min_visits' => $e->min_visits, 'weights' => Scoring::weights($e->weights), 'tiebreakers' => Scoring::tiebreakers($e->tiebreakers)];
     }
 
     public function editions(Request $r): JsonResponse
     {
-        $this->guard($r);
-        $list = Edition::with('municipality', 'categories')->withCount(['entries', 'jurors' => fn ($q) => $q->where('status', '!=', 'removed'), 'evaluations' => fn ($q) => $q->whereNull('voided_at')])->orderByDesc('year')->orderByDesc('id')->get();
+        $this->visitGuard($r);
+        $list = Edition::with('municipalities', 'categories')->withCount(['entries', 'jurors' => fn ($q) => $q->where('status', '!=', 'removed'), 'evaluations' => fn ($q) => $q->whereNull('voided_at')])->orderByDesc('year')->orderByDesc('id')->get();
 
         return response()->json(['data' => $list->map(fn ($e) => self::out($e) + ['entries' => $e->entries_count, 'jurors' => $e->jurors_count, 'evaluations' => $e->evaluations_count]),
-            'meta' => ['criteria' => collect(Scoring::CRITERIA)->map(fn ($c) => $c[0]), 'tiebreakers' => Scoring::TIEBREAKERS]]);
+            'meta' => ['perms' => BtAccess::perms($r->user()), 'criteria' => collect(Scoring::CRITERIA)->map(fn ($c) => $c[0]), 'tiebreakers' => Scoring::TIEBREAKERS]]);
     }
 
     public function saveEdition(Request $r, ?int $id = null): JsonResponse
@@ -55,10 +77,10 @@ class BotecosContestController extends Controller
         $by = $this->guard($r);
         $date = ['required', 'date_format:Y-m-d'];
         $d = $r->validate(['name' => ['required', 'string', 'max:120'], 'year' => ['required', 'integer', 'between:2024,2100'], 'summary' => ['nullable', 'string', 'max:400'], 'rules' => ['nullable', 'string', 'max:40000'],
-            'municipality_id' => ['nullable', 'integer', 'exists:municipalities,id'], 'entries_from' => $date, 'entries_until' => $date, 'visits_from' => $date, 'visits_until' => $date, 'live_ranking' => ['required', 'boolean'],
+            'municipality_ids' => ['nullable', 'array', 'max:60'], 'municipality_ids.*' => ['integer', 'exists:bt_cities,municipality_id'], 'entries_from' => $date, 'entries_until' => $date, 'visits_from' => $date, 'visits_until' => $date, 'live_ranking' => ['required', 'boolean'],
             'min_visits' => ['required', 'integer', 'between:1,20'], 'weights' => ['nullable', 'array'], 'weights.*' => ['integer', 'between:1,10'], 'tiebreakers' => ['nullable', 'array'], 'tiebreakers.*' => [Rule::in(array_keys(Scoring::TIEBREAKERS))],
             'categories' => ['required', 'array', 'between:1,20'], 'categories.*.id' => ['nullable', 'integer'], 'categories.*.name' => ['required', 'string', 'max:80']]);
-        $e = $this->contest->saveEdition($d + ['municipality_id' => null], $by, $id ? Edition::findOrFail($id) : null);
+        $e = $this->contest->saveEdition($d, $by, $id ? Edition::findOrFail($id) : null);
 
         return response()->json(['data' => self::out($e)], $id ? 200 : 201);
     }
@@ -83,8 +105,8 @@ class BotecosContestController extends Controller
 
     public function entries(Request $r, int $id): JsonResponse
     {
-        $this->guard($r);
-        $rows = Entry::with('place.municipality', 'category')->withCount(['visits', 'visits as done_count' => fn ($q) => $q->where('status', 'done')])->where('edition_id', $id)->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")->orderBy('id')->get();
+        [, $cities] = $this->visitGuard($r);
+        $rows = Entry::with('place.municipality', 'category')->when($cities !== null, fn ($q) => $q->whereHas('place', fn ($p) => $p->whereIn('municipality_id', $cities)))->withCount(['visits', 'visits as done_count' => fn ($q) => $q->where('status', 'done')])->where('edition_id', $id)->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")->orderBy('id')->get();
 
         return response()->json(['data' => $rows->map(fn (Entry $e) => BtView::entry($e) + ['status' => $e->status, 'review_note' => $e->review_note, 'visits' => $e->visits_count, 'done' => $e->done_count, 'created_at' => $e->created_at->toIso8601String()])]);
     }
@@ -102,10 +124,10 @@ class BotecosContestController extends Controller
 
     public function jurors(Request $r, int $id): JsonResponse
     {
-        $this->guard($r);
+        [, $cities] = $this->visitGuard($r);
         $rows = Juror::withCount(['visits', 'visits as done_count' => fn ($q) => $q->where('status', 'done')])->where('edition_id', $id)->where('status', '!=', 'removed')->orderBy('name')->get();
 
-        return response()->json(['data' => $rows->map(fn (Juror $j) => ['id' => $j->id, 'name' => $j->name, 'email' => $j->invited_email, 'status' => $j->status, 'visits' => $j->visits_count, 'done' => $j->done_count])]);
+        return response()->json(['data' => $rows->map(fn (Juror $j) => ['id' => $j->id, 'name' => $j->name, 'email' => $cities === null ? $j->invited_email : null, 'status' => $j->status, 'visits' => $j->visits_count, 'done' => $j->done_count])]);
     }
 
     public function inviteJuror(Request $r, int $id): JsonResponse
@@ -126,41 +148,40 @@ class BotecosContestController extends Controller
 
     public function visits(Request $r, int $id): JsonResponse
     {
-        $this->guard($r);
-        $rows = Visit::with('entry.place', 'juror')->where('edition_id', $id)->orderByRaw('CASE WHEN scheduled_for IS NULL THEN 1 ELSE 0 END')->orderBy('scheduled_for')->orderBy('id')->get();
+        [, $cities] = $this->visitGuard($r);
+        $rows = Visit::with('entry.place.municipality:id,name', 'juror')->when($cities !== null, fn ($q) => $q->whereHas('entry.place', fn ($p) => $p->whereIn('municipality_id', $cities)))->where('edition_id', $id)->orderByRaw('CASE WHEN scheduled_for IS NULL THEN 1 ELSE 0 END')->orderBy('scheduled_for')->orderBy('id')->get();
 
         return response()->json(['data' => $rows->map(fn (Visit $v) => ['id' => $v->id, 'status' => $v->status, 'scheduled_for' => $v->scheduled_for?->format('Y-m-d'), 'juror' => $v->juror->name, 'juror_id' => $v->juror_id,
-            'entry_id' => $v->entry_id, 'place' => $v->entry->place->name, 'neighborhood' => $v->entry->place->neighborhood, 'dish' => $v->entry->dish_name])]);
+            'entry_id' => $v->entry_id, 'place' => $v->entry->place->name, 'neighborhood' => $v->entry->place->neighborhood, 'city' => $v->entry->place->municipality?->name, 'dish' => $v->entry->dish_name])]);
     }
 
     public function assignVisits(Request $r, int $id): JsonResponse
     {
-        $by = $this->guard($r);
+        [$by, $cities] = $this->visitGuard($r);
         $d = $r->validate(['entry_ids' => ['required', 'array', 'max:500'], 'entry_ids.*' => ['integer'], 'juror_ids' => ['required', 'array', 'max:100'], 'juror_ids.*' => ['integer'], 'scheduled_for' => ['nullable', 'date_format:Y-m-d']]);
 
-        return response()->json(['data' => ['created' => $this->contest->assign(Edition::findOrFail($id), $d['entry_ids'], $d['juror_ids'], $d['scheduled_for'] ?? null, $by)]], 201);
+        return response()->json(['data' => ['created' => $this->contest->assign(Edition::findOrFail($id), $d['entry_ids'], $d['juror_ids'], $d['scheduled_for'] ?? null, $by, $cities)]], 201);
     }
 
     public function distributeVisits(Request $r, int $id): JsonResponse
     {
-        $by = $this->guard($r);
+        [$by, $cities] = $this->visitGuard($r);
         $d = $r->validate(['per_entry' => ['required', 'integer', 'between:1,20']]);
 
-        return response()->json(['data' => ['created' => $this->contest->distribute(Edition::findOrFail($id), $d['per_entry'], $by)]], 201);
+        return response()->json(['data' => ['created' => $this->contest->distribute(Edition::findOrFail($id), $d['per_entry'], $by, $cities)]], 201);
     }
 
     public function scheduleVisit(Request $r, int $visit): JsonResponse
     {
-        $by = $this->guard($r);
+        $v = $this->visit($r, $visit);
         $d = $r->validate(['scheduled_for' => ['present', 'nullable', 'date_format:Y-m-d']]);
 
-        return response()->json(['data' => ['scheduled_for' => $this->contest->scheduleVisit(Visit::with('edition')->findOrFail($visit), $d['scheduled_for'], $by)->scheduled_for?->format('Y-m-d')]]);
+        return response()->json(['data' => ['scheduled_for' => $this->contest->scheduleVisit($v, $d['scheduled_for'], $r->user()->id)->scheduled_for?->format('Y-m-d')]]);
     }
 
     public function removeVisit(Request $r, int $visit): JsonResponse
     {
-        $by = $this->guard($r);
-        $this->contest->removeVisit(Visit::with('edition')->findOrFail($visit), $by);
+        $this->contest->removeVisit($this->visit($r, $visit), $r->user()->id);
 
         return response()->json(['ok' => true]);
     }
@@ -197,7 +218,7 @@ class BotecosContestController extends Controller
         ['rows' => $rows, 'waiting' => $waiting] = $this->contest->ranking($e);
         $visits = Visit::where('edition_id', $id)->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
 
-        return response()->json(['data' => ['rows' => $rows->map(fn ($x) => ['position' => $x['position'], 'category_position' => $x['category_position'], 'score' => $x['total'], 'criteria' => $x['criteria'], 'visits' => $x['visits'], 'tied' => $x['tied'],
+        return response()->json(['data' => ['rows' => $rows->map(fn ($x) => ['position' => $x['position'], 'category_position' => $x['category_position'], 'city_position' => $x['city_position'], 'score' => $x['total'], 'criteria' => $x['criteria'], 'visits' => $x['visits'], 'tied' => $x['tied'],
             'tiebreak' => $x['tiebreak'] ? Scoring::TIEBREAKERS[$x['tiebreak']] : null] + BtView::entry($x['entry'])),
             'waiting' => $waiting->map(fn ($x) => BtView::entry($x)), 'visits' => ['done' => (int) ($visits['done'] ?? 0), 'assigned' => (int) ($visits['assigned'] ?? 0)], 'phase' => $e->phase(), 'broken' => $this->evaluations->verify($e)]]);
     }
@@ -234,7 +255,7 @@ class BotecosContestController extends Controller
     {
         $by = $this->guard($r);
         $d = $r->validate(['title' => ['required', 'string', 'max:120'], 'kind' => ['required', Rule::in(array_keys(BtCatalog::PRIZE_KINDS))], 'description' => ['nullable', 'string', 'max:800'], 'conditions' => ['nullable', 'string', 'max:800'],
-            'edition_category_id' => ['nullable', 'integer'], 'sponsor_id' => ['nullable', 'integer', 'exists:bt_sponsors,id'], 'place_position' => ['nullable', 'integer', 'between:1,50'], 'featured_days' => ['nullable', 'integer', 'between:1,730']]);
+            'edition_category_id' => ['nullable', 'integer'], 'sponsor_id' => ['nullable', 'integer', 'exists:bt_sponsors,id'], 'place_position' => ['nullable', 'integer', 'between:1,50'], 'per_city' => ['nullable', 'boolean'], 'featured_days' => ['nullable', 'integer', 'between:1,730']]);
         $p = $this->contest->savePrize(Edition::findOrFail($id), $d, $by, $prize);
 
         return response()->json(['data' => BtView::prize($p->load('category', 'sponsor'))], $prize ? 200 : 201);

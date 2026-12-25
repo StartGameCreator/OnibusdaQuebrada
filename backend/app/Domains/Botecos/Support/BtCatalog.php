@@ -9,12 +9,18 @@ final class BtCatalog
 {
     /** Quem faz o quê no painel administrativo (além do superadministrador, que faz tudo). */
     public const PERMS = [
-        'places' => ['boteco_admin', 'moderator'],                    // aprovar, suspender, editar, tirar foto do ar
+        'places' => ['boteco_admin', 'moderator', 'boteco_coordinator'],   // aprovar, suspender, editar, tirar foto do ar
         'catalog' => ['boteco_admin'],                                // categorias, bairros e regiões
         'sponsors' => ['boteco_admin', 'commercial_manager'],         // patrocinadores, planos e destaques
         'contest' => ['boteco_admin'],                                // edições, jurados, visitas, notas, resultado e prêmios
+        'visits' => ['boteco_admin', 'boteco_coordinator'],           // inscritos e agenda dos jurados, sem ver notas
+        'region' => ['boteco_admin', 'commercial_manager', 'boteco_coordinator'],   // indicadores por município
+        'team' => ['boteco_admin'],                                   // cidades atendidas e coordenadores
         'reports' => ['boteco_admin', 'commercial_manager'],
     ];
+
+    /** Páginas do portal com visitas contadas (além das cidades e dos estabelecimentos). */
+    public const PAGES = ['inicio' => 'Início', 'busca' => 'Busca', 'mapa' => 'Mapa', 'concurso' => 'Concurso'];
 
     public const PAYMENTS = ['dinheiro' => 'Dinheiro', 'pix' => 'Pix', 'debito' => 'Cartão de débito', 'credito' => 'Cartão de crédito', 'vale' => 'Vale-refeição'];
 

@@ -28,6 +28,7 @@ const RADIO = ['radio_admin']
 const NEWS = ['news_editor', 'news_reporter']
 const WOOD = ['woodwork_admin']
 const BOTECO = ['boteco_admin']
+const BOTECO_CITY = ['boteco_admin', 'boteco_coordinator']
 const SUPER: string[] = []
 
 const LOJAS = ECOSYSTEM.lojas.url
@@ -98,7 +99,7 @@ export const SECTORS: Sector[] = [
   },
   {
     key: 'noticias', group: 'Comunicação e cultura', label: 'Notícias e Política', short: 'Notícias', icon: Newspaper, site: ECOSYSTEM.noticias.url, screens: [
-      { to: '/admin/noticias', icon: Newspaper, label: 'Redação', roles: NEWS, words: 'política jornal gemini publicar', tabs: [{ aba: 'materias', icon: Newspaper, label: 'Matérias' }, { aba: 'editorias', icon: Tags, label: 'Editorias' }, { aba: 'pautas', icon: Lightbulb, label: 'Pautas dos leitores' }] },
+      { to: '/admin/noticias', icon: Newspaper, label: 'Redação', roles: [...NEWS, 'boteco_coordinator'], words: 'política jornal gemini publicar', tabs: [{ aba: 'materias', icon: Newspaper, label: 'Matérias' }, { aba: 'editorias', icon: Tags, label: 'Editorias', roles: NEWS }, { aba: 'pautas', icon: Lightbulb, label: 'Pautas dos leitores', roles: NEWS }] },
       { to: '/admin/reunioes', icon: Video, label: 'Reuniões (Google Meet)', roles: NEWS, words: 'ata pauta tarefas' },
       { to: ECOSYSTEM.politica.url, icon: Landmark, label: 'Abrir o portal de Política', roles: NEWS },
     ],
@@ -106,7 +107,7 @@ export const SECTORS: Sector[] = [
   {
     key: 'eventos', group: 'Comunicação e cultura', label: 'Eventos', short: 'Eventos', icon: PartyPopper, site: ECOSYSTEM.eventos.url, screens: [
       { to: '/admin/eventos', icon: ImageOff, label: 'Revisão e remoção de fotos', roles: ['news_editor', 'moderator'], words: 'coberturas agenda parceiros fotógrafos comentários lgpd' },
-      { to: `${ECOSYSTEM.eventos.url}/painel`, icon: Camera, label: 'Publicar coberturas e eventos', roles: NEWS, words: 'fotos galeria flyer' },
+      { to: `${ECOSYSTEM.eventos.url}/painel`, icon: Camera, label: 'Publicar coberturas e eventos', roles: [...NEWS, 'boteco_coordinator'], words: 'fotos galeria flyer' },
     ],
   },
   {
@@ -119,14 +120,15 @@ export const SECTORS: Sector[] = [
   },
   {
     key: 'botecos', group: 'Comunicação e cultura', label: 'Botecos', short: 'Botecos', icon: Beer, site: ECOSYSTEM.botecos.url, screens: [
-      { to: '/admin/botecos', icon: Beer, label: 'Guia de bares e restaurantes', roles: ['boteco_admin', 'moderator', 'commercial_manager'], words: 'gastronomia comida lanchonete', tabs: [
+      { to: '/admin/botecos', icon: Beer, label: 'Guia de bares e restaurantes', roles: ['boteco_admin', 'boteco_coordinator', 'moderator', 'commercial_manager'], words: 'gastronomia comida lanchonete município', tabs: [
         { aba: 'resumo', icon: ChartColumn, label: 'Indicadores do Botecos' }, { aba: 'estabelecimentos', icon: Store, label: 'Estabelecimentos', words: 'aprovar cadastro fotos suspender' },
+        { aba: 'regiao', icon: MapPinned, label: 'Cidades e coordenadores', roles: BOTECO, words: 'municípios luziânia valparaíso ocidental novo gama região' },
         { aba: 'categorias', icon: Tags, label: 'Categorias e bairros', roles: BOTECO, words: 'regiões' }, { aba: 'patrocinadores', icon: BadgePercent, label: 'Patrocinadores e planos', roles: ['boteco_admin', 'commercial_manager'], words: 'destaque preço cotas' },
         { aba: 'relatorios', icon: FileText, label: 'Relatórios do Botecos', roles: ['boteco_admin', 'commercial_manager'], words: 'planilha csv' },
       ] },
-      { to: '/admin/botecos/concurso', icon: Trophy, label: 'Concurso Comida de Boteco', roles: BOTECO, tabs: [
-        { aba: 'edicao', icon: Settings, label: 'Edição e regulamento' }, { aba: 'inscricoes', icon: ClipboardList, label: 'Inscrições do concurso', words: 'participantes aprovar' }, { aba: 'visitas', icon: Users, label: 'Jurados e visitas', words: 'convidar distribuir' },
-        { aba: 'notas', icon: Star, label: 'Notas e classificação', words: 'fichas ranking resultado vencedores' }, { aba: 'premios', icon: Trophy, label: 'Prêmios e vencedores', words: 'entrega certificado' },
+      { to: '/admin/botecos/concurso', icon: Trophy, label: 'Concurso Comida de Boteco', roles: BOTECO_CITY, tabs: [
+        { aba: 'edicao', icon: Settings, label: 'Edição e regulamento', roles: BOTECO }, { aba: 'inscricoes', icon: ClipboardList, label: 'Inscrições do concurso', words: 'participantes aprovar' }, { aba: 'visitas', icon: Users, label: 'Jurados e visitas', words: 'convidar distribuir' },
+        { aba: 'notas', icon: Star, label: 'Notas e classificação', roles: BOTECO, words: 'fichas ranking resultado vencedores' }, { aba: 'premios', icon: Trophy, label: 'Prêmios e vencedores', roles: BOTECO, words: 'entrega certificado' },
       ] },
     ],
   },

@@ -103,6 +103,14 @@ VITE_REVERB_SCHEME=https
 - [ ] Dar o papel Administrador do Botecos a quem vai aprovar cadastros e organizar o concurso
 - [ ] Entrar com Google no site, cadastrar um estabelecimento de teste, aprovar, abrir a página e mandar o link no WhatsApp para ver a prévia
 
+### Botecos — expansão regional (ADR-101), depois do bloco acima
+- [ ] `php artisan migrate --force` (000084) e `php artisan db:seed --class=RolesAndPermissionsSeeder --force`
+- [ ] Em `/admin/botecos`, aba Cidades e coordenadores, conferir as quatro cidades. Se vierem vazias, os municípios ainda não estavam no banco: `php artisan db:seed --class=BotecosRegionSeeder --force`
+- [ ] Atualizar o nginx com o `production.conf` (prévia das páginas das cidades), `nginx -t` e recarregar
+- [ ] Build do `botecos-web`, do `frontend` e dos outros sites (o atalho do painel passou a reconhecer o coordenador)
+- [ ] Abrir `/luziania`, `/cidade-ocidental`, `/valparaiso-de-goias` e `/novo-gama` e mandar um dos links no WhatsApp para ver a prévia
+- [ ] Dar acesso a cada coordenador municipal pelo painel
+
 ### Nuvemshop — loja do Barbeiros da Quebrada
 - [ ] Criar o app no portal de parceiros Nuvemshop com permissão `read_products` e redirect `https://api.daquebrada.app.br/api/v1/barbeiros/nuvemshop/retorno` → `NUVEMSHOP_APP_ID`, `NUVEMSHOP_CLIENT_SECRET`, `NUVEMSHOP_USER_AGENT` (nome do app + e-mail de contato)
 - [ ] Superadmin → Barbeiros → Loja: Conectar loja e Sincronizar agora; conferir os produtos em `barbeiros.daquebrada.app.br/loja`

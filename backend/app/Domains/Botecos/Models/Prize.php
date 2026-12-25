@@ -9,7 +9,12 @@ class Prize extends Model
 {
     protected $table = 'bt_prizes';
 
-    protected $fillable = ['edition_id', 'edition_category_id', 'sponsor_id', 'place_position', 'kind', 'title', 'description', 'conditions', 'featured_days', 'position'];
+    protected $fillable = ['edition_id', 'edition_category_id', 'sponsor_id', 'place_position', 'per_city', 'kind', 'title', 'description', 'conditions', 'featured_days', 'position'];
+
+    protected function casts(): array
+    {
+        return ['per_city' => 'boolean'];
+    }
 
     public function edition(): BelongsTo
     {

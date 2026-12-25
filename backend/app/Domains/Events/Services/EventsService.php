@@ -40,7 +40,18 @@ class EventsService
 
     public function canCreate(User $u): bool
     {
-        return $this->isTeam($u) || (bool) $this->partnerOf($u)?->approved();
+        return $this->isTeam($u) || $u->hasRole(RoleSlug::BotecoCoordinator) || (bool) $this->partnerOf($u)?->approved();
+    }
+
+    /** Coordenador municipal do Botecos (ADR-101) divulga só a própria cidade, sempre com revisão da equipe. */
+    private function ownCity(User $u, mixed $municipalityId): void
+    {
+        if ($this->isTeam($u) || $this->partnerOf($u)?->approved()) {
+            return;
+        }
+        if (! $u->roles->where('slug', RoleSlug::BotecoCoordinator->value)->contains(fn ($r) => (int) $r->pivot->municipality_id === (int) $municipalityId)) {
+            throw new TrackingException('other_city', 'Escolha um município da sua coordenação.', 403);
+        }
     }
 
     public function owns(User $u, Model $m): bool
@@ -96,6 +107,7 @@ class EventsService
         if (! $this->canCreate($u)) {
             throw new TrackingException('not_partner', 'Só a equipe e parceiros aprovados divulgam eventos.', 403);
         }
+        $this->ownCity($u, $d['municipality_id']);
         $ticket = null;
         if (! empty($d['ticket_url']) && ! ($ticket = EventCatalog::ticketUrl($d['ticket_url']))) {
             throw new TrackingException('ticket_host', 'Link de ingresso só de plataformas conhecidas (Sympla, Ingresse, Eventim, Shotgun, Blueticket, Bilheteria Digital…), com https.', 422);
@@ -128,6 +140,7 @@ class EventsService
         if (! $this->canCreate($u)) {
             throw new TrackingException('not_partner', 'Só a equipe e parceiros aprovados publicam coberturas.', 403);
         }
+        $this->ownCity($u, $d['municipality_id'] ?? null);
         $video = null;
         if (trim((string) ($d['video'] ?? '')) !== '' && ! ($video = CourseVideo::parse($d['video']))) {
             throw new TrackingException('invalid_video', 'Não reconheci o vídeo. Aceitamos YouTube, Instagram, TikTok, Facebook, Vimeo, Dailymotion e Google Drive (link completo ou código de incorporar).', 422);

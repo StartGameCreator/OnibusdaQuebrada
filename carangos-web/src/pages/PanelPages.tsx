@@ -302,7 +302,7 @@ export function EditorPage() {
         {lid && m && ['draft', 'paused', 'expired', 'rejected'].includes(m.status) && (
           <div className="flex flex-wrap items-center gap-3">
             <button onClick={() => publish.mutate()} disabled={publish.isPending} className="btn-primary"><Send size={18} /> Publicar anúncio</button>
-            <span className="text-sm text-neutral-600">Fica no ar por 60 dias. O primeiro anúncio de cada conta passa por uma conferência rápida da moderação.</span>
+            <span className="text-sm text-neutral-600">Fica no ar por 60 dias. Se a moderação estiver ligada, alguns anúncios passam por uma conferência rápida antes de ir ao ar.</span>
             {publish.error && <p role="alert" className="w-full rounded bg-red-50 p-2 text-sm text-red-800">{(publish.error as Error).message}</p>}
           </div>
         )}

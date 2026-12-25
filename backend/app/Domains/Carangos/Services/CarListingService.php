@@ -3,6 +3,7 @@
 namespace App\Domains\Carangos\Services;
 
 use App\Domains\Administration\Services\AuditLogger;
+use App\Domains\Administration\Services\PrepublishModeration;
 use App\Domains\Carangos\Models\CarAdvertiser;
 use App\Domains\Carangos\Models\CarBrand;
 use App\Domains\Carangos\Models\CarListing;
@@ -22,7 +23,7 @@ use Illuminate\Support\Str;
  */
 class CarListingService
 {
-    public function __construct(private readonly AuditLogger $audit, private readonly FipeClient $fipe) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly FipeClient $fipe, private readonly PrepublishModeration $moderation) {}
 
     private function fail(string $code, string $msg, int $status = 422): never
     {
@@ -254,6 +255,9 @@ class CarListingService
 
     private function reviewReasons(CarListing $l, CarAdvertiser $a, bool $first): array
     {
+        if (! $this->moderation->on('carangos')) {
+            return []; // análise prévia desligada no painel: vai direto ao ar
+        }
         $median = $this->medianFor($l);
         $ratio = $median ? $l->price_cents / $median : null;
         $new = (bool) $a->created_at?->gt(now()->subDays((int) config('onibus.carangos.new_account_days')));

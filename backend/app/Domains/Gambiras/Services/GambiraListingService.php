@@ -3,6 +3,7 @@
 namespace App\Domains\Gambiras\Services;
 
 use App\Domains\Administration\Services\AuditLogger;
+use App\Domains\Administration\Services\PrepublishModeration;
 use App\Domains\Gambiras\Models\GambiraCategory;
 use App\Domains\Gambiras\Models\GambiraListing;
 use App\Domains\Gambiras\Models\GambiraProfile;
@@ -22,7 +23,7 @@ use Illuminate\Support\Str;
  */
 class GambiraListingService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly PrepublishModeration $moderation) {}
 
     private function fail(string $code, string $msg, int $status = 422): never
     {
@@ -224,6 +225,10 @@ class GambiraListingService
 
     private function reviewReasons(GambiraListing $l, GambiraProfile $p): array
     {
+        if (! $this->moderation->on('gambiras')) {
+            return []; // análise prévia desligada no painel: vai direto ao ar
+        }
+
         return ListingRules::reviewReasons($l->title, $l->description, $l->price_cents, (bool) $p->created_at?->gt(now()->subDays((int) config('onibus.gambiras.new_account_days'))));
     }
 

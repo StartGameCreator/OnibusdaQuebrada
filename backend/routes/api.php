@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\Admin\MarcenariaAdminController;
 use App\Http\Controllers\Api\V1\Admin\MarketingSettingsController;
 use App\Http\Controllers\Api\V1\Admin\MeetingController;
 use App\Http\Controllers\Api\V1\Admin\MessengerModerationController;
+use App\Http\Controllers\Api\V1\Admin\ModerationSettingsController;
 use App\Http\Controllers\Api\V1\Admin\MotoristaAdminController;
 use App\Http\Controllers\Api\V1\Admin\NewsAdminController;
 use App\Http\Controllers\Api\V1\Admin\NewsAiController;
@@ -1637,6 +1638,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             // Chaves do Google: login e mapas (superadmin)
             Route::get('google', [GoogleSettingsController::class, 'show'])->name('google.show');
             Route::put('google', [GoogleSettingsController::class, 'update'])->middleware('throttle:20,1')->name('google.update');
+            // Análise antes de ir ao ar, por setor (superadmin)
+            Route::get('moderacao-previa', [ModerationSettingsController::class, 'show'])->name('moderation-settings.show');
+            Route::put('moderacao-previa', [ModerationSettingsController::class, 'update'])->middleware('throttle:20,1')->name('moderation-settings.update');
             // Logo do site central (superadmin)
             Route::get('brand', [BrandSettingsController::class, 'show'])->name('brand.show');
             Route::post('brand', [BrandSettingsController::class, 'update'])->middleware('throttle:20,1')->name('brand.update');

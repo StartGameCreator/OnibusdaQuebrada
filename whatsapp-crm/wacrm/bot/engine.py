@@ -118,6 +118,9 @@ class BotEngine:
             return Decision(["Por nada! Se precisar de mais alguma coisa, é só mandar mensagem. 😊"], i, state={})
         if i == "humano":
             return Decision([], i, handoff=True, state={})
+        if i == "anunciar":
+            return Decision(["Que bom que você quer anunciar com a gente! Vou passar para a equipe comercial, que confere seu cadastro e "
+                             "explica os planos por aqui."], i, handoff=True, topic="publicidade", state={})
         if i == "faq_list":
             if not faqs:
                 return Decision(["Ainda não temos dúvidas frequentes cadastradas. Envie 0 para falar com um atendente."], "faq", state={})

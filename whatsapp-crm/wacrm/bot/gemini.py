@@ -15,7 +15,7 @@ from wacrm.bot.rules import ORDER_RE, Understanding
 
 log = logging.getLogger("wacrm.gemini")
 
-ALLOWED = ("onibus", "marceneiros_pedido", "marceneiros_orcamento", "jornal", "faq", "humano", "greeting", "thanks", "unknown")
+ALLOWED = ("onibus", "marceneiros_pedido", "marceneiros_orcamento", "jornal", "faq", "humano", "anunciar", "greeting", "thanks", "unknown")
 
 SCHEMA = {
     "type": "OBJECT",
@@ -36,6 +36,7 @@ Escolha UMA intenção:
 - marceneiros_orcamento: quer orçamento ou fazer móveis planejados
 - jornal: notícias do Jornal da Quebrada (news_term = assunto, senão null)
 - faq: a pergunta é respondida por uma das perguntas frequentes abaixo (faq_id = id dela)
+- anunciar: quer anunciar o negócio, publicidade ou patrocínio nos sites da Quebrada
 - humano: pede uma pessoa, reclamação, assunto sensível, ou nada acima serve
 - greeting / thanks / unknown
 Não invente códigos, linhas ou ids. Perguntas frequentes (id: pergunta):

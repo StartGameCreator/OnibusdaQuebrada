@@ -369,6 +369,8 @@ return [
     // WhatsApp CRM (ADR-086): serviço Python em whatsapp-crm/ consulta pedidos por aqui. Gere com: openssl rand -hex 32
     'whatsapp_crm' => [
         'internal_token' => env('WHATSAPP_CRM_INTERNAL_TOKEN'),
+        // Número público do atendimento (só dígitos com DDI, ex.: 5561999990000). Vazio = botões de WhatsApp escondidos.
+        'public_number' => preg_replace('/\D+/', '', (string) env('WHATSAPP_CRM_PUBLIC_NUMBER', '')) ?: null,
     ],
 
     'system_health' => [

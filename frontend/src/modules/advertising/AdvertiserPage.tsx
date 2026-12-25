@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, Pause, Play, RefreshCw, Trash2 } from 'lucide-react'
+import { Copy, MessageCircle, Pause, Play, RefreshCw, Trash2 } from 'lucide-react'
 import { api, apiUpload, ApiError } from '@/services/api'
 import { Loading, PageHeader } from '@/components/States'
+import { maskDoc, validCnpj, validCpf } from './doc'
 
 interface Advertiser { id: number; business_name: string; document: string; category: string; phone: string | null; email: string | null; address: string | null; status: 'pending' | 'approved' | 'rejected' | 'suspended' }
 interface Plan { id: number; name: string; tier: string; price_cents: number; duration_days: number; max_regions: number; placements: string[]; description: string | null }
@@ -29,15 +30,20 @@ const CATEGORY_LABEL: Record<string, string> = {
   supermercado: 'Supermercado', farmacia: 'Farmácia', restaurante: 'Restaurante', lanchonete: 'Lanchonete', academia: 'Academia',
   oficina: 'Oficina', roupas: 'Roupas', eletronicos: 'Eletrônicos', servicos: 'Serviços', comercio: 'Comércio local',
 }
+/** Abre o WhatsApp do atendimento com a mensagem pronta; a pessoa envia e a conversa cai no WhatsApp CRM como anunciante. */
+const salesLink = (number: string, business: string) =>
+  `https://wa.me/${number}?text=${encodeURIComponent(`Olá! Acabei de cadastrar o negócio ${business} no Anuncie conosco e quero anunciar.`)}`
+
 /** Datas vindas da API podem ser "AAAA-MM-DD" ou ISO completo. */
 export const dateBR = (d: string) => new Date(d.slice(0, 10) + 'T12:00').toLocaleDateString('pt-BR')
 
 /** Área do anunciante: cadastro, campanhas, criativos, pagamento, relatório e faturas. */
 export function AdvertiserPage() {
-  const profile = useQuery({ queryKey: ['advertiser', 'profile'], queryFn: () => api<{ data: Advertiser | null; categories: string[] }>('/advertiser/profile') })
+  const profile = useQuery({ queryKey: ['advertiser', 'profile'], queryFn: () => api<{ data: Advertiser | null; categories: string[]; sales_whatsapp?: string | null }>('/advertiser/profile') })
   const [tab, setTab] = useState<'campanhas' | 'nova' | 'faturas' | 'cadastro'>('campanhas')
   if (profile.isLoading) return <Loading />
   const adv = profile.data?.data ?? null
+  const sales = profile.data?.sales_whatsapp ?? null
 
   return (
     <>
@@ -49,6 +55,7 @@ export function AdvertiserPage() {
           <div className="surface p-4 text-sm">
             <p className="font-bold">Cadastro {STATUS_LABEL[adv.status]?.toLowerCase()}</p>
             <p className="mt-1">{adv.status === 'pending' ? 'Nossa equipe comercial vai conferir seus dados. Você será avisado quando puder criar campanhas.' : 'Fale com a equipe comercial para entender a situação do seu cadastro.'}</p>
+            {sales && <a href={salesLink(sales, adv.business_name)} target="_blank" rel="noopener noreferrer" className="btn mt-3 w-full bg-[#25D366] font-bold text-white"><MessageCircle size={18} /> Falar com a equipe comercial no WhatsApp</a>}
             <button className="btn bg-mist dark:bg-neutral-700 mt-3" onClick={() => setTab('cadastro')}>Editar cadastro</button>
           </div>
         ) : (
@@ -79,11 +86,14 @@ function ProfileForm({ adv, categories, onSaved }: { adv: Advertiser | null; cat
     mutationFn: () => api('/advertiser/profile', { method: 'PUT', body: { ...f, phone: f.phone || null, email: f.email || null, address: f.address || null } }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['advertiser'] }); onSaved() },
   })
+  const docDigits = f.document.replace(/\D/g, '')
+  const docBad = (docDigits.length === 11 && !validCpf(docDigits)) || (docDigits.length === 14 && !validCnpj(docDigits))
   return (
-    <form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate() }} className="surface space-y-3 p-4">
+    <form onSubmit={(e: FormEvent) => { e.preventDefault(); if (!docBad) save.mutate() }} className="surface space-y-3 p-4">
       <h2 className="font-bold">{adv ? 'Dados do anunciante' : 'Cadastre seu negócio'}</h2>
       <input className="field" required placeholder="Nome do negócio" value={f.business_name} onChange={(e) => setF({ ...f, business_name: e.target.value })} />
-      <input className="field" required inputMode="numeric" placeholder="CPF ou CNPJ (só números)" value={f.document} onChange={(e) => setF({ ...f, document: e.target.value })} />
+      <input className="field" required inputMode="numeric" maxLength={18} placeholder="CPF ou CNPJ" aria-invalid={docBad} value={f.document} onChange={(e) => { const d = e.target.value.replace(/\D/g, ''); setF({ ...f, document: maskDoc(d, d.length > 11 ? 'cnpj' : 'cpf') }) }} />
+      {docBad && <p role="alert" className="-mt-2 text-xs text-red-600">{docDigits.length === 11 ? 'CPF' : 'CNPJ'} inválido. Confira os números.</p>}
       <select className="field" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
         {categories.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c] ?? c}</option>)}
       </select>

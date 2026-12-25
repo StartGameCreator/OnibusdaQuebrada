@@ -4,8 +4,8 @@
   "description": "Bares, restaurantes e comida boa da quebrada, com cardápio, mapa, WhatsApp e o concurso de comida de boteco.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#5A0F1C",
-  "theme_color": "#5A0F1C",
+  "background_color": "#F2F2F2",
+  "theme_color": "#FFD500",
   "lang": "pt-BR",
   "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

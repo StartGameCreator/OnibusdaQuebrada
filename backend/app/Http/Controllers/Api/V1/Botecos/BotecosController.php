@@ -266,12 +266,12 @@ class BotecosController extends Controller
         $name = mb_strlen($c['place']) > 26 ? mb_substr($c['place'], 0, 25).'…' : $c['place'];
         $size = mb_strlen($name) > 18 ? 24 : 30;
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="800" height="800" role="img" aria-label="'.$e("{$top}: {$c['place']} · {$c['edition']}").'">'
-            .'<circle cx="200" cy="200" r="196" fill="#F6B31B"/><circle cx="200" cy="200" r="184" fill="#5A0F1C"/><circle cx="200" cy="200" r="168" fill="none" stroke="#F6B31B" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>'
-            .'<g transform="translate(163 52)" fill="#F6B31B"><path d="M6 22h48v58a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8z"/><path d="M54 34h8a12 12 0 0 1 12 12v14a12 12 0 0 1-12 12h-8v-9h6a5 5 0 0 0 5-5V48a5 5 0 0 0-5-5h-6z"/><path fill="#FFF6E3" d="M4 24a11 11 0 0 1 9-17 14 14 0 0 1 25-2 11 11 0 0 1 18 9 8 8 0 0 1 0 12H8z"/></g>'
-            .'<g font-family="Arial Black, Arial, sans-serif" text-anchor="middle" font-weight="900"><text x="200" y="188" font-size="38" fill="#FFF6E3" letter-spacing="1">'.$top.'</text>'
-            .'<text x="200" y="230" font-size="'.$size.'" fill="#F6B31B">'.$e($name).'</text>'
-            .'<text x="200" y="268" font-size="17" fill="#FFF6E3" font-weight="700">'.$e(mb_substr((string) $c['edition'], 0, 34)).'</text><text x="200" y="306" font-size="28" fill="#FFF6E3">'.$c['year'].'</text>'
-            .'<text x="200" y="334" font-size="13" fill="#F6B31B" font-weight="700">'.$e($c['code']).'</text></g></svg>';
+            .'<circle cx="200" cy="200" r="196" fill="#FFD500"/><circle cx="200" cy="200" r="184" fill="#171717"/><circle cx="200" cy="200" r="168" fill="none" stroke="#FFD500" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>'
+            .'<g transform="translate(163 52)" fill="#FFD500"><path d="M6 22h48v58a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8z"/><path d="M54 34h8a12 12 0 0 1 12 12v14a12 12 0 0 1-12 12h-8v-9h6a5 5 0 0 0 5-5V48a5 5 0 0 0-5-5h-6z"/><path fill="#FFFFFF" d="M4 24a11 11 0 0 1 9-17 14 14 0 0 1 25-2 11 11 0 0 1 18 9 8 8 0 0 1 0 12H8z"/></g>'
+            .'<g font-family="Arial Black, Arial, sans-serif" text-anchor="middle" font-weight="900"><text x="200" y="188" font-size="38" fill="#FFFFFF" letter-spacing="1">'.$top.'</text>'
+            .'<text x="200" y="230" font-size="'.$size.'" fill="#FFD500">'.$e($name).'</text>'
+            .'<text x="200" y="268" font-size="17" fill="#FFFFFF" font-weight="700">'.$e(mb_substr((string) $c['edition'], 0, 34)).'</text><text x="200" y="306" font-size="28" fill="#FFFFFF">'.$c['year'].'</text>'
+            .'<text x="200" y="334" font-size="13" fill="#FFD500" font-weight="700">'.$e($c['code']).'</text></g></svg>';
 
         return response($svg, 200, ['Content-Type' => 'image/svg+xml; charset=UTF-8', 'Cache-Control' => 'public, max-age=3600', 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "default-src 'none'"]);
     }

@@ -11,7 +11,7 @@ const ADMIN_ROLES = ['super_admin', 'regional_admin', 'transport_company', 'flee
 /**
  * Atalho do menu lateral para o painel de controle, só para quem é da equipe. Abre o painel já
  * conectado com um código de uso único. Esconder aqui é conforto: quem autoriza é o servidor.
- * Arquivo idêntico nos 12 sites com menu lateral.
+ * Arquivo idêntico nos 13 sites com menu lateral.
  */
 export function AdminAccess() {
   const token = useAuthStore((s) => s.token)

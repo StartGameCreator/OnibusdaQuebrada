@@ -23,7 +23,7 @@ export function AuthCallbackPage() {
   }, [params, navigate, setToken])
   return (
     <section className="mx-auto max-w-md px-4 py-24 text-center">
-      {error ? <><p className="font-semibold text-red">{error}</p><a href={googleLoginUrl()} className="btn-wine mt-5">Tentar de novo</a><p className="mt-4"><Link to="/" className="text-sm underline">Voltar ao início</Link></p></> : <Spinner label="Entrando…" />}
+      {error ? <><p className="font-semibold text-alert">{error}</p><a href={googleLoginUrl()} className="btn-dark mt-5">Tentar de novo</a><p className="mt-4"><Link to="/" className="text-sm underline">Voltar ao início</Link></p></> : <Spinner label="Entrando…" />}
     </section>
   )
 }

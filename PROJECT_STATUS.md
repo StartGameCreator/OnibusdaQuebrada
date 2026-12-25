@@ -2,7 +2,7 @@
 
 Atualizado em 25/12/2026.
 
-> **25/12/2026 — Botecos da Quebrada (ADR-100):** site novo em `botecos-web/` com guia de bares e restaurantes, mapa, cardápio, WhatsApp e painel do lojista, mais o concurso Comida de Boteco's com inscrição, jurados pelo celular, notas protegidas, classificação, prêmios e certificados. Equipe em `/admin/botecos`. 12 testes do Botecos verdes. Precisa de `php artisan migrate` (000083), DNS e certificado antes de publicar. Guia em `docs/BOTECOS_DA_QUEBRADA.md`.
+> **25/12/2026 — Botecos da Quebrada (ADR-100):** site novo em `botecos-web/` com guia de bares e restaurantes, mapa, cardápio, WhatsApp e painel do lojista, mais o concurso Comida de Boteco's com inscrição, jurados pelo celular, notas protegidas, classificação, prêmios e certificados. Equipe em `/admin/botecos`. Mesma identidade visual dos outros sites, com menu lateral e mosaico do ecossistema. 12 testes do Botecos verdes. Precisa de `php artisan migrate` (000083), DNS e certificado antes de publicar. Guia em `docs/BOTECOS_DA_QUEBRADA.md`.
 
 > **24/12/2026 — situação do anúncio no Carangos:** o vendedor vê, no painel e na edição, se o anúncio é rascunho (falta publicar), espera a moderação, foi recusado, está pausado ou venceu, e o que fazer. A liberação é em `/admin/carangos`, aba Em análise.
 

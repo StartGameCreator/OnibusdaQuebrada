@@ -28,7 +28,7 @@ export function PointMap({ lat, lng, label, onPick, className = 'h-64' }: { lat:
   useEffect(() => {
     if (!el.current) return
     const m = newMap(el.current, [lng, lat], 16, !editable); map.current = m
-    const k = new maplibregl.Marker({ color: '#C22820', draggable: editable }).setLngLat([lng, lat]).addTo(m); marker.current = k
+    const k = new maplibregl.Marker({ color: '#171717', draggable: editable }).setLngLat([lng, lat]).addTo(m); marker.current = k
     if (editable) {
       const send = () => { const p = k.getLngLat(); cb.current?.(p.lat, p.lng) }
       k.on('dragend', send)
@@ -67,13 +67,13 @@ export function PlacesMap({ points, me, onOpen }: { points: MapPoint[]; me: { la
     m.on('styleimagemissing', ({ id }) => {
       const g = id.startsWith('n-') && !m.hasImage(id) ? Object.assign(document.createElement('canvas'), { width: 80, height: 40 }).getContext('2d') : null
       if (!g) return
-      g.fillStyle = '#FFF8EA'; g.font = '800 28px "Archivo Variable", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(id.slice(2), 40, 22)
+      g.fillStyle = '#FFD500'; g.font = '800 28px "Segoe UI", Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(id.slice(2), 40, 22)
       m.addImage(id, g.getImageData(0, 0, 80, 40), { pixelRatio: 2 })
     })
     m.on('load', () => {
       m.addSource('places', { type: 'geojson', data: data.current, cluster: true, clusterRadius: 44, clusterMaxZoom: 15 })
-      m.addLayer({ id: 'clusters', type: 'circle', source: 'places', filter: ['has', 'point_count'], paint: { 'circle-color': '#5A0F1C', 'circle-stroke-color': '#F6B31B', 'circle-stroke-width': 3, 'circle-radius': ['step', ['get', 'point_count'], 16, 10, 21, 50, 27] } })
-      m.addLayer({ id: 'points', type: 'circle', source: 'places', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': '#C22820', 'circle-stroke-color': '#FFF8EA', 'circle-stroke-width': 3, 'circle-radius': 10 } })
+      m.addLayer({ id: 'clusters', type: 'circle', source: 'places', filter: ['has', 'point_count'], paint: { 'circle-color': '#171717', 'circle-stroke-color': '#FFD500', 'circle-stroke-width': 3, 'circle-radius': ['step', ['get', 'point_count'], 16, 10, 21, 50, 27] } })
+      m.addLayer({ id: 'points', type: 'circle', source: 'places', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': '#FFD500', 'circle-stroke-color': '#171717', 'circle-stroke-width': 3, 'circle-radius': 10 } })
       // Número do grupo desenhado aqui: o estilo do mapa não traz fontes
       m.addLayer({ id: 'counts', type: 'symbol', source: 'places', filter: ['has', 'point_count'], layout: { 'icon-image': ['concat', 'n-', ['get', 'point_count_abbreviated']], 'icon-allow-overlap': true } })
       m.on('click', 'clusters', (e) => {
@@ -84,7 +84,7 @@ export function PlacesMap({ points, me, onOpen }: { points: MapPoint[]; me: { la
         const f = e.features?.[0]; if (!f) return
         const p = f.properties as unknown as MapPoint
         const box = document.createElement('div')
-        box.innerHTML = `${p.cover ? `<img src="${escape(p.cover)}" alt="" style="width:220px;height:110px;object-fit:cover;display:block">` : ''}<div style="padding:12px 14px;width:220px"><p style="font-weight:800;font-size:15px">${escape(p.name)}</p><p style="font-size:13px;color:#6D574A">${escape([p.category, p.neighborhood].filter(Boolean).join(' · '))}</p><button type="button" style="margin-top:8px;font-weight:700;color:#C22820;font-size:14px;min-height:32px">Ver cardápio e contato</button></div>`
+        box.innerHTML = `${p.cover ? `<img src="${escape(p.cover)}" alt="" style="width:220px;height:110px;object-fit:cover;display:block">` : ''}<div style="padding:12px 14px;width:220px"><p style="font-weight:800;font-size:15px">${escape(p.name)}</p><p style="font-size:13px;color:#525252">${escape([p.category, p.neighborhood].filter(Boolean).join(' · '))}</p><button type="button" style="margin-top:8px;font-weight:700;text-decoration:underline;font-size:14px;min-height:32px">Ver cardápio e contato</button></div>`
         box.querySelector('button')!.addEventListener('click', () => open.current(p.slug))
         new maplibregl.Popup({ offset: 14, maxWidth: 'none' }).setLngLat((f.geometry as Point).coordinates as [number, number]).setDOMContent(box).addTo(m)
       })

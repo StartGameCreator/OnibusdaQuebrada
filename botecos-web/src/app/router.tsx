@@ -20,12 +20,14 @@ const JurorSheet = lazy(() => import('@/juror/SheetPage'))
 
 function Shell() {
   // Mapa e telas de trabalho (jurado e lojista) ficam sem rodapé
-  const bare = /^\/(mapa|jurado|painel\/)/.test(useLocation().pathname)
+  const { pathname } = useLocation()
+  const bare = /^\/(mapa|jurado|painel\/)/.test(pathname)
+  const map = pathname === '/mapa'
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className={`flex flex-col ${map ? 'h-dvh' : 'min-h-dvh'}`}>
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:font-bold">Pular para o conteúdo</a>
       <Header />
-      <main id="conteudo" className="flex-1"><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
+      <main id="conteudo" className={`flex-1 ${map ? 'min-h-0' : ''}`}><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
       {!bare && <Footer />}
       <ScrollRestoration getKey={(l) => l.pathname} />
     </div>
@@ -34,7 +36,7 @@ function Shell() {
 
 function NotFound() {
   useSeo({ title: 'Página não encontrada | Botecos da Quebrada', noindex: true })
-  return <section className="wrap max-w-md py-24 text-center"><h1 className="display text-4xl">Essa mesa não existe</h1><p className="mt-3 text-muted">O endereço mudou ou foi digitado errado.</p><Link to="/estabelecimentos" className="btn-wine mt-6">Ver onde comer</Link></section>
+  return <section className="wrap max-w-md py-24 text-center"><h1 className="display text-4xl">Essa mesa não existe</h1><p className="mt-3 text-muted">O endereço mudou ou foi digitado errado.</p><Link to="/estabelecimentos" className="btn-dark mt-6">Ver onde comer</Link></section>
 }
 
 export const router = createBrowserRouter([

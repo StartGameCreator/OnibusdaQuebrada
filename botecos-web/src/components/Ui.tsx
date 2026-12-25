@@ -11,15 +11,15 @@ export function CategoryIcon({ icon, className = 'size-5' }: { icon?: string | n
 }
 
 export function Spinner({ label = 'Carregando…' }: { label?: string }) {
-  return <div className="flex items-center justify-center gap-3 py-16 text-sm text-muted" role="status"><span className="size-5 animate-spin rounded-full border-[3px] border-line border-t-red" aria-hidden />{label}</div>
+  return <div className="flex items-center justify-center gap-3 py-16 text-sm text-muted" role="status"><span className="size-5 animate-spin rounded-full border-[3px] border-line border-t-ink" aria-hidden />{label}</div>
 }
 
 export function ErrorNote({ error }: { error: unknown }) {
-  return <p className="rounded-xl bg-red/10 px-4 py-3 text-sm font-medium text-red" role="alert">{error instanceof Error ? error.message : 'Algo deu errado. Tente de novo.'}</p>
+  return <p className="rounded-xl bg-alert/10 px-4 py-3 text-sm font-medium text-alert" role="alert">{error instanceof Error ? error.message : 'Algo deu errado. Tente de novo.'}</p>
 }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
-  return <div className="card px-6 py-12 text-center"><p className="display text-2xl">{title}</p>{children && <div className="mx-auto mt-3 max-w-md text-sm text-muted">{children}</div>}</div>
+  return <div className="surface px-6 py-12 text-center"><p className="display text-2xl">{title}</p>{children && <div className="mx-auto mt-3 max-w-md text-sm text-muted">{children}</div>}</div>
 }
 
 export function Section({ title, action, children, className = '' }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
@@ -46,15 +46,15 @@ export function Modal({ open, onClose, title, children, wide = false }: { open: 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-ink/70" onClick={onClose} />
-      <div ref={box} tabIndex={-1} className={`relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-foam outline-none sm:rounded-3xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}>
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-foam px-5 py-3"><h2 className="display text-xl">{title}</h2><button type="button" onClick={onClose} className="-mr-2 grid size-11 place-items-center rounded-full hover:bg-black/5" aria-label="Fechar"><X className="size-5" /></button></div>
+      <div ref={box} tabIndex={-1} className={`relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-paper outline-none sm:rounded-3xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}>
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-paper px-5 py-3"><h2 className="display text-xl">{title}</h2><button type="button" onClick={onClose} className="-mr-2 grid size-11 place-items-center rounded-full hover:bg-black/5" aria-label="Fechar"><X className="size-5" /></button></div>
         <div className="p-5">{children}</div>
       </div>
     </div>, document.body)
 }
 
 export function NeedLogin({ title, children }: { title: string; children?: ReactNode }) {
-  return <section className="wrap max-w-lg py-20 text-center"><h1 className="display text-4xl">{title}</h1><div className="mt-3 text-muted">{children ?? 'Entre com a sua conta Google. É a mesma conta de todos os sites da Daquebrada.'}</div><a href={googleLoginUrl()} className="btn-wine mt-6">Entrar com Google</a></section>
+  return <section className="wrap max-w-lg py-20 text-center"><h1 className="display text-4xl">{title}</h1><div className="mt-3 text-muted">{children ?? 'Entre com a sua conta Google. É a mesma conta de todos os sites da Daquebrada.'}</div><a href={googleLoginUrl()} className="btn-dark mt-6">Entrar com Google</a></section>
 }
 
 /** Logo do WhatsApp (a biblioteca de ícones não traz marcas). */

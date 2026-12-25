@@ -41,10 +41,10 @@ export function PlacePage() {
   useSeo({ title: p ? `${p.name} · ${p.category.name} em ${where} | Botecos da Quebrada` : 'Botecos da Quebrada', description: p ? (p.about?.replace(/\s+/g, ' ').slice(0, 200) ?? `${p.category.name} em ${where}. Veja cardápio, horário, mapa e WhatsApp.`) : undefined, path: `/estabelecimento/${slug}`, image: p?.cover, jsonLd: p ? schema(p) : null })
   const [zoom, setZoom] = useState<Photo | null>(null)
   if (r.isLoading) return <Spinner />
-  if (r.error || !p) return <div className="wrap max-w-xl py-24 text-center"><ErrorNote error={r.error} /><Link to="/estabelecimentos" className="btn-wine mt-6">Ver outros lugares</Link></div>
+  if (r.error || !p) return <div className="wrap max-w-xl py-24 text-center"><ErrorNote error={r.error} /><Link to="/estabelecimentos" className="btn-dark mt-6">Ver outros lugares</Link></div>
   const sections = [...new Set(p.menu.map((m) => m.section))]
   const share = shareUrl(`Olha esse lugar no Botecos da Quebrada: ${p.name}, em ${where}`, p.url)
-  const actions = <>{p.has_whatsapp && <a href={go(p.slug, 'whatsapp')} target="_blank" rel="noopener" className="btn-zap flex-1"><Zap />WhatsApp</a>}<a href={go(p.slug, 'rota')} target="_blank" rel="noopener" className="btn-wine flex-1"><Navigation className="size-5" aria-hidden />Como chegar</a></>
+  const actions = <>{p.has_whatsapp && <a href={go(p.slug, 'whatsapp')} target="_blank" rel="noopener" className="btn-zap flex-1"><Zap />WhatsApp</a>}<a href={go(p.slug, 'rota')} target="_blank" rel="noopener" className="btn-dark flex-1"><Navigation className="size-5" aria-hidden />Como chegar</a></>
   return (
     <article className="pb-24 lg:pb-14">
       <div className="relative h-72 sm:h-96"><Cover src={p.cover} icon={p.category.icon} alt={`Foto de ${p.name}`} className="size-full" /><div className="absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent" aria-hidden /></div>
@@ -56,9 +56,9 @@ export function PlacePage() {
             <div className="mt-5 hidden gap-2 sm:flex lg:hidden">{actions}</div>
           </header>
           {p.contest.map((c) => (
-            <Link key={c.code} to={`/concurso/${c.edition.slug}`} className="mt-4 flex items-center gap-4 rounded-2xl bg-red p-4 text-foam hover:bg-wine">
+            <Link key={c.code} to={`/concurso/${c.edition.slug}`} className="mt-4 flex items-center gap-4 rounded-2xl bg-ink p-4 text-paper hover:bg-neutral-800">
               {c.awards.length ? <Award className="size-9 shrink-0 text-brand" aria-hidden /> : <Star className="size-9 shrink-0 text-brand" aria-hidden />}
-              <span className="min-w-0"><b className="display block text-xl">{c.awards.length ? c.awards.map((a) => a.title).join(', ') : 'Participante do concurso'}</b><span className="text-sm text-foam/90">{c.edition.name}, com {c.dish}{c.position ? ` · ${c.position}º lugar geral` : ''}</span></span>
+              <span className="min-w-0"><b className="display block text-xl">{c.awards.length ? c.awards.map((a) => a.title).join(', ') : 'Participante do concurso'}</b><span className="text-sm text-paper/90">{c.edition.name}, com {c.dish}{c.position ? ` · ${c.position}º lugar geral` : ''}</span></span>
             </Link>
           ))}
           {p.about && <p className="mt-8 max-w-prose whitespace-pre-line text-lg leading-relaxed">{p.about}</p>}
@@ -72,16 +72,16 @@ export function PlacePage() {
         </div>
         <aside className="space-y-6 lg:pt-8">
           <div className="hidden gap-2 lg:flex">{actions}</div>
-          <section className="card p-5"><h2 className="display text-xl">Horário</h2><dl className="mt-2 text-sm">{DAYS.map(([k, l]) => <div key={k} className={`flex justify-between gap-3 py-1 ${k === todayKey() ? 'font-bold' : ''}`}><dt>{l}</dt><dd className="text-right tabular-nums">{p.hours[k]?.length ? p.hours[k]!.map(([a, b]) => (a === '00:00' && b === '24:00' ? '24 horas' : `${a} às ${b}`)).join(' e ') : 'Fechado'}</dd></div>)}</dl></section>
-          <section className="card p-5"><h2 className="display text-xl">Endereço</h2><p className="mt-2 text-sm">{[p.address, p.neighborhood, p.city && `${p.city}/${p.uf}`, p.zip?.replace(/^(\d{5})(\d{3})$/, 'CEP $1-$2')].filter(Boolean).join(', ')}</p>
+          <section className="surface p-5"><h2 className="display text-xl">Horário</h2><dl className="mt-2 text-sm">{DAYS.map(([k, l]) => <div key={k} className={`flex justify-between gap-3 py-1 ${k === todayKey() ? 'font-bold' : ''}`}><dt>{l}</dt><dd className="text-right tabular-nums">{p.hours[k]?.length ? p.hours[k]!.map(([a, b]) => (a === '00:00' && b === '24:00' ? '24 horas' : `${a} às ${b}`)).join(' e ') : 'Fechado'}</dd></div>)}</dl></section>
+          <section className="surface p-5"><h2 className="display text-xl">Endereço</h2><p className="mt-2 text-sm">{[p.address, p.neighborhood, p.city && `${p.city}/${p.uf}`, p.zip?.replace(/^(\d{5})(\d{3})$/, 'CEP $1-$2')].filter(Boolean).join(', ')}</p>
             {p.lat != null && p.lng != null && <Suspense fallback={<div className="mt-3 h-56 rounded-2xl bg-line/50" />}><PointMap lat={p.lat} lng={p.lng} label={`Mapa com a localização de ${p.name}`} className="mt-3 h-56" /></Suspense>}
-            <div className="mt-3 flex flex-wrap gap-x-4"><a href={go(p.slug, 'rota')} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-red hover:underline"><Navigation className="size-4" aria-hidden />Abrir rota no Google Maps</a>{p.has_google && <a href={go(p.slug, 'google')} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-red hover:underline"><MapPin className="size-4" aria-hidden />Ver no Google</a>}</div></section>
-          <section className="card space-y-3 p-5 text-sm"><h2 className="display text-xl">Bom saber</h2>
+            <div className="mt-3 flex flex-wrap gap-x-4"><a href={go(p.slug, 'rota')} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold hover:underline"><Navigation className="size-4" aria-hidden />Abrir rota no Google Maps</a>{p.has_google && <a href={go(p.slug, 'google')} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold hover:underline"><MapPin className="size-4" aria-hidden />Ver no Google</a>}</div></section>
+          <section className="surface space-y-3 p-5 text-sm"><h2 className="display text-xl">Bom saber</h2>
             <p><b>Atende:</b> {[p.dine_in && 'no local', p.pickup && 'retirada', p.delivery && 'entrega'].filter(Boolean).join(', ') || 'pergunte ao estabelecimento'}{p.delivery && p.delivery_info && `. ${p.delivery_info}`}</p>
             {p.payments.length > 0 && <p><b>Aceita:</b> {p.payments.join(', ')}</p>}
-            {p.phone && <a href={`tel:+55${p.phone}`} className="flex min-h-11 items-center gap-2 font-semibold hover:text-red"><Phone className="size-4" aria-hidden />{phone(p.phone)}</a>}
-            {p.instagram && <a href={go(p.slug, 'instagram')} target="_blank" rel="noopener nofollow" className="flex min-h-11 items-center gap-2 font-semibold hover:text-red"><Instagram className="size-4" aria-hidden />@{p.instagram}</a>}
-            {p.facebook && <a href={go(p.slug, 'facebook')} target="_blank" rel="noopener nofollow" className="flex min-h-11 items-center gap-2 font-semibold hover:text-red"><Facebook className="size-4" aria-hidden />Facebook</a>}
+            {p.phone && <a href={`tel:+55${p.phone}`} className="flex min-h-11 items-center gap-2 font-semibold hover:underline"><Phone className="size-4" aria-hidden />{phone(p.phone)}</a>}
+            {p.instagram && <a href={go(p.slug, 'instagram')} target="_blank" rel="noopener nofollow" className="flex min-h-11 items-center gap-2 font-semibold hover:underline"><Instagram className="size-4" aria-hidden />@{p.instagram}</a>}
+            {p.facebook && <a href={go(p.slug, 'facebook')} target="_blank" rel="noopener nofollow" className="flex min-h-11 items-center gap-2 font-semibold hover:underline"><Facebook className="size-4" aria-hidden />Facebook</a>}
           </section>
           <a href={share} target="_blank" rel="noopener" className="btn-line w-full"><Zap />Mandar para um amigo</a>
           <p className="text-xs text-muted">Informações enviadas pelo estabelecimento. Preços e horários podem mudar: confirme antes de sair de casa.</p>

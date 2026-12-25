@@ -1,12 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from '@/services/api'
-import { useAuthStore } from '@/stores/authStore'
-
-export interface Me { id: number; name: string; email: string; avatar_url: string | null; roles: string[] }
+import { useAuthStore, type Me } from '@/stores/authStore'
 
 export function useMe() {
   const token = useAuthStore((s) => s.token)
-  const q = useQuery({ queryKey: ['me', token], queryFn: () => api<{ data: Me }>('/me'), enabled: !!token, staleTime: 60_000, retry: false })
+  const q = useQuery({ queryKey: ['messenger-auth-me', token], queryFn: () => api<{ data: Me }>('/me'), enabled: !!token, staleTime: 60_000, retry: false })
   return { me: q.data?.data ?? null, logged: !!token, loading: !!token && q.isLoading }
 }
 

@@ -1,63 +1,42 @@
 @import "tailwindcss";
-@import "@fontsource/caprasimo/400.css";
-@import "@fontsource-variable/archivo/index.css";
 
-/*
- * Botecos da Quebrada: toldo listrado, vinho da garrafa, amarelo da cerveja e madeira do balcão.
- * Títulos em Caprasimo (letreiro de bar), texto em Archivo. O toldo é a assinatura do site: só no topo e no concurso.
- */
+/* Identidade do ecossistema Daquebrada: a mesma do Gambiras, Profissionais, Carangos e demais sites. */
 @theme {
-  --color-brand: #F6B31B;
-  --color-brand-strong: #DE9A05;
-  --color-wine: #5A0F1C;
-  --color-wine-deep: #3E0812;
-  --color-red: #C22820;
-  --color-ink: #1C100B;
-  --color-wood: #7A4A24;
-  --color-wood-dark: #3A2114;
-  --color-foam: #FFF8EA;
-  --color-paper: #FFFDF8;
-  --color-line: #E9DAC0;
-  --color-muted: #6D574A;
-  --color-ok: #1D6B3A;
-  --font-sans: "Archivo Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Caprasimo", Georgia, serif;
+  --color-brand: #FFD500;
+  --color-brand-strong: #E6C000;
+  --color-ink: #171717;
+  --color-paper: #FFFFFF;
+  --color-mist: #F2F2F2;
+  --color-ok: #0A7D1B;
+  --color-alert: #DC2626;
+  --color-line: #E5E5E5;
+  --color-muted: #525252;
+  --font-sans: "Segoe UI Variable", "Segoe UI", Inter, system-ui, -apple-system, Roboto, sans-serif;
 }
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; }
-  body { @apply bg-foam text-ink antialiased; font-family: var(--font-sans); }
-  :focus-visible { outline: 3px solid var(--color-brand-strong); outline-offset: 2px; }
+  body { @apply bg-mist text-ink antialiased; font-family: var(--font-sans); }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
   ::selection { background: var(--color-brand); color: var(--color-ink); }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   }
 }
 
-@utility display { font-family: var(--font-display); font-weight: 400; line-height: 1.05; text-wrap: balance; }
-@utility btn { @apply inline-flex min-h-11 whitespace-nowrap items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-[transform,background-color,border-color] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50; }
-@utility btn-gold { @apply btn bg-brand text-ink hover:bg-brand-strong; }
-@utility btn-wine { @apply btn bg-wine text-foam hover:bg-wine-deep; }
-@utility btn-zap { @apply btn bg-[#1B7F43] text-white hover:bg-[#156636]; }
+@utility display { @apply font-black tracking-tight; line-height: 1.1; text-wrap-style: balance; }
+@utility btn { @apply inline-flex min-h-12 whitespace-nowrap items-center justify-center gap-2 rounded-xl px-5 font-bold transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-brand text-ink hover:bg-brand-strong; }
+@utility btn-dark { @apply btn bg-ink text-paper hover:bg-neutral-800; }
+@utility btn-zap { @apply btn bg-ok text-white hover:bg-[#086616]; }
 @utility btn-line { @apply btn border-2 border-current/25 hover:border-current/60; }
-@utility btn-sm { @apply min-h-9 px-3.5 text-xs; }
-@utility card { @apply rounded-2xl border border-line bg-paper; }
-@utility field { @apply w-full rounded-xl border border-line bg-white px-3 py-2.5 text-base text-ink outline-none transition focus:border-wine sm:text-sm; }
-@utility chip { @apply inline-flex min-h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-line bg-paper px-4 text-sm font-semibold transition hover:border-wine; }
-@utility chip-on { @apply border-wine bg-wine text-foam; }
-@utility wrap { @apply mx-auto w-full max-w-6xl px-4; }
+@utility btn-sm { @apply min-h-10 px-3.5 text-sm; }
+@utility surface { @apply rounded-2xl bg-white ring-1 ring-black/5; }
+@utility field { @apply min-h-12 w-full rounded-xl border border-black/10 bg-white px-4 py-2.5 text-base text-ink outline-none transition focus:border-ink; }
+@utility chip { @apply inline-flex min-h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-black/10 bg-white px-4 text-sm font-semibold transition hover:border-ink; }
+@utility chip-active { @apply border-ink bg-ink text-paper; }
+@utility wrap { @apply mx-auto w-full max-w-7xl px-4; }
 
-/* Toldo listrado com a barra ondulada */
-.toldo {
-  height: 26px;
-  background: repeating-linear-gradient(90deg, var(--color-red) 0 32px, var(--color-foam) 32px 64px);
-  -webkit-mask: linear-gradient(#000 0 0) top / 100% 11px no-repeat, radial-gradient(circle at 16px 10px, #000 15.5px, #0000 16px) 0 0 / 32px 100% repeat-x;
-  mask: linear-gradient(#000 0 0) top / 100% 11px no-repeat, radial-gradient(circle at 16px 10px, #000 15.5px, #0000 16px) 0 0 / 32px 100% repeat-x;
-}
-/* Ladrilho de piso de boteco */
-.ladrilho { background-color: var(--c1, #6B1524); background-image: conic-gradient(var(--c2, #5A0F1C) 25%, #0000 0 50%, var(--c2, #5A0F1C) 0 75%, #0000 0); background-size: 44px 44px; }
-/* Balcão de madeira */
-.balcao { background: linear-gradient(rgb(255 255 255 / 0.08), rgb(0 0 0 / 0.25)), repeating-linear-gradient(91deg, #6b3f1f 0 7px, #744624 7px 19px, #663b1c 19px 26px, #7a4a26 26px 41px); }
 .no-bar { scrollbar-width: none; }
 .no-bar::-webkit-scrollbar { display: none; }
 .maplibregl-popup-content { border-radius: 14px !important; padding: 0 !important; overflow: hidden; font-family: var(--font-sans); }

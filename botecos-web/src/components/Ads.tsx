@@ -19,7 +19,7 @@ export function AdBanner() {
   if (!own) return null
   return (
     <aside aria-label="Publicidade" className="wrap py-4">
-      <a href={own.click_url} target="_blank" rel="noopener noreferrer sponsored" className="card flex items-center gap-4 overflow-hidden p-3 hover:border-wine">
+      <a href={own.click_url} target="_blank" rel="noopener noreferrer sponsored" className="surface flex items-center gap-4 overflow-hidden p-3 hover:shadow-lg">
         {own.image_url && <img src={own.image_url} alt="" loading="lazy" className="size-20 shrink-0 rounded-xl object-cover sm:h-24 sm:w-40" />}
         <span className="min-w-0"><span className="block text-xs text-muted">{own.label || 'Patrocinado'} · {own.advertiser}</span><span className="display block text-xl">{own.title}</span>{own.body && <span className="line-clamp-2 block text-sm text-muted">{own.body}</span>}{own.coupon_code && <span className="mt-1 inline-block rounded border border-dashed border-wood px-2 text-sm font-bold">Cupom {own.coupon_code}</span>}</span>
       </a>
@@ -30,7 +30,7 @@ export function AdBanner() {
 export function Sponsors({ list }: { list: Sponsor[] }) {
   if (!list.length) return null
   return (
-    <aside aria-label="Patrocinadores" className="border-y border-line bg-paper">
+    <aside aria-label="Patrocinadores" className="mt-6 bg-paper">
       <div className="wrap py-8"><p className="mb-4 text-center text-sm font-semibold text-muted">Patrocinadores</p>
         <ul className="flex flex-wrap items-center justify-center gap-4">{list.map((s) => {
           const inner = s.logo ? <img src={s.logo} alt={s.name} loading="lazy" className={`${s.tier === 'master' ? 'h-16' : 'h-11'} max-w-44 object-contain`} /> : <span className="display text-xl">{s.name}</span>

@@ -11,10 +11,10 @@ import { base, useSaved } from './PlacePanel'
 const PointMap = lazy(() => import('@/components/PlacesMap').then((m) => ({ default: m.PointMap })))
 interface City { id: number; name: string; center: [number, number] | null; regions: { id: number; name: string }[] }
 
-const Group = ({ title, children }: { title: string; children: ReactNode }) => <fieldset className="card grid gap-4 p-5 sm:grid-cols-2"><legend className="sr-only">{title}</legend><h2 className="display text-xl sm:col-span-2">{title}</h2>{children}</fieldset>
+const Group = ({ title, children }: { title: string; children: ReactNode }) => <fieldset className="surface grid gap-4 p-5 sm:grid-cols-2"><legend className="sr-only">{title}</legend><h2 className="display text-xl sm:col-span-2">{title}</h2>{children}</fieldset>
 
 function SaveBar({ busy, ok, error, dirty }: { busy: boolean; ok: boolean; error: unknown; dirty: boolean }) {
-  return <div className="sticky bottom-0 z-10 -mx-4 border-t border-line bg-foam/95 px-4 py-3">{!!error && <div className="mb-2"><ErrorNote error={error} /></div>}<div className="flex items-center gap-3"><button disabled={busy} className="btn-wine">{busy ? 'Salvando…' : 'Salvar'}</button><span role="status" className="text-sm text-muted">{ok && !dirty ? 'Salvo.' : dirty ? 'Há mudanças para salvar.' : ''}</span></div></div>
+  return <div className="sticky bottom-0 z-10 -mx-4 border-t border-line bg-mist/95 px-4 py-3">{!!error && <div className="mb-2"><ErrorNote error={error} /></div>}<div className="flex items-center gap-3"><button disabled={busy} className="btn-dark">{busy ? 'Salvando…' : 'Salvar'}</button><span role="status" className="text-sm text-muted">{ok && !dirty ? 'Salvo.' : dirty ? 'Há mudanças para salvar.' : ''}</span></div></div>
 }
 
 export function DataTab({ p }: { p: Managed }) {
@@ -43,7 +43,7 @@ export function DataTab({ p }: { p: Managed }) {
   })
   const here = () => { setGeo('Lendo a localização…'); navigator.geolocation?.getCurrentPosition((x) => { set({ lat: x.coords.latitude, lng: x.coords.longitude }); setGeo('Ponto marcado. Confira no mapa e arraste se precisar.') }, () => setGeo('Não consegui ler a localização. Marque no mapa ou cole o link do Google Maps.'), { enableHighAccuracy: true, timeout: 15_000 }) }
   const text = (k: 'name' | 'legal_name' | 'responsible_name' | 'email' | 'phone' | 'whatsapp' | 'address' | 'zip' | 'google_url' | 'instagram' | 'facebook' | 'delivery_info', o: React.InputHTMLAttributes<HTMLInputElement> = {}) => <input {...o} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} className="field" />
-  const check = (k: 'dine_in' | 'pickup' | 'delivery', l: string) => <label className="flex min-h-10 items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={f[k]} onChange={(e) => set({ [k]: e.target.checked })} className="size-5 accent-wine" />{l}</label>
+  const check = (k: 'dine_in' | 'pickup' | 'delivery', l: string) => <label className="flex min-h-10 items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={f[k]} onChange={(e) => set({ [k]: e.target.checked })} className="size-5 accent-ink" />{l}</label>
   const point = f.lat != null && f.lng != null ? { lat: f.lat, lng: f.lng } : null
   return (
     <form onSubmit={(e) => { e.preventDefault(); save.mutate() }} className="space-y-5">
@@ -72,7 +72,7 @@ export function DataTab({ p }: { p: Managed }) {
       <Group title="Atendimento">
         <div className="flex flex-wrap gap-x-6 sm:col-span-2">{check('dine_in', 'Consumo no local')}{check('pickup', 'Retirada')}{check('delivery', 'Entrega')}</div>
         {f.delivery && <Field label="Sobre a entrega" hint="Taxa, área, aplicativo." className="sm:col-span-2">{text('delivery_info', { maxLength: 300 })}</Field>}
-        <div className="sm:col-span-2"><p className="mb-1 text-sm font-bold">Formas de pagamento</p><div className="flex flex-wrap gap-x-6">{Object.entries(cat?.payments ?? {}).map(([k, l]) => <label key={k} className="flex min-h-10 items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={f.payments.includes(k)} onChange={(e) => set({ payments: e.target.checked ? [...f.payments, k] : f.payments.filter((x) => x !== k) })} className="size-5 accent-wine" />{l}</label>)}</div></div>
+        <div className="sm:col-span-2"><p className="mb-1 text-sm font-bold">Formas de pagamento</p><div className="flex flex-wrap gap-x-6">{Object.entries(cat?.payments ?? {}).map(([k, l]) => <label key={k} className="flex min-h-10 items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={f.payments.includes(k)} onChange={(e) => set({ payments: e.target.checked ? [...f.payments, k] : f.payments.filter((x) => x !== k) })} className="size-5 accent-ink" />{l}</label>)}</div></div>
       </Group>
       <Group title="Só para a equipe">
         <p className="text-sm text-muted sm:col-span-2">Estes dados ficam protegidos e não aparecem no site.</p>
@@ -94,10 +94,10 @@ export function HoursTab({ p }: { p: Managed }) {
   return (
     <form onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
       <p className="mb-4 text-sm text-muted">Fecha depois da meia-noite? Coloque o horário normal: 18:00 às 02:00 conta como a madrugada seguinte.</p>
-      <ul className="card divide-y divide-line px-5">{DAYS.map(([k, l]) => { const r = w[k] ?? []; return (
-        <li key={k} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"><label className="flex min-h-10 w-32 items-center gap-2 font-bold"><input type="checkbox" checked={r.length > 0} onChange={(e) => set(k, e.target.checked ? (last ?? [['11:00', '23:00']]) : [])} className="size-5 accent-wine" />{l}</label>
+      <ul className="surface divide-y divide-line px-5">{DAYS.map(([k, l]) => { const r = w[k] ?? []; return (
+        <li key={k} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"><label className="flex min-h-10 w-32 items-center gap-2 font-bold"><input type="checkbox" checked={r.length > 0} onChange={(e) => set(k, e.target.checked ? (last ?? [['11:00', '23:00']]) : [])} className="size-5 accent-ink" />{l}</label>
           {!r.length ? <span className="text-sm text-muted">Fechado</span> : <div className="space-y-2">{r.map(([a, b], i) => <div key={i} className="flex items-center gap-2"><input type="time" required aria-label={`${l}, abre`} value={a} onChange={(e) => set(k, r.map((y, j) => (j === i ? [e.target.value, y[1]] : y)))} className="field w-auto" />às<input type="time" required aria-label={`${l}, fecha`} value={b === '24:00' ? '00:00' : b} onChange={(e) => set(k, r.map((y, j) => (j === i ? [y[0], e.target.value === '00:00' ? '24:00' : e.target.value] : y)))} className="field w-auto" />{r.length > 1 && <button type="button" aria-label="Tirar faixa" onClick={() => set(k, r.filter((_, j) => j !== i))} className="grid size-10 place-items-center"><X className="size-4" /></button>}</div>)}</div>}
-          {r.length > 0 && r.length < 3 && <button type="button" onClick={() => set(k, [...r, ['18:00', '23:00']])} className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-red"><Plus className="size-4" aria-hidden />outro turno</button>}</li>
+          {r.length > 0 && r.length < 3 && <button type="button" onClick={() => set(k, [...r, ['18:00', '23:00']])} className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold underline"><Plus className="size-4" aria-hidden />outro turno</button>}</li>
       ) })}</ul>
       <div className="mt-4"><SaveBar busy={save.isPending} ok={save.isSuccess} error={save.error} dirty={dirty} /></div>
     </form>

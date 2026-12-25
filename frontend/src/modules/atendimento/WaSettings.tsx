@@ -116,7 +116,7 @@ function Agents({ me }: { me: WaMe }) {
 const DAYS: [string, string][] = [['mon', 'Segunda'], ['tue', 'Terça'], ['wed', 'Quarta'], ['thu', 'Quinta'], ['fri', 'Sexta'], ['sat', 'Sábado'], ['sun', 'Domingo']]
 type Hours = Record<string, [string, string] | null>
 interface BotCfg { enabled: boolean; ai_enabled: boolean; company_name: string; welcome: string; handoff_message: string; offhours_message: string; hours: Hours; max_misses: number; marceneiros_url: string }
-interface DistCfg { auto_assign: boolean; sign_messages: boolean; bot_idle_close_minutes: number; closing_message: string }
+interface DistCfg { auto_assign: boolean; sign_messages: boolean; bot_idle_close_minutes: number; closing_message: string; survey_enabled: boolean }
 
 function BotSettings() {
   const qc = useQueryClient()
@@ -165,6 +165,8 @@ function BotSettings() {
         <label className="text-xs font-semibold">Encerrar conversa parada com o robô após (minutos)
           <input type="number" min={10} max={10080} value={dist.bot_idle_close_minutes} onChange={(e) => setDist({ ...dist, bot_idle_close_minutes: Number(e.target.value) })} className={inp} /></label>
         <label className="text-xs font-semibold">Mensagem ao encerrar (vazio = não envia)<textarea value={dist.closing_message} onChange={(e) => setDist({ ...dist, closing_message: e.target.value })} rows={2} className={inp} /></label>
+        <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" className="mt-1" checked={dist.survey_enabled} onChange={(e) => setDist({ ...dist, survey_enabled: e.target.checked })} />
+          <span>Pedir uma nota de 1 a 5 ao encerrar<span className="block text-xs text-neutral-500">Vai só para quem foi atendido por uma pessoa, no máximo uma vez por semana. Nota 1 ou 2 vira tarefa para quem atendeu.</span></span></label>
       </div>
       {save.error && <ErrorState error={save.error} />}
       <button type="submit" className={btnDark} disabled={save.isPending}>{save.isSuccess ? 'Salvo ✓' : 'Salvar configurações'}</button>

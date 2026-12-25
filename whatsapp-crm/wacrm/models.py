@@ -91,6 +91,9 @@ class Conversation(Base):
     first_response_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_message_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    survey_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    survey_score: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1 a 5
+    survey_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     contact: Mapped[Contact] = relationship(back_populates="conversations")
     agent: Mapped[Agent | None] = relationship()

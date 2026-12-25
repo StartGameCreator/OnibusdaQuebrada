@@ -30,6 +30,7 @@ DEFAULT_SALES = {
 }
 # Pedidos ao robô que são venda: viram negócio na 1ª etapa quando passam para uma pessoa
 LEAD_INTENTS = {"anunciar": ("Quer anunciar", "publicidade"), "marceneiros_orcamento": ("Orçamento de móveis", "marceneiros")}
+GOALS_KEY = "goals"
 MAX_CENTS = 100_000_000_000  # R$ 1 bilhão: acima disso é erro de digitação
 
 
@@ -359,6 +360,32 @@ class Sales:
             "lost_reasons": [{"reason": k, "total": n} for k, n in sorted(reasons.items(), key=lambda x: -x[1])],
             "agents": [{"agent": k, **v} for k, v in sorted(people.items(), key=lambda x: (-x[1]["won_cents"], -x[1]["won"]))],
         }
+
+    # ------------------------------------------------------------------ metas do mês
+    def month(self) -> tuple[date, datetime, datetime, int]:
+        """Primeiro dia, início e fim (UTC) do mês atual e quantos dias faltam, contando hoje."""
+        tz, today = ZoneInfo(self.crm.s.timezone), self.today()
+        first = today.replace(day=1)
+        nxt = (first + timedelta(days=32)).replace(day=1)
+        start, end = (datetime.combine(d, time.min, tz).astimezone(timezone.utc) for d in (first, nxt))
+        return first, start, end, (nxt - today).days
+
+    def goals(self, db: Session) -> dict:
+        """Meta informada pela equipe × vendido no mês. Venda sem valor não soma e aparece à parte."""
+        cfg = self.crm.setting(db, GOALS_KEY)
+        first, start, end, left = self.month()
+        won = {a: (int(v or 0), n, k) for a, v, n, k in db.execute(
+            select(Deal.agent_id, func.sum(Deal.value_cents), func.count(), func.count(Deal.value_cents))
+            .where(Deal.status == "won", Deal.closed_at >= start, Deal.closed_at < end).group_by(Deal.agent_id))}
+        per = cfg.get("agents") or {}
+
+        def row(goal: int | None, cents: int, n: int, k: int) -> dict:
+            return {"goal_cents": goal, "won_cents": cents, "won": n, "won_without_value": n - k, "pct": int(100 * cents / goal) if goal else None}
+
+        people = [{"id": a.id, "name": a.name, "active": a.active, **row(per.get(str(a.id)), *won.get(a.id, (0, 0, 0)))}
+                  for a in db.scalars(select(Agent).order_by(Agent.name))]
+        return {"month": first.isoformat(), "days_left": left, "team": row(cfg.get("team_cents"), *(sum(x) for x in zip((0, 0, 0), *won.values()))),
+                "agents": [p for p in people if p["active"] or p["won"]]}
 
     # ------------------------------------------------------------------ funil antigo
     def migrate_legacy(self) -> int:

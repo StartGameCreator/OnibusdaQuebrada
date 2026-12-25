@@ -81,6 +81,12 @@ O que o sistema faz para reduzir o risco:
 - **Segurança:** só foto, áudio e vídeo de tipos conhecidos abrem na tela; qualquer outro arquivo é apenas baixado.
 - **Servidor:** precisa do `ffmpeg` (áudio e vídeo) e do bloco do Nginx que aceita até 17 MB só nessa rota. A pasta cresce com o uso: acompanhe o disco e **inclua-a no backup**.
 
+## Ficha, metas e satisfação (ADR-098)
+
+- **Pedidos e anúncios nos sites:** a ficha mostra os pedidos do Marceneiros, as campanhas de publicidade e os anúncios do Carangos, Imóveis e Gambiras das contas com o telefone do cliente. Só aparece para quem já escreveu, e o CRM não guarda cópia. O telefone do cadastro é informado pela própria pessoa: confirme quem é antes de passar informação. Telefone novo ou trocado pode levar 10 minutos para aparecer. Usa o mesmo token interno da situação de pedido.
+- **Metas do mês:** em Números › Vendas, o administrador define a meta da equipe e de cada atendente. Vale todo mês até mudar. Conta só negócio ganho com valor informado.
+- **Pesquisa de satisfação:** ligada em Ajustes › Robô e distribuição (vem **desligada**). Ao encerrar, o cliente recebe uma pergunta de 1 a 5, junto da mensagem de encerramento. Só vai para quem foi atendido por uma pessoa, no máximo uma vez a cada 7 dias, e o atendente pode escolher "Só encerrar". A nota fica na conversa encerrada; qualquer outra mensagem abre conversa nova. Nota 1 ou 2 vira tarefa para quem atendeu. O resultado fica em Números › Atendimento.
+
 ## Acesso
 
 | Quem | O que faz |
@@ -132,7 +138,7 @@ sudo nginx -t && sudo systemctl reload nginx
 ## Testes
 
 ```bash
-cd whatsapp-crm && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q   # 32 testes
+cd whatsapp-crm && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q   # 38 testes
 cd ../backend && php artisan test --filter=WhatsappCrmInternal                                     # endpoint interno
 ```
 
@@ -147,6 +153,7 @@ Os testes Python cobrem:
 - fila, distribuição, tentativa de "roubar" conversa, transferência, falha e reenvio;
 - arquivos recebidos e enviados, com criptografia, tipos recusados e reenvio;
 - negócios, tarefas, contatos, relatório, planilha e exclusão de dados;
+- pedidos e anúncios na ficha, metas do mês e pesquisa de satisfação;
 - encerramento e reabertura;
 - SAIR;
 - criptografia no banco;

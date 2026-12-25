@@ -20,13 +20,14 @@ from wacrm.errors import CrmError
 from wacrm.services.hub import Hub
 from wacrm.services.sales import DEFAULT_SALES, Sales
 from wacrm.services.sender import RateLimited, Sender
+from wacrm.services.survey import QUESTION, Survey, parse_score
 
 log = logging.getLogger("wacrm.crm")
 
 QUEUE_REASONS = {"humano": "o cliente pediu uma pessoa", "optout": "o cliente saiu das respostas automáticas", "midia": "o cliente mandou arquivo",
                  "unknown": "o robô não entendeu", "anunciar": "quer anunciar", "marceneiros_orcamento": "quer orçamento de móveis",
                  "marceneiros_pedido": "dúvida sobre pedido", "onibus": "dúvida sobre ônibus"}
-DEFAULT_DIST = {"auto_assign": True, "sign_messages": True, "bot_idle_close_minutes": 120, "closing_message": ""}
+DEFAULT_DIST = {"auto_assign": True, "sign_messages": True, "bot_idle_close_minutes": 120, "closing_message": "", "survey_enabled": False}
 
 
 class Crm:
@@ -40,6 +41,7 @@ class Crm:
         self.hub = hub
         self.s = settings
         self.sales = Sales(self)
+        self.survey = Survey(self)
         self.media = MediaStore(settings.media_path or os.path.join(os.path.dirname(os.path.abspath(settings.session_path)), "media"), crypto)
         self._tasks: set[asyncio.Task] = set()
         connector.on_message = self.handle_incoming
@@ -139,6 +141,8 @@ class Crm:
                 self.hub.publish("conversation.updated", conversation_id=conv.id)
                 self._fetch_later(inc)
                 return
+            if conv is None and not c.blocked and await self._survey_answer(db, c, inc):
+                return
             bot = self.setting(db, "bot")
             is_new = conv is None
             if is_new:
@@ -169,6 +173,25 @@ class Crm:
                 db.commit()
                 if is_new:
                     await self._offhours_notice(conv_id)
+
+    async def _survey_answer(self, db: Session, c: Contact, inc: Incoming) -> bool:
+        """Nota da pesquisa fica na conversa encerrada; qualquer outra mensagem abre conversa nova, como sempre."""
+        score = parse_score(inc.text or "") if inc.kind == "text" else None
+        conv = self.survey.pending(db, c) if score else None
+        if not conv:
+            return False
+        db.add(Message(conversation_id=conv.id, direction="in", author="contact", body_enc=self.crypto.enc(inc.text), kind="text",
+                       wa_id=inc.wa_id, status="received", intent="pesquisa"))
+        reply = self.survey.record(db, conv, score)
+        conv.last_message_at = c.last_message_at = now()
+        cid, contact_id = conv.id, c.id
+        db.commit()
+        self.hub.publish("message.new", conversation_id=cid, direction="out")  # "out": atualiza a tela sem tocar aviso de mensagem nova
+        self.hub.publish("contact.updated", contact_id=contact_id)
+        if score <= 2:
+            self.hub.publish("task.updated", contact_id=contact_id)
+        await self.send(cid, reply, author="bot")
+        return True
 
     # ------------------------------------------------------------------ arquivos
     def _media_fields(self, inc: Incoming) -> dict:
@@ -315,20 +338,26 @@ class Crm:
         self.hub.publish("conversation.updated", conversation_id=conv.id)
         return conv
 
-    async def close(self, conv_id: int, by_user: int | None, reason: str = "resolvido", send_message: bool = True) -> None:
+    async def close(self, conv_id: int, by_user: int | None, reason: str = "resolvido", send_message: bool = True, survey: bool = True) -> None:
         with self.Session() as db:
             conv = self._get_conv(db, conv_id)
             if conv.status == "closed":
                 return
-            closing = self.setting(db, "distribution").get("closing_message") or ""
-        if send_message and closing and reason != "inactive":
+            ask = survey and send_message and reason != "inactive" and self.survey.wanted(db, conv)
+            text = "\n\n".join(x for x in (self.setting(db, "distribution").get("closing_message"), QUESTION if ask else "") if x)
+        asked = False
+        if send_message and text and reason != "inactive":
             try:
-                await self.send(conv_id, closing, author="bot")
+                mid = await self.send(conv_id, text, author="bot")
+                with self.Session() as db:
+                    asked = ask and db.get(Message, mid).status != "failed"
             except CrmError:
                 pass
         with self.Session() as db:
             conv = db.get(Conversation, conv_id)
             conv.status, conv.closed_at, conv.close_reason, conv.unread = "closed", now(), reason[:40], 0
+            if asked:
+                conv.survey_sent_at = now()
             db.add(Message(conversation_id=conv.id, direction="out", author="system", body_enc=self.crypto.enc(f"Conversa encerrada ({reason})."), status="sent"))
             self.audit(db, by_user, "conversation.close", f"conversation:{conv.id}", reason=reason)
             db.commit()
@@ -450,7 +479,7 @@ class Crm:
             "id": conv.id, "status": conv.status, "topic": conv.topic, "topic_label": TOPICS.get(conv.topic, conv.topic),
             "agent": {"id": conv.agent.id, "name": conv.agent.name} if conv.agent else None, "unread": conv.unread,
             "opened_at": iso(conv.opened_at), "last_message_at": iso(conv.last_message_at),
-            "queued_at": iso(conv.queued_at), "closed_at": iso(conv.closed_at), "close_reason": conv.close_reason,
+            "queued_at": iso(conv.queued_at), "closed_at": iso(conv.closed_at), "close_reason": conv.close_reason, "survey_score": conv.survey_score,
             "contact": self.contact_view(c, full=False),
             "last": {"body": (self.crypto.dec(last.body_enc) or "")[:140], "direction": last.direction, "author": last.author} if last else None,
         }

@@ -47,6 +47,11 @@ def handler(req: httpx.Request) -> httpx.Response:
         b = json.loads(req.content)
         ok = b["code"] == ORDER["code"] and b["phone"].endswith("998887777")
         return httpx.Response(200, json={"data": ORDER if ok else None})
+    if p.endswith("/internal/whatsapp/customer"):
+        if auth != "Bearer interno":
+            return httpx.Response(401)
+        ok = json.loads(req.content)["phone"].endswith("98887777")
+        return httpx.Response(200, json={"data": {"accounts": [{"first_name": "Maria"}] if ok else [], "orders": [ORDER] if ok else [], "campaigns": [], "listings": []}})
     return httpx.Response(404)
 
 

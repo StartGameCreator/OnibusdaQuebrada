@@ -4,6 +4,7 @@ import { AlarmClock, BellRing, CheckCircle2, Circle, Clock3, Plus } from 'lucide
 import { ErrorState, Loading } from '@/components/States'
 import { wa } from '@/services/wacrm'
 import { TaskForm } from './forms'
+import { GoalsToday } from './Goals'
 import { TaskList } from './Tasks'
 import { ago, box, btnDark, chip, dayLabel, money, type WaConv, type WaDeal, type WaMe, type WaTask } from './common'
 import type { useWaNav } from './nav'
@@ -56,6 +57,8 @@ export function Today({ me, nav }: { me: WaMe; nav: Nav }) {
       {perm === 'default' && (
         <button type="button" onClick={() => void Notification.requestPermission().then(setPerm)} className={`${box} flex items-center gap-3 text-left text-sm lg:col-span-2`}>
           <BellRing className="h-5 w-5 shrink-0 text-emerald-600" /><span><b>Ativar avisos neste aparelho</b><span className="block text-xs text-neutral-500">Mensagem nova e tarefa vencendo aparecem como notificação enquanto o atendimento estiver aberto.</span></span></button>)}
+
+      <GoalsToday me={me} />
 
       <Block title="Esperando resposta" count={d.waiting.length}>
         {d.waiting.length ? <ul className="divide-y divide-black/5 dark:divide-white/10">{d.waiting.map((v) => (

@@ -69,6 +69,7 @@ class AssignIn(BaseModel):
 
 class CloseIn(BaseModel):
     reason: str = Field(default="resolvido", max_length=40)
+    survey: bool = True
 
 
 class FaqIn(BaseModel):
@@ -115,7 +116,7 @@ class SimIn(BaseModel):
 
 BOT_KEYS = {"enabled": bool, "ai_enabled": bool, "company_name": str, "welcome": str, "handoff_message": str, "offhours_message": str,
             "hours": dict, "max_misses": int, "marceneiros_url": str}
-DIST_KEYS = {"auto_assign": bool, "sign_messages": bool, "bot_idle_close_minutes": int, "closing_message": str}
+DIST_KEYS = {"auto_assign": bool, "sign_messages": bool, "bot_idle_close_minutes": int, "closing_message": str, "survey_enabled": bool}
 
 
 def _clean(data: dict, keys: dict) -> dict:
@@ -355,7 +356,7 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
                     "notes": [{"id": n.id, "author": n.author_name, "body": crm.crypto.dec(n.body_enc), "at": iso(n.created_at)} for n in notes],
                     "history": [{"id": h.id, "status": h.status, "topic": h.topic, "opened_at": iso(h.opened_at),
                                  "close_reason": h.close_reason} for h in history],
-                    "can_reply": bool(c.agent) and not conv.contact.blocked}
+                    "can_reply": bool(c.agent) and not conv.contact.blocked, "can_survey": crm.survey.wanted(db, conv)}
         if c.agent and conv.unread and (conv.agent_id in (None, c.agent.id)):
             await crm.mark_read(conv_id)
         return {"data": data}
@@ -431,7 +432,7 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
             conv = crm._get_conv(db, conv_id)
             if not c.is_admin and not (c.agent and conv.agent_id in (None, c.agent.id)):
                 raise CrmError("forbidden", "Esta conversa está com outro atendente.", 403)
-        await crm.close(conv_id, c.uid, body.reason)
+        await crm.close(conv_id, c.uid, body.reason, survey=body.survey)
         return {"data": {"ok": True}}
 
     @app.post("/api/messages/{message_id}/retry")
@@ -440,7 +441,7 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
         return {"data": {"ok": True}}
 
     # Hoje, contatos, negócios, tarefas e relatório de vendas
-    sales_routes.register(app, crm, C, admin)
+    sales_routes.register(app, crm, C, admin, eco)
 
     # perguntas frequentes e respostas rápidas
     @app.get("/api/faq")
@@ -602,7 +603,7 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
                     bot_only += 1
             per_agent = db.execute(select(Agent.name, func.count(Message.id)).join(Message, Message.agent_id == Agent.id)
                                    .where(Message.created_at >= since, Message.author == "agent").group_by(Agent.name)).all()
-            intents = db.execute(select(Message.intent, func.count()).where(Message.created_at >= since, Message.intent != "")
+            intents = db.execute(select(Message.intent, func.count()).where(Message.created_at >= since, Message.intent.not_in(("", "pesquisa")))
                                  .group_by(Message.intent)).all()
             open_now = dict(db.execute(select(Conversation.status, func.count()).where(Conversation.status != "closed").group_by(Conversation.status)).all())
             first.sort()
@@ -613,7 +614,7 @@ def create_app(s: Settings | None = None, connector: Connector | None = None, ec
                 "by_topic": [{"topic": k, "label": TOPICS.get(k, k), "total": n} for k, n in sorted(by_topic.items(), key=lambda x: -x[1])],
                 "agent_messages": [{"agent": a, "total": n} for a, n in per_agent],
                 "intents": sorted([{"intent": i, "total": n} for i, n in intents], key=lambda x: -x["total"])[:12],
-                "open_now": open_now, "whatsapp": conn.status,
+                "open_now": open_now, "whatsapp": conn.status, "survey": crm.survey.report(db, since),
             }}
 
     @app.get("/api/audit")

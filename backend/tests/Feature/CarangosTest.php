@@ -168,7 +168,10 @@ class CarangosTest extends TestCase
         $this->getJson('/api/v1/carangos/search?year_min=2023&sort=price_asc')->assertOk()->assertJsonPath('meta.total', 2)->assertJsonPath('data.0.id', $b);
         $this->getJson('/api/v1/carangos/search?condition=new')->assertOk()->assertJsonPath('data.0.dealer', true);
         $this->getJson('/api/v1/carangos/search?price_max=60000&dealer=yes')->assertOk()->assertJsonPath('meta.total', 1);
-        $this->getJson('/api/v1/carangos/models?brand=volkswagen')->assertOk()->assertJsonPath('data.Gol', 1);
+        $this->getJson('/api/v1/carangos/models?brand=volkswagen')->assertOk()->assertJsonPath('data.Gol', 1)->assertJsonPath('models.0', ['name' => 'Gol', 'total' => 1])->assertJsonCount(3, 'models');
+        // Modelo é palavra inteira: "Go" não acha "Gol" (nem "Gol" acharia "Golf")
+        $this->getJson('/api/v1/carangos/search?brand=volkswagen&model=gol')->assertOk()->assertJsonPath('meta.total', 1);
+        $this->getJson('/api/v1/carangos/search?brand=volkswagen&model=Go')->assertOk()->assertJsonPath('meta.total', 0);
         $this->getJson("/api/v1/carangos/compare?ids=$a,$b")->assertOk()->assertJsonCount(2, 'data');
         $this->getJson("/api/v1/carangos/dealers/{$dealer->id}")->assertOk()->assertJsonPath('data.stock', 3)->assertJsonPath('data.verified', true);
         $this->getJson("/api/v1/carangos/$a")->assertOk()->assertJsonPath('data.meeting_points', [])->assertJsonPath('data.point', null);   // revenda recebe na loja

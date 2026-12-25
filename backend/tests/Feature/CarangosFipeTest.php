@@ -42,7 +42,8 @@ class CarangosFipeTest extends TestCase
 
             return match ($path) {
                 '/references' => Http::response([['code' => '319', 'month' => 'novembro/2026'], ['code' => $this->reference, 'month' => 'dezembro/2026']]),
-                '/cars/brands' => Http::response([['code' => '59', 'name' => 'Marca '.$this->reference]]),
+                '/cars/brands' => Http::response([['code' => '59', 'name' => 'Marca '.$this->reference], ['code' => '29', 'name' => 'Jeep']]),
+                '/cars/brands/29/models' => Http::response([['code' => '1', 'name' => 'COMPASS LIMITED 2.0 Flex'], ['code' => '2', 'name' => 'Compass Sport 2.0'], ['code' => '3', 'name' => 'Grand Cherokee Laredo 3.6']]),
                 '/cars/brands/59/models/1/years' => Http::response([['code' => '32000-5', 'name' => '32000 Flex'], ['code' => '2020-5', 'name' => '2020 Flex']]),
                 '/cars/brands/59/models/1/years/2020-5', '/cars/005340-6/years/2020-5' => Http::response($price(2020, 'Flex', 'R$ 50.000,00')),
                 '/cars/005340-6/years' => Http::response([['code' => '2020-1', 'name' => '2020 Gasolina'], ['code' => '2020-5', 'name' => '2020 Flex'], ['code' => '32000-5', 'name' => '32000 Flex']]),
@@ -151,5 +152,19 @@ class CarangosFipeTest extends TestCase
         $this->assertEquals($updated, $l->updated_at);
 
         $this->patchJson("/api/v1/carangos/me/listings/{$id}", ['fipe_code' => null, 'fipe_year' => '2020-1'])->assertOk()->assertJsonPath('data.fipe_year', null)->assertJsonPath('data.fipe_price_cents', null);
+    }
+
+    public function test_brand_models_come_as_a_list_grouped_from_fipe(): void
+    {
+        $this->seed(CarangosSeeder::class);
+        $url = '/api/v1/carangos/models?brand=jeep&type=car';
+        $this->getJson($url)->assertOk()->assertJsonMissingPath('catalog')
+            ->assertJsonPath('models', [['name' => 'Compass', 'total' => 0], ['name' => 'Grand Cherokee', 'total' => 0]]);
+        $this->getJson($url.'&versions=1')->assertOk()->assertJsonPath('catalog.0.name', 'Compass')
+            ->assertJsonPath('catalog.0.versions.0', ['code' => '1', 'brand' => '29', 'name' => 'LIMITED 2.0 Flex']);
+        // Marca que a FIPE não tem, ou FIPE desligada: lista vazia, sem erro (o formulário aceita digitar)
+        $this->getJson('/api/v1/carangos/models?brand=outra&type=car&versions=1')->assertOk()->assertJsonPath('catalog', [])->assertJsonPath('models', []);
+        config(['onibus.carangos.fipe_enabled' => false]);
+        $this->getJson($url)->assertOk()->assertJsonPath('models', []);
     }
 }

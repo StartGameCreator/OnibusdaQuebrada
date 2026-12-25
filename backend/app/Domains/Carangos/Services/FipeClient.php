@@ -2,8 +2,10 @@
 
 namespace App\Domains\Carangos\Services;
 
+use App\Domains\Carangos\Models\CarBrand;
 use App\Domains\Carangos\Models\CarListing;
 use App\Domains\Carangos\Support\CarCatalog;
+use App\Domains\Carangos\Support\VehicleModels;
 use App\Domains\Tracking\Exceptions\TrackingException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -150,6 +152,31 @@ class FipeClient
     public function models(string $type, string $brand): array
     {
         return $this->options("/{$this->t($type)}/brands/{$brand}/models");
+    }
+
+    /**
+     * Modelos de uma marca do portal, cada um com as versões da FIPE. Sem tipo, junta os tipos da marca.
+     * Lista vazia se a FIPE não tiver a marca, estiver desligada ou não responder: a tela aceita digitar.
+     *
+     * @return list<array{name: string, versions: list<array{code: string, brand: string, name: string}>}>
+     */
+    public function catalog(CarBrand $brand, ?string $type): array
+    {
+        $types = array_unique(array_map(fn ($t) => $t === 'van' ? 'car' : $t, $type ? [$type] : ($brand->types ?? [])));
+        $out = [];
+        try {
+            foreach ($types as $t) {
+                $rows = [];
+                foreach (VehicleModels::brandCodes($brand->slug, $this->brands($t)) as $code) {
+                    $rows = [...$rows, ...array_map(fn ($m) => [...$m, 'brand' => $code], $this->models($t, $code))];
+                }
+                $out = [...$out, ...VehicleModels::group($t, $rows)];
+            }
+        } catch (TrackingException) {
+            return $out;
+        }
+
+        return $out;
     }
 
     public function years(string $type, string $brand, string $model): array

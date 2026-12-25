@@ -15,3 +15,11 @@ export const yearsFor = (list: FipeOption[], yearModel: string, isNew: boolean) 
 export const fipeDiff = (priceCents: number, fipeCents: number) => Math.round(((priceCents - fipeCents) / fipeCents) * 100)
 
 export const fipeDiffText = (diff: number) => (diff === 0 ? 'no valor da FIPE' : `${Math.abs(diff)}% ${diff > 0 ? 'acima' : 'abaixo'} da FIPE`)
+
+/** Ano 32000 é como a FIPE chama o veículo 0 km. */
+export const zeroKm = (code: string) => code.startsWith('32000-')
+
+const FUELS: [string, RegExp][] = [['flex', /flex/], ['hybrid', /hibrid/], ['electric', /eletric/], ['diesel', /diesel/], ['ethanol', /alcool|etanol/], ['gnv', /gnv|gas natural/], ['gasoline', /gasolina/]]
+
+/** Combustível do portal a partir do nome do ano na FIPE ("2020 Flex"). */
+export const fuelFromFipe = (name: string): string | null => FUELS.find(([, re]) => re.test(plain(name)))?.[0] ?? null

@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { SlidersHorizontal, X } from 'lucide-react'
 import { api } from '@/services/api'
 import { CarCard, CardSkeleton } from '@/components/CarCard'
+import { ModelSelect } from '@/components/ModelSelect'
 import { useCatalog } from '@/lib'
 import type { Card, VehicleType } from '@/types'
 
@@ -56,7 +57,7 @@ export function SearchPage({ preset }: { preset?: VehicleType }) {
         <select value={params.get('brand') ?? ''} onChange={(e) => { const p = new URLSearchParams(params); e.target.value ? p.set('brand', e.target.value) : p.delete('brand'); p.delete('model'); p.delete('page'); setParams(p) }} className="field" aria-label="Marca">
           <option value="">Todas as marcas</option>{brands.map((b) => <option key={b.slug} value={b.slug}>{b.name}{q.data?.meta.facets.brands[b.slug] ? ` (${q.data.meta.facets.brands[b.slug]})` : ''}</option>)}
         </select>
-        {params.get('brand') && <input defaultValue={params.get('model') ?? ''} key={params.get('brand')} onBlur={(e) => set('model', e.target.value.trim() || null)} onKeyDown={(e) => { if (e.key === 'Enter') set('model', (e.target as HTMLInputElement).value.trim() || null) }} placeholder="Modelo (ex.: Onix)" className="field mt-2" aria-label="Modelo" />}
+        {params.get('brand') && <ModelSelect brand={params.get('brand')!} type={type} value={params.get('model') ?? ''} onChange={(m) => set('model', m || null)} className="field mt-2" label="Modelo" />}
       </Section>
       <Section title="Ano">
         <div className="grid grid-cols-2 gap-2">

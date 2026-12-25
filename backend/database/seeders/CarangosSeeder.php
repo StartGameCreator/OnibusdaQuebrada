@@ -8,8 +8,7 @@ use Illuminate\Support\Str;
 
 /**
  * Marcas do Carangos da Quebrada (só nomes de fabricantes, para a busca e o formulário).
- * Modelo e versão são digitados pelo anunciante; preço de referência só vem da FIPE quando
- * a integração estiver configurada. A lista pode ser editada pelo banco.
+ * Modelo, versão e preço de referência vêm da FIPE; o anunciante só digita o que ela não tem. A lista pode ser editada pelo banco.
  */
 class CarangosSeeder extends Seeder
 {

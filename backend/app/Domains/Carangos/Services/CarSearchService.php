@@ -9,6 +9,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /** Busca no estilo dos grandes portais de veículos: marca, modelo, ano, preço, km, câmbio, combustível, carroceria, cor e lugar. */
 class CarSearchService
@@ -25,7 +26,11 @@ class CarSearchService
         }
         $q->when($f['type'] ?? null, fn ($q, $v) => $q->where('type', $v))
             ->when($f['condition'] ?? null, fn ($q, $v) => $q->where('condition', $v))
-            ->when($f['model'] ?? null, fn ($q, $v) => $q->whereLikeText('model', str_replace(['%', '_'], ['\%', '\_'], $v).'%'))
+            ->when($f['model'] ?? null, function ($q, $v) {
+                // Palavra inteira: "Gol" acha "Gol" e "Gol G5", nunca "Golf"
+                $like = str_replace(['%', '_'], ['\%', '\_'], $v);
+                $q->where(fn ($w) => $w->whereLikeText('model', $like)->orWhereLikeText('model', $like.' %'));
+            })
             ->when($f['year_min'] ?? null, fn ($q, $v) => $q->where('year_model', '>=', (int) $v))
             ->when($f['year_max'] ?? null, fn ($q, $v) => $q->where('year_model', '<=', (int) $v))
             ->when($f['price_min'] ?? null, fn ($q, $v) => $q->where('price_cents', '>=', (int) $v * 100))
@@ -90,6 +95,33 @@ class CarSearchService
         return Cache::remember("carangos:models:{$brandSlug}:{$type}", 600, fn () => CarListing::published()
             ->whereHas('brand', fn ($b) => $b->where('slug', $brandSlug))->when($type, fn ($q) => $q->where('type', $type))
             ->select('model', DB::raw('count(*) as n'))->groupBy('model')->orderByDesc('n')->limit(60)->pluck('n', 'model')->all());
+    }
+
+    /**
+     * Lista para escolher o modelo: os da FIPE mais os já anunciados que ela não tem, com o número de anúncios.
+     *
+     * @param  list<array{name: string}>  $catalog
+     * @return list<array{name: string, total: int}>
+     */
+    public function modelOptions(array $catalog, string $brandSlug, ?string $type): array
+    {
+        $key = fn ($s) => mb_strtolower(Str::ascii((string) $s));
+        $listed = $this->models($brandSlug, $type);
+        // O mesmo critério do filtro "model" da busca
+        $fits = fn ($model, string $name) => $key($model) === $key($name) || str_starts_with($key($model), $key($name).' ');
+        $names = array_column($catalog, 'name');
+        foreach (array_keys($listed) as $model) {
+            if (! array_filter($names, fn ($n) => $fits($model, $n))) {
+                $names[] = (string) $model;
+            }
+        }
+        $out = [];
+        foreach ($names as $n) {
+            $out[$key($n)] ??= ['name' => $n, 'total' => array_sum(array_filter($listed, fn ($m) => $fits($m, $n), ARRAY_FILTER_USE_KEY))];
+        }
+        usort($out, fn ($a, $b) => strnatcasecmp($key($a['name']), $key($b['name'])));
+
+        return $out;
     }
 
     public function home(): array

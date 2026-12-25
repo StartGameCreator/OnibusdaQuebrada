@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fipeDiff, fipeDiffText, filterOptions, yearsFor } from '../src/fipe'
+import { fipeDiff, fipeDiffText, filterOptions, fuelFromFipe, yearsFor } from '../src/fipe'
 
 const models = [{ code: '1', name: 'Gol 1.0 Flex 12V 5p' }, { code: '2', name: 'Gol 1.6 Flex 5p' }, { code: '3', name: 'Citroën Teste 1.6' }]
 
@@ -19,5 +19,8 @@ describe('Tabela FIPE', () => {
     expect(fipeDiffText(fipeDiff(5_500_000, 5_000_000))).toBe('10% acima da FIPE')
     expect(fipeDiffText(fipeDiff(4_000_000, 5_000_000))).toBe('20% abaixo da FIPE')
     expect(fipeDiffText(fipeDiff(5_001_000, 5_000_000))).toBe('no valor da FIPE')
+  })
+  it('combustível do anúncio vem do ano escolhido na FIPE', () => {
+    expect(['2020 Flex', '2015 Gasolina', '1990 Álcool', '2022 Diesel', '2024 Elétrico', '2024 Híbrido', '2024'].map(fuelFromFipe)).toEqual(['flex', 'gasoline', 'ethanol', 'diesel', 'electric', 'hybrid', null])
   })
 })

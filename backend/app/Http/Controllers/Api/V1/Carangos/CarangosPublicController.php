@@ -85,12 +85,23 @@ class CarangosPublicController extends Controller
         ]);
     }
 
-    /** GET /carangos/models?brand=fiat&type=car — modelos já anunciados (autocomplete) */
+    /**
+     * GET /carangos/models?brand=fiat&type=car — modelos da marca para escolher na lista.
+     * `data`: só os já anunciados. `models`: todos, com o número de anúncios. Com `versions=1`
+     * (formulário do anúncio), `catalog`: os modelos da FIPE com as versões.
+     */
     public function models(Request $r): JsonResponse
     {
-        $d = $r->validate(['brand' => ['required', 'string', 'max:40'], 'type' => ['nullable', Rule::in(array_keys(CarCatalog::TYPES))]]);
+        $d = $r->validate(['brand' => ['required', 'string', 'max:40'], 'type' => ['nullable', Rule::in(array_keys(CarCatalog::TYPES))], 'versions' => ['nullable', 'boolean']]);
+        $type = $d['type'] ?? null;
+        $brand = CarBrand::where('slug', $d['brand'])->where('is_active', true)->first();
+        $catalog = $brand ? $this->fipe->catalog($brand, $type) : [];
 
-        return response()->json(['data' => $this->search->models($d['brand'], $d['type'] ?? null)]);
+        return response()->json([
+            'data' => (object) $this->search->models($d['brand'], $type),
+            'models' => $this->search->modelOptions($catalog, $d['brand'], $type),
+            ...($r->boolean('versions') ? ['catalog' => $catalog] : []),
+        ]);
     }
 
     /** GET /carangos/compare?ids=1,2,3 */

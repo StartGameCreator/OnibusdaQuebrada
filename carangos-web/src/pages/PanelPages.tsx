@@ -8,6 +8,7 @@ import { PhotoUploader } from '@/components/PhotoUploader'
 import { PinPicker } from '@/components/PinPicker'
 import { FipeLine } from '@/components/FipeLine'
 import { FipePicker, type FipeType } from '@/components/FipePicker'
+import { FipeSummary, useVehicle, VehicleFields } from '@/components/VehicleFields'
 import { fipeDiff, fipeDiffText } from '@/fipe'
 import { brl, km, parseMoney, useCatalog, years } from '@/lib'
 import { ECOSYSTEM } from '@/ecosystem'
@@ -194,8 +195,7 @@ export function EditorPage() {
   const adv = useAdvertiser().data?.data
   const q = useQuery({ queryKey: ['cmine', lid], queryFn: () => api<{ data: Mine }>(`/carangos/me/listings/${lid}`), enabled: !!lid, refetchInterval: (x) => (x.state.data?.data.photos.some((p) => p.status === 'processing') ? 2000 : false) })
   const m = q.data?.data
-  const year = new Date().getFullYear()
-  const empty = { type: 'car' as VehicleType, condition: 'used', brand: '', model: '', version: '', ym: String(year - 5), yy: String(year - 4), km: '', fuel: 'flex', transmission: 'manual', body: '', color: '', doors: '', engine_cc: '', plate: '', description: '', price: '', negotiable: true, accepts_trade: false, accepts_financing: false, features: [] as string[], history: [] as string[], fipe_code: '', fipe_year: '', municipality_id: '', region: '', neighborhood: '' }
+  const empty = { type: 'car' as VehicleType, condition: 'used', brand: '', model: '', version: '', ym: '', yy: '', km: '', fuel: 'flex', transmission: 'manual', body: '', color: '', doors: '', engine_cc: '', plate: '', description: '', price: '', negotiable: true, accepts_trade: false, accepts_financing: false, features: [] as string[], history: [] as string[], fipe_code: '', fipe_year: '', municipality_id: '', region: '', neighborhood: '' }
   const [f, setF] = useState(empty)
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null)
   useEffect(() => {
@@ -207,6 +207,8 @@ export function EditorPage() {
   const moto = f.type === 'motorcycle'
   const fipeType = f.type === 'van' ? 'car' : f.type   // na FIPE, van fica junto com os carros
   const brands = c?.brands.filter((b) => b.types.includes(f.type)) ?? []
+  const patch = (p: Partial<typeof empty>) => setF((s) => ({ ...s, ...p }))
+  const vehicle = useVehicle(f, brands.find((b) => String(b.id) === f.brand)?.slug, patch)
   const regions = useMemo(() => c?.regions.filter((r) => String(r.municipality_id) === f.municipality_id) ?? [], [c, f.municipality_id])
   const muni = c?.municipalities.find((x) => String(x.id) === f.municipality_id)
   const toggle = (k: 'features' | 'history', v: string) => setF({ ...f, [k]: f[k].includes(v) ? f[k].filter((x) => x !== v) : [...f[k], v] })
@@ -234,17 +236,13 @@ export function EditorPage() {
         <form onSubmit={(e) => { e.preventDefault(); save.mutate() }} className="space-y-5">
           <section className={box}>
             <h2 className="text-lg font-black">1. Qual veículo?</h2>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{c && (Object.entries(c.types) as [VehicleType, string][]).map(([k, v]) => <button type="button" key={k} onClick={() => setF({ ...f, type: k, brand: '', body: '', fipe_code: '', fipe_year: '' })} aria-pressed={f.type === k} className={`rounded-xl border-2 p-3 text-sm font-bold ${f.type === k ? 'border-ink bg-brand' : 'border-transparent bg-mist'}`}>{v}</button>)}</div>
-            {adv?.verified && <div className="flex gap-2">{[['used', 'Usado'], ['new', '0 km']].map(([k, v]) => <button type="button" key={k} onClick={() => setF({ ...f, condition: k, km: k === 'new' ? '0' : f.km })} aria-pressed={f.condition === k} className={`chip ${f.condition === k ? 'chip-active' : ''}`}>{v}</button>)}</div>}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{c && (Object.entries(c.types) as [VehicleType, string][]).map(([k, v]) => <button type="button" key={k} onClick={() => setF({ ...f, type: k, brand: '', model: '', version: '', ym: '', yy: '', body: '', fipe_code: '', fipe_year: '' })} aria-pressed={f.type === k} className={`rounded-xl border-2 p-3 text-sm font-bold ${f.type === k ? 'border-ink bg-brand' : 'border-transparent bg-mist'}`}>{v}</button>)}</div>
+            {adv?.verified && <div className="flex gap-2">{[['used', 'Usado'], ['new', '0 km']].map(([k, v]) => <button type="button" key={k} onClick={() => setF({ ...f, condition: k, km: k === 'new' ? '0' : f.km, ym: '', yy: '', fipe_code: '', fipe_year: '' })} aria-pressed={f.condition === k} className={`chip ${f.condition === k ? 'chip-active' : ''}`}>{v}</button>)}</div>}
             <div className="grid gap-3 sm:grid-cols-3">
-              <label className="text-sm font-semibold">Marca<select required value={f.brand} onChange={(e) => setF({ ...f, brand: e.target.value })} className="field mt-1"><option value="">Escolha</option>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-              <label className="text-sm font-semibold">Modelo<input required maxLength={60} value={f.model} onChange={(e) => setF({ ...f, model: e.target.value })} placeholder={moto ? 'CG 160' : 'Onix'} className="field mt-1" /></label>
-              <label className="text-sm font-semibold">Versão<input maxLength={80} value={f.version} onChange={(e) => setF({ ...f, version: e.target.value })} placeholder={moto ? 'Fan' : '1.0 LT Turbo'} className="field mt-1" /></label>
-              <label className="text-sm font-semibold">Ano de fabricação<input required inputMode="numeric" value={f.ym} onChange={(e) => setF({ ...f, ym: e.target.value.replace(/\D/g, '').slice(0, 4) })} className="field mt-1" /></label>
-              <label className="text-sm font-semibold">Ano-modelo<input required inputMode="numeric" value={f.yy} onChange={(e) => setF({ ...f, yy: e.target.value.replace(/\D/g, '').slice(0, 4) })} className="field mt-1" /></label>
+              <VehicleFields f={f} brands={brands} v={vehicle} onChange={patch} />
               <label className="text-sm font-semibold">Quilometragem<input required inputMode="numeric" value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} placeholder="58.000" className="field mt-1" /></label>
             </div>
-            <p className="text-xs text-neutral-500">O título do anúncio é montado sozinho (marca, modelo, versão e ano), igual nos grandes portais.</p>
+            <p className="text-xs text-neutral-500">Os modelos e as versões vêm da Tabela FIPE. O título do anúncio é montado sozinho (marca, modelo, versão e ano), igual nos grandes portais.</p>
           </section>
 
           <section className={box}>
@@ -269,7 +267,8 @@ export function EditorPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-semibold">Preço (R$)<input required inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} placeholder="55.000" className="field mt-1" /></label>
             </div>
-            {c?.fipe_enabled && <FipeField type={fipeType} yearModel={f.yy} isNew={f.condition === 'new'} code={f.fipe_code} priceCents={parseMoney(f.price)} onChange={(fipe_code, fipe_year) => setF({ ...f, fipe_code, fipe_year })} />}
+            {c?.fipe_enabled && vehicle.price && <FipeSummary price={vehicle.price} priceCents={parseMoney(f.price)} onRemove={() => patch({ fipe_code: '', fipe_year: '' })} />}
+            {c?.fipe_enabled && !vehicle.price && f.yy && <FipeField type={fipeType} yearModel={f.yy} isNew={f.condition === 'new'} code={f.fipe_code} priceCents={parseMoney(f.price)} onChange={(fipe_code, fipe_year) => setF({ ...f, fipe_code, fipe_year })} />}
             <div className="flex flex-wrap gap-4 text-sm">
               <label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-ink" checked={f.negotiable} onChange={(e) => setF({ ...f, negotiable: e.target.checked })} /> Aceito proposta</label>
               <label className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-ink" checked={f.accepts_trade} onChange={(e) => setF({ ...f, accepts_trade: e.target.checked })} /> Aceito troca</label>

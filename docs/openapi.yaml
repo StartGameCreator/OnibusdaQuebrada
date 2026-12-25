@@ -1083,7 +1083,7 @@ paths:
   /carangos/search:
     get: { tags: [Carangos], summary: 'Carangos: busca (marca, modelo, ano, preço, km, câmbio, combustível, carroceria, cor, itens, lugar, revenda/particular)', responses: { '200': { description: OK } } }
   /carangos/models:
-    get: { tags: [Carangos], summary: 'Carangos: modelos já anunciados de uma marca', responses: { '200': { description: OK } } }
+    get: { tags: [Carangos], summary: 'Carangos: modelos de uma marca (FIPE e já anunciados), com o número de anúncios; versions=1 traz as versões', responses: { '200': { description: OK } } }
   /carangos/compare:
     get: { tags: [Carangos], summary: 'Carangos: até 3 veículos lado a lado (ids=1,2,3)', responses: { '200': { description: OK } } }
   /carangos/dealers/{userId}:

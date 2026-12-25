@@ -168,7 +168,9 @@ return [
         'min_age' => 18,                                                  // anunciar exige maioridade declarada
         'listing_days' => (int) env('CARANGOS_LISTING_DAYS', 60),
         'max_photos' => 20,
-        'min_photos' => 3,                                                // carro sem foto não vai ao ar
+        // Travas das fotos, ajustáveis pelo .env só para testes; o padrão vale em produção
+        'min_photos' => max(1, (int) env('CARANGOS_MIN_PHOTOS', 3)),      // carro sem foto não vai ao ar
+        'min_photo_px' => max(100, (int) env('CARANGOS_MIN_PHOTO_PX', 600)), // menor lado mínimo da foto
         'listings_per_day' => (int) env('CARANGOS_LISTINGS_PER_DAY', 10),
         'active_private' => (int) env('CARANGOS_ACTIVE_PRIVATE', 5),      // particular: poucos veículos ativos ao mesmo tempo
         'active_dealer' => (int) env('CARANGOS_ACTIVE_DEALER', 300),      // revenda com CNPJ conferido

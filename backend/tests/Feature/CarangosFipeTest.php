@@ -118,7 +118,7 @@ class CarangosFipeTest extends TestCase
         $this->seed(CarangosSeeder::class);
         $city = Municipality::where('slug', 'brasilia-df')->value('id');
         Sanctum::actingAs(User::factory()->withRole('passenger')->create());
-        $this->putJson('/api/v1/carangos/me/advertiser', ['kind' => 'private', 'display_name' => 'Pessoa Teste', 'phone' => '61999990000', 'municipality_id' => $city, 'adult' => true, 'accept_terms' => true])->assertOk();
+        $this->putJson('/api/v1/carangos/me/advertiser', ['kind' => 'private', 'display_name' => 'Pessoa Teste', 'cpf' => '529.982.247-25', 'phone' => '61999990000', 'municipality_id' => $city, 'adult' => true, 'accept_terms' => true])->assertOk();
         $body = ['type' => 'car', 'car_brand_id' => DB::table('car_brands')->where('slug', 'volkswagen')->value('id'), 'model' => 'Gol', 'year_manufacture' => 2019, 'year_model' => 2020, 'km' => 58000,
             'fuel' => 'flex', 'description' => 'Carro de garagem, revisões em dia, pneus novos.', 'price_cents' => 5500000, 'municipality_id' => $city];
         $id = $this->postJson('/api/v1/carangos/me/listings', [...$body, 'fipe_code' => '005340-6', 'fipe_year' => '2020-1'])->assertCreated()->assertJsonPath('data.fipe_year', '2020-1')->json('data.id');

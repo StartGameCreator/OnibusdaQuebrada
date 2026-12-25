@@ -9,6 +9,7 @@ use App\Domains\Carangos\Services\CarEventPhotoService;
 use App\Domains\Carangos\Services\CarEventService;
 use App\Domains\Carangos\Support\EventCatalog;
 use App\Http\Controllers\Controller;
+use App\Support\Og\OgCoverImage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -101,7 +102,9 @@ class CarEventsController extends Controller
             $when = $e->starts_at->locale('pt_BR')->translatedFormat('d \d\e F \à\s H\hi');
             $title = ($e->status === 'cancelled' ? 'CANCELADO · ' : '').$e->title;
             $desc = "{$when} · {$e->venue}, ".($e->region?->name ?? $e->municipality?->name).' · '.$e->summary;
-            $img = $e->cover()?->toApiArray()['url'] ?? $site.'/og-image.png';
+            $cover = $e->cover();
+            $jpg = $cover && $cover->widths ? OgCoverImage::from((string) config('onibus.realestate.photo_disk'), $cover->path((int) max($cover->widths)), 'og/carangos-eventos') : null;
+            $img = $jpg['url'] ?? $site.'/og-image.png';
             $url = $site."/antigos/evento/{$e->slug}-{$e->id}";
         }
         $html = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'.$x($title).'</title>'
@@ -109,6 +112,7 @@ class CarEventsController extends Controller
             .'<meta property="og:type" content="website"><meta property="og:site_name" content="Carangos da Quebrada"><meta property="og:locale" content="pt_BR">'
             .'<meta property="og:title" content="'.$x($title).'"><meta property="og:description" content="'.$x($desc).'"><meta property="og:url" content="'.$x($url).'">'
             .'<meta property="og:image" content="'.$x($img).'"><meta property="og:image:alt" content="'.$x($title).'">'
+            .(! empty($jpg) ? '<meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' : '')
             .'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'.$x($title).'"><meta name="twitter:description" content="'.$x($desc).'"><meta name="twitter:image" content="'.$x($img).'">'
             .'</head><body><a href="'.$x($url).'">'.$x($title).'</a></body></html>';
 

@@ -35,7 +35,7 @@ export interface Mine extends Card {
   features: string[] | null; history: string[] | null; fipe_code: string | null; fipe_year: string | null; municipality_id: number; administrative_region_id: number | null; lat: number | null; lng: number | null
   show_exact_location?: boolean; review_reasons: string[] | null; rejection_reason: string | null; views: number; leads_count: number; photos: Photo[]; expires_at: string | null; featured_until: string | null; unread_leads: number
 }
-export interface MyAdvertiser extends Advertiser { phone: string | null; cnpj: string | null; municipality_id: number | null; suspended: boolean; pending_verification: boolean }
+export interface MyAdvertiser extends Advertiser { phone: string | null; cnpj: string | null; cpf_masked?: string | null; municipality_id: number | null; suspended: boolean; pending_verification: boolean }
 export interface Lead { id: number; listing_id: number; listing_title: string; name: string; email: string | null; phone: string | null; message: string; offer_cents: number | null; trade_vehicle: string | null; wants_financing: boolean; read: boolean; created_at: string }
 
 // Agenda dos Antigos

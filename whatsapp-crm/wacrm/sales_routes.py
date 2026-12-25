@@ -2,18 +2,21 @@
 
 # Sem "from __future__ import annotations": o FastAPI precisa ler o tipo C, criado dentro da função.
 from datetime import date, datetime, timedelta
+from typing import Annotated
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 
+from wacrm.ecosystem import Ecosystem, EcosystemError
 from wacrm.errors import CrmError
 from wacrm.models import SOURCES, TOPICS, Agent, Contact, Conversation, Deal, Faq, Message, Note, Task, iso, now
 from wacrm.phone import normalize, variants
 from wacrm.services.crm import Crm
-from wacrm.services.sales import MAX_CENTS
+from wacrm.services.sales import GOALS_KEY, MAX_CENTS
 
+Cents = Annotated[int | None, Field(ge=0, le=MAX_CENTS)]
 EMAIL = r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
 
@@ -75,7 +78,12 @@ class TaskNew(BaseModel):
     deal_id: int | None = None
 
 
-def register(app: FastAPI, crm: Crm, C, admin) -> None:
+class GoalsIn(BaseModel):
+    team_cents: Cents = None
+    agents: dict[int, Cents] = Field(default_factory=dict)
+
+
+def register(app: FastAPI, crm: Crm, C, admin, eco: Ecosystem) -> None:
     Session, sales, hub = crm.Session, crm.sales, crm.hub
 
     def who(c) -> str:
@@ -210,6 +218,21 @@ def register(app: FastAPI, crm: Crm, C, admin) -> None:
             tasks = db.scalars(select(Task).where(Task.contact_id == ct.id, Task.done_at.is_(None)).order_by(Task.due_at)).all()
             return {"data": {**crm.contact_view(ct), "conversation_id": sales.last_conversations(db, [ct.id]).get(ct.id),
                              "deals": sales.deal_views(db, deals), "tasks": sales.task_views(db, tasks), "timeline": sales.timeline(db, ct.id)}}
+
+    @app.get("/api/contacts/{contact_id}/ecosystem")
+    async def contact_ecosystem(c: C, contact_id: int):
+        """Pedidos e anúncios no ecossistema. Só de quem já escreveu: aí o telefone veio do WhatsApp, não foi digitado pela equipe."""
+        with Session() as db:
+            ct = sales.contact(db, contact_id)
+            phone = crm.phone(ct) if ct.last_message_at else None
+        if not phone:
+            return {"data": None, "reason": "no_phone"}
+        if not eco.internal_token:
+            return {"data": None, "reason": "not_configured"}
+        try:
+            return {"data": await eco.customer(phone), "reason": None}
+        except EcosystemError:
+            return {"data": None, "reason": "unavailable"}
 
     @app.patch("/api/contacts/{contact_id}")
     async def contact_update(c: C, contact_id: int, body: ContactIn):
@@ -348,7 +371,25 @@ def register(app: FastAPI, crm: Crm, C, admin) -> None:
                 hub.publish("task.updated", contact_id=contact_id)
         return Response(status_code=204)
 
-    # ------------------------------------------------------------------ relatório
+    # ------------------------------------------------------------------ metas e relatório
+    @app.get("/api/goals")
+    async def goals(c: C):
+        with Session() as db:
+            return {"data": sales.goals(db)}
+
+    @app.put("/api/goals")
+    async def goals_save(c: C, body: GoalsIn):
+        admin(c)
+        with Session() as db:
+            known = set(db.scalars(select(Agent.id)))
+            if set(body.agents) - known:
+                raise CrmError("agent_invalid", "Atendente inválido.")
+            crm.save_setting(db, GOALS_KEY, {"team_cents": body.team_cents or None, "agents": {str(k): v for k, v in body.agents.items() if v}})
+            crm.audit(db, c.uid, "goals.update", "", team_cents=body.team_cents, agents={str(k): v for k, v in body.agents.items()})
+            db.commit()
+            hub.publish("deal.updated")
+            return {"data": sales.goals(db)}
+
     @app.get("/api/sales-report")
     async def sales_report(c: C, days: int = 30):
         with Session() as db:

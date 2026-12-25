@@ -127,7 +127,7 @@ function Thread({ id, me, onBack }: { id: number; me: WaMe; onBack: () => void }
           <button type="button" onClick={onBack} className="rounded p-1 md:hidden" aria-label="Voltar à lista"><ArrowLeft className="h-4 w-4" /></button>
           <button type="button" onClick={() => setSide(!side)} className="min-w-0 flex-1 basis-48 text-left">
             <p className="truncate font-bold">{d.contact.name}</p>
-            <p className="text-xs text-neutral-500">{phoneFmt(d.contact.phone)} · {STATUS_LABEL[d.status]}{d.agent ? ` com ${d.agent.name}` : ''}</p>
+            <p className="text-xs text-neutral-500">{phoneFmt(d.contact.phone)} · {STATUS_LABEL[d.status]}{d.agent ? ` com ${d.agent.name}` : ''}{d.survey_score ? ` · nota ${d.survey_score} de 5` : ''}</p>
           </button>
           <div className="ml-auto flex flex-wrap gap-1">
             {me.agent && d.status !== 'closed' && !mine && <button type="button" className={btnDark} disabled={act.isPending} onClick={() => act.mutate([`/conversations/${id}/take`])}>Assumir</button>}
@@ -136,7 +136,8 @@ function Thread({ id, me, onBack }: { id: number; me: WaMe; onBack: () => void }
                 <option value="">Transferir…</option>{others.map((a) => <option key={a.id} value={a.id}>{a.name}{a.online ? '' : ' (ausente)'}</option>)}
               </select>)}
             {(mine || me.is_admin) && d.status === 'assigned' && <button type="button" className={btnLine} onClick={() => act.mutate([`/conversations/${id}/release`])}>Devolver à fila</button>}
-            {d.status !== 'closed' && <button type="button" className={btnLine} onClick={() => act.mutate([`/conversations/${id}/close`, { reason: 'resolvido' }])}>Encerrar</button>}
+            {d.status !== 'closed' && <button type="button" className={btnLine} onClick={() => act.mutate([`/conversations/${id}/close`, { reason: 'resolvido' }])} disabled={act.isPending}>{d.can_survey ? 'Encerrar e pedir nota' : 'Encerrar'}</button>}
+            {d.can_survey && <button type="button" className={btnLine} disabled={act.isPending} onClick={() => act.mutate([`/conversations/${id}/close`, { reason: 'resolvido', survey: false }])}>Só encerrar</button>}
             <button type="button" className={`${btnLine} lg:hidden`} onClick={() => setSide(!side)}>Ficha</button>
           </div>
         </div>

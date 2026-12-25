@@ -16,6 +16,8 @@ Atualizado em 24/12/2026.
 
 > **24/12/2026 — valor do km no Motorista:** em Dirigir agora, o motorista muda o valor do km num botão deslizante e vê quantas corridas foram pedidas na última hora e quantos motoristas estão disponíveis perto. O passageiro vê primeiro o menor preço e continua escolhendo o motorista. Se o preço subir depois da cotação, o pedido não passa sem ele ver o novo valor.
 
+> **25/12/2026 — WhatsApp CRM com ficha, metas e satisfação (ADR-098):** a ficha mostra os pedidos e anúncios do cliente nos sites, Números e Hoje mostram a meta do mês da equipe e de cada pessoa, e o encerramento pode pedir uma nota de 1 a 5 (desligado até o administrador ligar). 38 testes verdes no SQLite e no PostgreSQL, com o simulador.
+
 > **25/12/2026 — WhatsApp CRM com arquivos (ADR-097):** a conversa mostra foto, áudio, vídeo e documento recebidos, e a equipe envia arquivos e grava voz pelo painel. Tudo criptografado no servidor. 32 testes verdes com o simulador; o envio e o download reais dependem do número conectado.
 
 > **25/12/2026 — WhatsApp CRM com vendas (ADR-096):** `/atendimento` ganhou Hoje, Negócios (funil com valor, responsável, previsão e motivo de perda), tarefas com aviso, Contatos com linha do tempo, planilha e exclusão de dados, relatório de vendas e etapas editáveis, com menu próprio para o celular. Pedido de anúncio ou de orçamento feito ao robô vira negócio sozinho. 22 testes verdes no SQLite e no PostgreSQL; a conexão real com o WhatsApp continua dependendo do QR code.

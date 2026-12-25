@@ -39,7 +39,7 @@ export interface WaContactFull extends WaContact {
 export interface WaConv {
   id: number; status: 'bot' | 'queue' | 'assigned' | 'closed'; topic: string; topic_label: string
   agent: { id: number; name: string } | null; unread: number; opened_at: string; last_message_at: string
-  queued_at: string | null; closed_at: string | null; close_reason: string
+  queued_at: string | null; closed_at: string | null; close_reason: string; survey_score: number | null
   contact: WaContact
   last: { body: string; direction: string; author: string } | null
 }
@@ -55,6 +55,17 @@ export interface WaMsg {
 export interface WaConvDetail extends WaConv {
   messages: WaMsg[]
   can_reply: boolean
+  can_survey: boolean
+}
+
+export interface WaGoal { goal_cents: number | null; won_cents: number; won: number; won_without_value: number; pct: number | null }
+export interface WaGoals { month: string; days_left: number; team: WaGoal; agents: (WaGoal & { id: number; name: string })[] }
+
+export interface WaEco {
+  accounts: { first_name: string; since: string | null }[]
+  orders: { code: string; status_label: string; workshop: string | null; updated_at: string | null }[]
+  campaigns: { name: string; plan: string | null; status_label: string; starts_on: string; ends_on: string }[]
+  listings: { site: string; title: string; status_label: string; price_cents: number | null; expires_at: string | null; url: string | null }[]
 }
 
 export interface WaAgent { id: number; name: string; email: string; linked: boolean; active: boolean; online: boolean; max_open: number; open: number; last_seen_at: string | null }
@@ -151,9 +162,16 @@ export const dayLabel = (ymd: string) => ymd.split('-').reverse().join('/')
 
 const INTENT: Record<string, string> = { greeting: 'Saudação', menu: 'Menu', onibus: 'Ônibus', anunciar: 'Quer anunciar', marceneiros_pedido: 'Pedido de móveis', marceneiros_orcamento: 'Orçamento de móveis',
   marceneiros_menu: 'Menu Marceneiros', jornal: 'Notícias', faq: 'Dúvida frequente', faq_list: 'Lista de dúvidas', humano: 'Pediu atendente', optout: 'Saiu do robô',
-  optin: 'Voltou ao robô', thanks: 'Agradecimento', unknown: 'Não entendeu', midia: 'Arquivo ou áudio' }
+  optin: 'Voltou ao robô', thanks: 'Agradecimento', unknown: 'Não entendeu', midia: 'Arquivo ou áudio', pesquisa: 'Nota da pesquisa' }
 /** "regras:onibus" vira "Ônibus"; o código interno nunca aparece na tela. */
 export const intentLabel = (x: string) => { const [src, i] = x.includes(':') ? x.split(':') : ['regras', x]; return `${INTENT[i] ?? i}${src === 'ia' ? ' (IA)' : ''}` }
 
 export const fileSize = (b: number) => b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`
 export const plural = (n: number, one: string, many: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`
+
+/** Quanto falta para a meta do mês, em uma frase. */
+export function goalText(g: Pick<WaGoal, 'goal_cents' | 'won_cents' | 'won' | 'pct'>, daysLeft: number): string {
+  if (!g.goal_cents) return plural(g.won, 'venda no mês, sem meta definida', 'vendas no mês, sem meta definida')
+  if (g.won_cents >= g.goal_cents) return `Meta batida: ${g.pct}%`
+  return `${g.pct}% da meta. Faltam ${money(g.goal_cents - g.won_cents)} e ${daysLeft === 1 ? 'hoje é o último dia' : `${daysLeft} dias`}`
+}

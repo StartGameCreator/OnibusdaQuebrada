@@ -19,8 +19,8 @@ import { useWaNav, type Tab } from './nav'
 const notify = (title: string, body: string, tag: string, url: string) => { if (document.hidden) void showSystemNotification(title, body, url, tag) }
 
 const EVENTS: Record<string, string[]> = {
-  connection: ['wa-conn', 'wa-today'], 'agents.updated': ['wa-agents'],
-  'contact.updated': ['wa-contacts', 'wa-contact', 'wa-convs'], 'deal.updated': ['wa-deals', 'wa-contact', 'wa-contacts', 'wa-today', 'wa-sales'],
+  connection: ['wa-conn', 'wa-today'], 'agents.updated': ['wa-agents', 'wa-goals'],
+  'contact.updated': ['wa-contacts', 'wa-contact', 'wa-convs'], 'deal.updated': ['wa-deals', 'wa-contact', 'wa-contacts', 'wa-today', 'wa-sales', 'wa-goals'],
   'task.updated': ['wa-tasks', 'wa-today', 'wa-contact', 'wa-deals'], 'task.due': ['wa-tasks', 'wa-today'],
 }
 
@@ -96,7 +96,7 @@ export function AtendimentoPage() {
         {tab === 'conversas' && <Conversations me={m} sel={nav.conversa} onSel={(id) => nav.go({ conversa: id })} />}
         {tab === 'negocios' && <div className="h-full p-3"><Deals me={m} nav={nav} /></div>}
         {tab === 'contatos' && <div className={pane}><Contacts me={m} nav={nav} /></div>}
-        {tab === 'indicadores' && <div className={pane}><Reports /></div>}
+        {tab === 'indicadores' && <div className={pane}><Reports me={m} /></div>}
         {tab === 'config' && <div className={pane}><WaSettings me={m} /></div>}
       </main>
       <nav aria-label="Seções" className={`${inThread ? 'hidden' : 'flex'} border-t border-black/5 bg-white pb-[env(safe-area-inset-bottom)] md:hidden dark:border-white/10 dark:bg-neutral-900`}>

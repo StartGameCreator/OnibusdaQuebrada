@@ -1777,6 +1777,8 @@ paths:
     post: { tags: [Auth], summary: 'Login central (ADR-087): encerra todos os tokens da conta (todos os sites e aparelhos)', security: [{ bearer: [] }], responses: { '204': { description: Encerrado } } }
   /internal/whatsapp/order-status:
     post: { tags: [Marceneiros], summary: 'WhatsApp CRM (ADR-086): situação de pedido PED- só se o telefone conferir com o do cliente; token próprio WHATSAPP_CRM_INTERNAL_TOKEN (404 sem token configurado)', responses: { '200': { description: OK }, '401': { description: Token inválido } } }
+  /internal/whatsapp/customer:
+    post: { tags: [Marceneiros], summary: 'WhatsApp CRM (ADR-098): pedidos, campanhas e anúncios das contas com o telefone; token próprio WHATSAPP_CRM_INTERNAL_TOKEN (404 sem token configurado)', responses: { '200': { description: OK }, '401': { description: Token inválido }, '422': { description: Telefone inválido } } }
   /marceneiro/proposta/{token}:
     get: { tags: [Marceneiros], summary: 'Proposta pelo link (sem login; sem custos/margem)', responses: { '200': { description: OK } } }
   /marceneiro/proposta/{token}/decisao:

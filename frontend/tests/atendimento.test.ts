@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ago, dueIn, dueLabel, moneyInput, parseMoney } from '../src/modules/atendimento/common'
+import { ago, dueIn, dueLabel, goalText, moneyInput, parseMoney } from '../src/modules/atendimento/common'
 
 describe('CRM: valores e prazos', () => {
   it('entende o valor como a pessoa digita', () => {
@@ -30,5 +30,15 @@ describe('CRM: valores e prazos', () => {
     expect(dueLabel(new Date(2026, 11, 24, 9).toISOString(), now)).toBe('ontem 09:00')
     expect(dueLabel(new Date(2027, 0, 3, 9).toISOString(), now)).toBe('03/01 09:00')
     expect(ago(new Date(2026, 11, 25, 21, 40).toISOString(), now.getTime())).toBe('há 2 h')
+  })
+})
+
+describe('CRM: meta do mês', () => {
+  const nb = (s: string) => s.replace(/\u00a0/g, ' ')
+  it('diz quanto falta, quando bateu e quando não há meta', () => {
+    expect(nb(goalText({ goal_cents: 100000, won_cents: 25000, won: 1, pct: 25 }, 6))).toBe('25% da meta. Faltam R$ 750,00 e 6 dias')
+    expect(goalText({ goal_cents: 100000, won_cents: 25000, won: 1, pct: 25 }, 1)).toContain('hoje é o último dia')
+    expect(goalText({ goal_cents: 100000, won_cents: 120000, won: 2, pct: 120 }, 6)).toBe('Meta batida: 120%')
+    expect(goalText({ goal_cents: null, won_cents: 0, won: 1, pct: null }, 6)).toBe('1 venda no mês, sem meta definida')
   })
 })

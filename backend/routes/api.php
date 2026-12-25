@@ -145,6 +145,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('internal/health/agent', HealthAgentController::class)->middleware('throttle:health-agent')->name('internal.health.agent');
     // WhatsApp CRM (ADR-086): token próprio, sem Sanctum
     Route::post('internal/whatsapp/order-status', [WhatsappCrmController::class, 'orderStatus'])->middleware('throttle:whatsapp-crm')->name('internal.whatsapp.order-status');
+    Route::post('internal/whatsapp/customer', [WhatsappCrmController::class, 'customer'])->middleware('throttle:whatsapp-crm')->name('internal.whatsapp.customer');
     Route::get('config', PublicConfigController::class)->name('config');
     // Logo do site central, editada no painel
     Route::get('brand', BrandController::class)->middleware('throttle:120,1')->name('brand.show');

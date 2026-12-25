@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ErrorState, Loading } from '@/components/States'
 import { wa } from '@/services/wacrm'
+import { GoalsReport } from './Goals'
 import { Bars, ServiceReport } from './WaDashboard'
-import { box, chip, money, plural } from './common'
+import { box, chip, money, plural, type WaMe } from './common'
 
 interface Rep {
   created: number; won: number; won_cents: number; won_without_value: number; lost: number; win_rate_pct: number | null; avg_ticket_cents: number | null
@@ -12,12 +13,12 @@ interface Rep {
   agents: { agent: string; won: number; lost: number; won_cents: number }[]
 }
 
-export function Reports() {
+export function Reports({ me }: { me: WaMe }) {
   const [view, setView] = useState<'vendas' | 'atendimento'>('vendas')
   return (
     <div className="mx-auto max-w-6xl space-y-3">
       <div className="flex gap-1">{([['vendas', 'Vendas'], ['atendimento', 'Atendimento']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} className={chip(view === k)}>{l}</button>)}</div>
-      {view === 'vendas' ? <SalesReport /> : <ServiceReport />}
+      {view === 'vendas' ? <><GoalsReport me={me} /><SalesReport /></> : <ServiceReport />}
     </div>
   )
 }

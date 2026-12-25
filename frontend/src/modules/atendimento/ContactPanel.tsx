@@ -1,14 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { CircleDollarSign, ListChecks, MessageCircle, Pencil, Plus, StickyNote, Trophy, UserRound, XCircle } from 'lucide-react'
+import { CircleDollarSign, ListChecks, MessageCircle, Pencil, Plus, Star, StickyNote, Trophy, UserRound, XCircle } from 'lucide-react'
 import { ErrorState, Loading } from '@/components/States'
 import { wa } from '@/services/wacrm'
 import { useMove, type Board } from './Deals'
 import { DealForm, OwnerSelect, TaskForm, useRefresh } from './forms'
+import { EcoPanel } from './EcoPanel'
 import { TaskList } from './Tasks'
 import { btnDark, btnLine, dueLabel, inp, inpBase, money, phoneFmt, type WaContactFull, type WaDeal, type WaMe } from './common'
 
-const ICON: Record<string, typeof MessageCircle> = { conversation: MessageCircle, note: StickyNote, deal: CircleDollarSign, won: Trophy, lost: XCircle, task: ListChecks }
+const ICON: Record<string, typeof MessageCircle> = { conversation: MessageCircle, note: StickyNote, deal: CircleDollarSign, won: Trophy, lost: XCircle, task: ListChecks, survey: Star }
 const H = ({ children, action }: { children: ReactNode; action?: ReactNode }) => <div className="mb-1 mt-5 flex items-center"><h3 className="font-black">{children}</h3><span className="ml-auto">{action}</span></div>
 
 /** Ficha do cliente: a mesma ao lado da conversa, no funil e na lista de contatos. */
@@ -53,6 +54,9 @@ export function ContactPanel({ id, me, onConversation, onErased }: { id: number;
 
       <H action={<button type="button" className={btnLine} onClick={() => setTask(true)}><Plus className="h-3.5 w-3.5" /> Tarefa</button>}>Próximas tarefas</H>
       {c.tasks.length ? <TaskList tasks={c.tasks} me={me} /> : <p className="text-xs text-neutral-500">Nada marcado.</p>}
+
+      <H>Pedidos e anúncios nos sites</H>
+      <EcoPanel id={c.id} />
 
       <H>Dados do cliente</H>
       <Fields key={c.id} c={c} me={me} saving={patch.isPending} onSave={(b) => patch.mutate(b)} />

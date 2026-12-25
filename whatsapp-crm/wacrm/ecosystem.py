@@ -62,10 +62,17 @@ class Ecosystem:
         return (await self._get("/news/articles", params)).get("data", [])
 
     async def order_status(self, code: str, phone: str) -> dict | None:
+        return await self._internal("order-status", {"code": code, "phone": phone})
+
+    async def customer(self, phone: str) -> dict | None:
+        """Pedidos e anúncios das contas com esse telefone. Consultado na hora; o CRM não guarda cópia."""
+        return await self._internal("customer", {"phone": phone})
+
+    async def _internal(self, name: str, body: dict) -> dict | None:
         if not self.internal_token:
             raise EcosystemError("ECOSYSTEM_INTERNAL_TOKEN não configurado")
         try:
-            r = await self.http.post(self.base + "/internal/whatsapp/order-status", json={"code": code, "phone": phone},
+            r = await self.http.post(f"{self.base}/internal/whatsapp/{name}", json=body,
                                      headers={"Authorization": f"Bearer {self.internal_token}"})
         except httpx.HTTPError as e:
             raise EcosystemError("ecossistema indisponível") from e

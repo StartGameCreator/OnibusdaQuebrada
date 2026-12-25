@@ -8,6 +8,7 @@ import { api } from '@/services/api'
 import { Bell, Menu, MessageSquare, Moon, Sun, User, X } from 'lucide-react'
 import { Logo } from './Logo'
 import { Drawer } from './Drawer'
+import { EcosystemGrid } from './EcosystemGrid'
 import { useAuthStore } from '@/stores/authStore'
 import { MessengerDock } from '@/messenger/MessengerDock'
 import { useMe, useTheme, useUser } from '@/lib'
@@ -93,7 +94,7 @@ export function Layout() {
 
       <footer className="mt-16 bg-ink text-sm text-neutral-300">
         <div className="woodgrain h-2" aria-hidden />
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-3">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.3fr_0.8fr_0.8fr_1.4fr]">
           <div className="space-y-3"><span className="text-paper"><Logo /></span><p className="text-neutral-400">Marketplace de marcenaria: encontre marceneiros, projetistas e montadores da sua região, veja portfólios reais e peça orçamento.</p></div>
           <div>
             <h2 className="mb-3 text-xs font-extrabold uppercase tracking-widest text-brand">Clientes</h2>
@@ -102,6 +103,10 @@ export function Layout() {
           <div>
             <h2 className="mb-3 text-xs font-extrabold uppercase tracking-widest text-brand">Profissionais</h2>
             <ul className="space-y-2"><li><Link to="/seja-profissional" className="hover:text-brand">Criar minha vitrine</Link></li><li><Link to="/fornecedor" className="hover:text-brand">Sou fornecedor</Link></li><li><Link to="/em-breve" className="hover:text-brand">O que vem por aí</Link></li><li><Link to="/privacidade" className="hover:text-brand">Privacidade (LGPD)</Link></li></ul>
+          </div>
+          <div className="max-w-sm">
+            <h2 className="mb-3 text-xs font-extrabold uppercase tracking-widest text-brand">Daquebrada</h2>
+            <EcosystemGrid current="marceneiro" />
           </div>
         </div>
         <p className="border-t border-white/10 py-4 text-center text-xs text-neutral-500">© {new Date().getFullYear()} Marceneiros da Quebrada · daquebrada.app.br · A Daquebrada aproxima clientes e profissionais; o contrato do serviço é entre vocês.</p>

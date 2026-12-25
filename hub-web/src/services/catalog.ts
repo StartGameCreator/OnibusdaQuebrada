@@ -86,6 +86,7 @@ export function searchServices(q: string): Service[] {
 }
 
 /** Sites de serviço (sem contar os atalhos para negócios). */
-export const SITE_COUNT = SERVICES.filter((s) => s.category !== 'negocios').length
+export const SITES = SERVICES.filter((s) => s.category !== 'negocios')
+export const SITE_COUNT = SITES.length
 
 export const categoryById = (id: string | undefined) => CATEGORIES.find((c) => c.id === id)

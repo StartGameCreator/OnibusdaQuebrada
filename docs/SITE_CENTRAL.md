@@ -18,7 +18,7 @@ O visual é institucional: fundo creme, bastante espaço, letras grandes e o ama
 | `/conta-unica` | Como funciona o login central, em 4 passos, e a parte de segurança. |
 | `/conta` | Minha conta: abrir cada serviço já conectado, ver os aparelhos e sites conectados e sair de tudo. |
 
-O cadastro de serviços fica em `hub-web/src/services/catalog.ts`, com os mesmos endereços do `ecosystem.ts` dos outros sites. Serviço novo no ecossistema: acrescente aqui e na lista fechada do backend (`GoogleAuthController::FRONTS`).
+O cadastro de serviços fica em `hub-web/src/services/catalog.ts`, com os mesmos endereços do `ecosystem.ts` dos outros sites. O rodapé mostra todos os sites com ícone, a partir do mesmo cadastro. Serviço novo no ecossistema: acrescente aqui e na lista fechada do backend (`GoogleAuthController::FRONTS`).
 
 ## Login central — como funciona
 

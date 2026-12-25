@@ -5,7 +5,7 @@ import { ECOSYSTEM } from '@/ecosystem'
  * Mosaico de botões do ecossistema Daquebrada (4 por fila), sempre sobre fundo escuro: menu
  * lateral de todos os sites e rodapé da maioria. Arquivo idêntico em frontend, radio-web, news-web,
  * politica-web, imoveis-web, gambiras-web, carangos-web, cultura-web, profissionais-web,
- * cursos-web, eventos-web, motorista-web, marceneiro-web e botecos-web.
+ * cursos-web, eventos-web, motorista-web, marceneiro-web, botecos-web e barbeiros-web.
  */
 type Key = keyof typeof ECOSYSTEM
 

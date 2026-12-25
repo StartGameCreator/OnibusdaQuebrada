@@ -1,7 +1,7 @@
 /**
  * Sites do ecossistema Daquebrada. O Lojas da Quebrada é o marketplace oficial e projeto piloto
  * do ecossistema, por isso vem primeiro e com destaque em todos os menus.
- * (Arquivo idêntico em frontend/, radio-web/, news-web/, imoveis-web/, gambiras-web/, carangos-web/, cultura-web/, profissionais-web/, cursos-web/, eventos-web/, politica-web/, motorista-web/, motorista-app/ e marceneiro-web/.)
+ * (Arquivo idêntico em frontend/, radio-web/, news-web/, imoveis-web/, gambiras-web/, carangos-web/, cultura-web/, profissionais-web/, cursos-web/, eventos-web/, politica-web/, motorista-web/, motorista-app/, marceneiro-web/, botecos-web/ e barbeiros-web/.)
  */
 export const ECOSYSTEM = {
   lojas: { name: 'Lojas da Quebrada', url: 'https://lojasdaquebrada.com.br', tagline: 'Marketplace oficial da Daquebrada · projeto piloto', badge: 'Oficial' },

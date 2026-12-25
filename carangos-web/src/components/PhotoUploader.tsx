@@ -1,6 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Trash2, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Camera, ImagePlus, Loader2, Trash2, TriangleAlert } from 'lucide-react'
 import { api, apiUpload } from '@/services/api'
 import type { Photo } from '@/types'
 
@@ -32,6 +32,7 @@ export function PhotoUploader({ base, queryKey, photos, hint }: { base: string; 
   const coverId = photos.find((p) => p.status === 'ready')?.id ?? null
   const qc = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
+  const camera = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [drag, setDrag] = useState<number | null>(null)
@@ -71,8 +72,13 @@ export function PhotoUploader({ base, queryKey, photos, hint }: { base: string; 
       <div onDragOver={(e) => e.preventDefault()} onDrop={onDrop} className="rounded-2xl border-2 border-dashed border-neutral-300 p-6 text-center">
         <ImagePlus className="mx-auto text-neutral-400" size={36} />
         <p className="mt-2 font-semibold">Arraste as fotos aqui ou</p>
-        <button type="button" onClick={() => input.current?.click()} className="btn-dark mt-2">Escolher fotos</button>
+        <div className="mt-2 flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={() => camera.current?.click()} className="btn-dark"><Camera size={18} /> Tirar foto</button>
+          <button type="button" onClick={() => input.current?.click()} className="btn-dark">Escolher fotos</button>
+        </div>
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple hidden onChange={(e) => { if (e.target.files) void upload(e.target.files); e.target.value = '' }} />
+        {/* Abre direto a câmera traseira do celular; no computador, vira um seletor de arquivo comum */}
+        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { if (e.target.files) void upload(e.target.files); e.target.value = '' }} />
         <p className="mt-2 text-xs text-neutral-500">{hint ?? 'De 3 a 20 fotos (JPG, PNG ou WebP, mínimo 600 px no menor lado). A primeira é a capa: arraste para mudar a ordem. Mostre frente, traseira, as duas laterais, o interior, o painel com a quilometragem, o motor e os pneus. Esconda a placa se quiser.'} As fotos viram WebP (mais leves, sem perder qualidade) e a localização gravada pela câmera é removida.</p>
         {busy > 0 && <p className="mt-2 flex items-center justify-center gap-2 text-sm font-semibold"><Loader2 className="animate-spin" size={16} /> Enviando {busy} foto(s)…</p>}
         {error && <p role="alert" className="mt-2 rounded bg-red-50 p-2 text-sm text-red-800">{error}</p>}

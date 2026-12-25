@@ -80,10 +80,14 @@ class WhatsAppWebConnector(Connector):
 
         @client.event(DisconnectedEv)
         async def _disc(_c, _ev):
+            if client is not self.client:
+                return  # aviso atrasado de uma conexão que já foi trocada
             await self._set("connecting", "Conexão caiu; o WhatsApp Web tenta reconectar sozinho.")
 
         @client.event(LoggedOutEv)
         async def _out(_c, ev):
+            if client is not self.client:
+                return
             await self._set("logged_out", f"Aparelho desconectado no celular ({ev.Reason}). Gere um novo QR code.")
 
         @client.event(ReceiptEv)
@@ -130,8 +134,9 @@ class WhatsAppWebConnector(Connector):
         return client
 
     async def start(self) -> None:
-        if self._task and not self._task.done():
+        if self._task and not self._task.done() and self.status in ("connecting", "qr", "connected"):
             return
+        self._drop()  # desconectado pelo celular: a tarefa antiga continua viva e impediria um QR novo
         await self._set("connecting")
         try:
             self.client = self._build()
@@ -155,10 +160,14 @@ class WhatsAppWebConnector(Connector):
                 await self.client.disconnect()
             except Exception:  # noqa: BLE001
                 pass
+        self._drop()
+        await self._set("disconnected")
+
+    def _drop(self) -> None:
+        """Encerra a tarefa do neonize (ela só termina ao ser cancelada). O próximo start() monta um cliente e um QR novos."""
         if self._task and not self._task.done():
             self._task.cancel()
-        self._task, self.client = None, None  # o próximo start() monta um cliente novo (e um QR novo)
-        await self._set("disconnected")
+        self._task, self.client = None, None
 
     async def logout(self) -> None:
         if self.client:
@@ -166,6 +175,7 @@ class WhatsAppWebConnector(Connector):
                 await self.client.logout()
             except Exception:  # noqa: BLE001
                 pass
+        self._drop()
         await self._set("logged_out", "Sessão encerrada. Gere um novo QR code para conectar de novo.")
 
     def _jid(self, chat_jid: str):

@@ -138,7 +138,7 @@ sudo nginx -t && sudo systemctl reload nginx
 ## Testes
 
 ```bash
-cd whatsapp-crm && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q   # 38 testes
+cd whatsapp-crm && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q   # 40 testes
 cd ../backend && php artisan test --filter=WhatsappCrmInternal                                     # endpoint interno
 ```
 

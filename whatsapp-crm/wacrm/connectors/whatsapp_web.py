@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import time
 
 from wacrm.connectors.base import Connector, Incoming, SendError
 from wacrm.media import Media
@@ -58,6 +59,7 @@ class WhatsAppWebConnector(Connector):
 
         async def on_qr(_c, data: bytes):
             self.qr = data.decode() if isinstance(data, (bytes, bytearray)) else str(data)
+            self.qr_at = time.monotonic()
             await self._set("qr", "Leia o QR code no celular: WhatsApp Business › Aparelhos conectados › Conectar aparelho.")
 
         client.event.qr(on_qr)
@@ -153,6 +155,9 @@ class WhatsAppWebConnector(Connector):
                 await self.client.disconnect()
             except Exception:  # noqa: BLE001
                 pass
+        if self._task and not self._task.done():
+            self._task.cancel()
+        self._task, self.client = None, None  # o próximo start() monta um cliente novo (e um QR novo)
         await self._set("disconnected")
 
     async def logout(self) -> None:

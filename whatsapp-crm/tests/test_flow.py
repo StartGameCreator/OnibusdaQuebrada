@@ -23,6 +23,28 @@ def test_access_rules(env):
     assert client.put("/api/settings", json={"bot": {"enabled": False}}, headers=H("ana-token")).status_code == 403
 
 
+def test_expired_qr_is_replaced_when_admin_opens_connection(env):
+    client, conn, _app = env
+    calls = []
+
+    async def stop():
+        calls.append("stop")
+
+    async def start():
+        calls.append("start")
+        conn.qr, conn.qr_at = "2@novo", __import__("time").monotonic()
+
+    conn.stop, conn.start = stop, start
+    conn.status, conn.qr, conn.qr_at = "qr", "2@velho", 0.0  # o WhatsApp parou de mandar QR há muito tempo
+    assert conn.qr_stale() and not conn.qr_stale(now=30.0)
+    client.get("/api/connection", headers=H("ana-token"))  # quem não é admin não reinicia nada
+    assert calls == []
+    r = client.get("/api/connection", headers=H("admin-token")).json()["data"]
+    assert calls == ["stop", "start"] and r["qr"] == "2@novo"
+    client.get("/api/connection", headers=H("admin-token"))  # QR novo: não reinicia de novo
+    assert calls == ["stop", "start"]
+
+
 def test_bot_answers_from_real_data_and_hands_off(env):
     client, s, _app = env
     sent = sim(client, "oi")

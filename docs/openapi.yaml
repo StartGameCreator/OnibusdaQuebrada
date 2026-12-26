@@ -2866,6 +2866,12 @@ paths:
     get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv reports', responses: { '200': { description: OK } } }
   /admin/tv/denuncias/{id}:
     post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv reports decide', responses: { '200': { description: OK } } }
+  /admin/tv/envios:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv uploads', responses: { '200': { description: OK } } }
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv uploads store', responses: { '200': { description: OK } } }
+  /admin/tv/envios/{id}:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv uploads show', responses: { '200': { description: OK } } }
+    delete: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv uploads destroy', responses: { '200': { description: OK } } }
   /admin/tv/equipe:
     get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv team', responses: { '200': { description: OK } } }
     post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv team store', responses: { '200': { description: OK } } }
@@ -2910,6 +2916,9 @@ paths:
     delete: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv programs episodes destroy', responses: { '200': { description: OK } } }
   /admin/tv/programas/{id}/episodios/{episode}/acao:
     post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv programs episodes act', responses: { '200': { description: OK } } }
+  /admin/tv/servico-de-video:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv video service', responses: { '200': { description: OK } } }
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv video service update', responses: { '200': { description: OK } } }
   /admin/tv/transmissoes:
     get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv streams', responses: { '200': { description: OK } } }
     post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv streams store', responses: { '200': { description: OK } } }
@@ -2936,6 +2945,8 @@ paths:
     get: { tags: [TV], parameters: [{ name: aparelho, in: query, description: 'roku: só o que toca no app da televisão (MP4 e HLS)', schema: { type: string, enum: [roku] } }], summary: 'tv catalog', responses: { '200': { description: OK } } }
   /tv/denuncias:
     post: { tags: [TV], summary: 'tv reports store', responses: { '200': { description: OK } } }
+  /tv/envios/aviso:
+    post: { tags: [TV], summary: 'tv uploads notice', responses: { '200': { description: OK } } }
   /tv/inicio:
     get: { tags: [TV], parameters: [{ name: aparelho, in: query, description: 'roku: só o que toca no app da televisão (MP4 e HLS)', schema: { type: string, enum: [roku] } }], summary: 'tv home', responses: { '200': { description: OK } } }
   /tv/minha-tv:

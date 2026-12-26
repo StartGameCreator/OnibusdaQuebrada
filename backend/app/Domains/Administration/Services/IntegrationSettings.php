@@ -59,6 +59,12 @@ class IntegrationSettings
         'mkt_sites' => ['marketing.sites', 'MKT_SITES', false, 'Sites que recebem as tags', '/^[a-z]+(,[a-z]+)*$/', 'marketing'],
         'mkt_paused' => ['marketing.paused', 'MKT_PAUSED', false, 'Pausar todas as tags', '/^[01]$/', 'marketing'],
 
+        // Envio de vídeo da TV (/admin/tv, aba Configurações, ADR-105)
+        'tv_bunny_library_id' => ['services.bunny_stream.library_id', 'BUNNY_STREAM_LIBRARY_ID', false, 'Número da biblioteca (Video Library ID)', '/^[0-9]{1,12}$/', 'tv'],
+        'tv_bunny_cdn_host' => ['services.bunny_stream.cdn_host', 'BUNNY_STREAM_CDN_HOST', false, 'Endereço do CDN (CDN Hostname)', '/^(?=.{4,190}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/', 'tv'],
+        'tv_bunny_api_key' => ['services.bunny_stream.api_key', 'BUNNY_STREAM_API_KEY', true, 'Chave da biblioteca (API Key)', '/^[A-Za-z0-9-]{20,100}$/', 'tv'],
+        'tv_bunny_read_key' => ['services.bunny_stream.read_key', 'BUNNY_STREAM_READ_KEY', true, 'Chave somente leitura (Read-Only API Key)', '/^[A-Za-z0-9-]{20,100}$/', 'tv'],
+
         // Marca do site central (tela Logo do site)
         'brand_logo_path' => ['onibus.brand.logo_path', 'BRAND_LOGO_PATH', false, 'Logo do site central', '/^brand\/[0-9a-f-]{36}\.webp$/', 'brand'],
         'brand_show_name' => ['onibus.brand.show_name', 'BRAND_SHOW_NAME', false, 'Mostrar o nome ao lado da logo', '/^[01]$/', 'brand'],

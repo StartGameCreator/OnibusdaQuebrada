@@ -2,6 +2,13 @@
 
 Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (MySQL ausente) · **Sem `vendor/` e sem `node_modules/`** (decisão do responsável).
 
+## 26/12/2026 — Envio de vídeo da TV (ADR-105)
+
+- 7 rotas novas (6 do painel e o aviso público assinado), todas com controller e teste; 24 testes de API da TV no SQLite e no PostgreSQL 16.
+- Navegador, com o serviço simulado: envio com queda de conexão que continua sozinho, botão Salvar travado durante o envio, situação até "pronto", duração preenchida, lista, chaves e telas em 1366 e 390 px.
+- Segurança: chave só no servidor; endereço do serviço só entra se o vídeo foi enviado por aqui; aviso sem assinatura correta é recusado; colaborador só vê o próprio e só envia se a regra permitir; segredo mascarado no painel.
+- Não testado: conta real do Bunny Stream.
+
 ## 26/12/2026 — App da TV para Roku (ADR-104)
 
 - Backend: nenhuma rota nova; `?aparelho=roku` filtra o conteúdo nas rotas públicas da TV. 21 testes de API da TV no SQLite e no PostgreSQL 16; backend inteiro com 581 testes; `audit-imports` e `audit-tenant` sem achado; `audit-db` sem achado do módulo.

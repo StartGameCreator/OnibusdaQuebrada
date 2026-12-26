@@ -30,7 +30,7 @@ O ecossistema **Daquebrada** é um conjunto de sites e apps para a periferia do 
 | — | `tv-roku/` | App da TV da Quebrada para televisores Roku |
 | — | `mobile/` | App nativo do Ônibus (Capacitor) |
 
-**Números**: 86 migrações de banco, 104 decisões de arquitetura registradas (ADRs), 1471 operações de API documentadas.
+**Números**: 87 migrações de banco, 105 decisões de arquitetura registradas (ADRs), 1478 operações de API documentadas.
 
 **Situação**: todo o código está escrito; **nada foi implantado na VPS ainda**. Dependências (Composer/npm do backend) não foram instaladas no ambiente de desenvolvimento usado, então a bateria de testes do Laravel roda pela primeira vez no servidor. Já conferido fora do servidor: sintaxe de todo o PHP, motores do Marceneiros (`php scripts/marcenaria-selftest.php`), auditoria do banco (`scripts/audit-db.py`), imports (`scripts/audit-imports.mjs`) e build/tipos dos sites.
 
@@ -228,6 +228,8 @@ Builds: `VITE_API_URL=https://api.daquebrada.app.br/api/v1` e `VITE_REVERB_HOST=
 ## PROJECT_STATUS — Ônibus da Quebrada
 
 Atualizado em 26/12/2026.
+
+> **26/12/2026 — envio de vídeo pelo painel da TV (ADR-105):** botão Enviar arquivo no cadastro do programa e do episódio, lista de vídeos enviados e chaves do serviço em `/admin/tv`. Usa o Bunny Stream, que entrega o vídeo ao site e à Roku. **Desligado até criar a conta e preencher as chaves; não testado com o serviço real.** Publicar: `php artisan migrate` (000087) e build do `frontend`.
 
 > **26/12/2026 — app da TV para Roku (ADR-104):** `tv-roku/` com início, canais, programas, programação, pesquisa, ao vivo e player, lendo o mesmo painel da TV. Só mostra vídeo em MP4 ou HLS. Testado em simulador, **não testado em aparelho real**. Publicar primeiro a API na VPS (sem migração). Guia em `docs/TV_ROKU.md`.
 
@@ -538,6 +540,7 @@ Estas regras valem para qualquer agente ou pessoa que trabalhe neste repositóri
 29. **Mecânicos da Quebrada** (`mecanicos-web/`, ADR-102, tabelas `me_*`): toda rota do painel passa por `MeAccess::workshop()` com a permissão (`MeCatalog::MEMBER_PERMS`) e filtra pela oficina; permissão da equipe em `MeCatalog::PERMS`. Horário só pelo motor `Engine/Slots`, dentro de transação com trava na oficina; o banco é a fonte da verdade, falha do Google nunca derruba nem confirma agendamento, e mudança feita no Google vira conflito para a pessoa decidir. Do Google só se guarda o Place ID; nota do Google só ao vivo, só com o mapa do Google, nunca somada à interna nem posta no schema.org. "Propriedade comercial verificada" só pela API do Perfil da Empresa ou por documento conferido pela equipe com o motivo registrado; escolher o lugar na busca nunca verifica. Tokens OAuth criptografados e por oficina. WhatsApp só por redirecionamento do servidor; dados do cliente do agendamento só para a oficina. Vídeo só YouTube pelo código. Aviso só é "enviado" quando o provedor aceita. Conta nova de horário, nota ou distância vai para `app/Domains/Mecanica/Engine` com caso feito à mão em `tests/Mecanica/engine_cases.php` (`php scripts/mecanicos-selftest.php`).
 30. **TV da Quebrada** (`tv-web/`, ADR-103, tabelas `tv_*`): "Ao vivo" só para transmissão ligada e com sinal na fonte (`TvStream`, conferida por `tv:signal`); programa gravado na grade é "No ar agora", e nunca simular live. O servidor não guarda nem retransmite vídeo: só provedor + referência pelo `Engine/Source`; MP4 e HLS só de domínio liberado pelo superadministrador; nunca HTML colado. Player do YouTube só depois do toque. Publicar exige responsável e base do direito de exibição; autorização vencida tira do ar. Permissão da equipe em `TvCatalog::PERMS`, publicação e aprovação só por `TvAccess`; transmissões, canais, banners, início, equipe e configurações só do superadministrador. Audiência só em somas do dia, sem IP nem pessoa. Tela nova de primeiro nível no `tv-web` entra em `TvCatalog::RESERVED` e na lista do nginx. Tudo funciona pelas setas (`app/remote.ts`), com foco visível. Conta nova de grade, fonte ou audiência vai para `Engine/` com caso em `tests/Tv/engine_cases.php` (`php scripts/tv-selftest.php`).
 31. **App da TV para Roku** (`tv-roku/`, ADR-104): só lê a API pública da TV, sempre por `api()` com `?aparelho=roku`; o que toca no app é decidido no servidor (`TvApp`), só MP4 e HLS. Nunca tentar tocar nem abrir o YouTube no app (regra da Roku) nem mostrar cartão que não toca. Sem login, sem dado pessoal enviado; histórico e lista só no aparelho. Mesma regra de "Ao vivo" e "No ar agora" da regra 30. Pacote até 4 MB; `npm run check` verde; subir `build_version` a cada envio. Exigência nova da Roku se confere em developer.roku.com, com a data no `docs/TV_ROKU.md`. Senha de assinatura e do aparelho nunca no repositório.
+32. **Envio de vídeo da TV** (ADR-105, `tv_uploads`): o arquivo vai do navegador direto ao serviço externo, sempre pela interface `Integrations/Tv/VideoHost`; nunca pelo nosso servidor. Chave da conta só no servidor, no `.env` ou no painel do superadministrador (`IntegrationSettings`, grupo `tv`). Aviso do serviço exige assinatura e só dispara consulta: vale o que a API do serviço responde. Vídeo em preparo não publica; apagar no serviço só por ação da pessoa e sem uso em programa. Contratar ou trocar de serviço exige aprovação de Jones.
 
 # Parte 3 — Arquitetura e decisões (ADRs)
 
@@ -673,6 +676,7 @@ flowchart LR
 - **ADR-087** Site central `daquebrada.app.br` (`hub-web/`) com login central. Site institucional em páginas (Início, Sobre, Serviços por área, Uma conta para tudo, Minha conta), com visual suave (fundo creme, amarelo só de destaque, mesma marca), cada página leva à seguinte; notícias e rádio ao vivo pelas APIs públicas só na área Informação. Login: Google com `?app=hub`; a ida para outro site já conectado usa `POST /auth/handoff {app}`, que gera o mesmo código de uso único do login (lista fechada `GoogleAuthController::FRONTS`, sem URL vinda do navegador, sem `hub`/app nativo, auditado `identity.handoff`) e manda para `/auth/retorno` do site, que já existia em todos — nenhum site foi alterado. `POST /auth/logout-all` encerra todos os tokens (auditado). A lista de destinos do login passou a ser uma constante (`FRONTS`), com o mesmo comportamento de antes. Nginx com `www` → raiz e CSP restrita à API.
 - **ADR-088** Barbeiros da Quebrada (`barbeiros.daquebrada.app.br`, `barbeiros-web/`, domínio `App\Domains\Barbearia`, tabelas `bb_*`, migração 000070). Marketplace de barbearias com agendamento (motor puro de horários livres em minutos do dia, fuso America/Sao_Paulo, reserva com `lockForUpdate` no barbeiro), fila pelo celular por token de 24 caracteres, caixa com comissão (desconto rateado, comissão arredondada para baixo) e fechamento do dia, clientes e campanhas só dentro do site e só para quem aceitou ofertas (`bb_follows.offers`, limite 4 a cada 30 dias), avaliações e feed de cortes (selo verificado por atendimento concluído; 3 denúncias escondem). Sinal pelo Mercado Pago com OAuth de cada barbearia (Checkout Pro com o token dela, taxa da plataforma zero, aprovação só por webhook assinado + consulta de `/v1/payments/{id}`), desligado por `BARBEARIA_CHECKOUT_ENABLED=false`. Loja de produtos masculinos por app Nuvemshop da plataforma (`read_products`, API 2025-03, cópia em `bb_store_products` a cada 30 min, compra feita na Nuvemshop pelo `canonical_url`; a Storefront API foi descartada por depender de liberação manual). Superadmin em `/admin/barbeiros` sem acesso a agenda, caixa ou clientes das barbearias.
 - **ADR-102** Mecânicos da Quebrada (`mecanicos.daquebrada.app.br`, `mecanicos-web/`, domínio `App\Domains\Mecanica`, tabelas `me_*`, migração 000085, papel `mechanic_admin`). Um frontend com site e painel da oficina; a equipe usa o `/admin` único. Agenda com o banco como fonte da verdade: motor puro `Engine/Slots`, trava da oficina na transação e chave de repetição no pedido; o Google Agenda entra como leitura de ocupado e cópia dos eventos, com fila de reenvio e conflito decidido pela pessoa. O login do Google da pessoa continua separado da autorização da agenda da oficina: mesmo cliente OAuth e mesmo endereço de retorno, com consentimento próprio, estado de uso único e conclusão feita por quem começou. Escopos mínimos `calendar.events.owned` e `calendar.calendarlist.readonly`. Do Places só fica o Place ID, porque os termos não deixam guardar o resto; a nota do Google só aparece com o mapa do Google pelo mesmo motivo, e sem a chave de navegador o mapa é MapLibre com OpenStreetMap. Verificação de propriedade só pelo Perfil da Empresa (desligada até o Google aprovar o acesso) ou por documento conferido pela equipe. Acompanhamento sem conta por link com HMAC. Descartado: iframe do Google Maps com a nota, raspagem de avaliações e mensagem automática de WhatsApp sem provedor oficial.
+- **ADR-105** Envio de vídeo da TV por serviço externo (migração 000087, `tv_uploads`), escolha de Jones em 26/12/2026. Interface `Integrations\Tv\VideoHost`, com `BunnyVideoHost` (Bunny Stream): o servidor abre o vídeo e assina a autorização TUS (24 h, só daquele vídeo); o arquivo vai do navegador direto ao serviço, que prepara as qualidades e entrega HLS ao site e à Roku. A chave da conta nunca chega ao navegador. O aviso do serviço precisa de assinatura HMAC e só dispara uma consulta: vale a situação respondida pela API, também conferida a cada 5 min (`tv:uploads`). Vídeo que ainda está sendo preparado não publica. Apagar no serviço é ação da pessoa e só para vídeo sem uso. Sem as chaves, o envio fica desligado e o resto da TV funciona igual. Descartados: guardar vídeo na VPS (disco, banda e conversão) e Cloudflare Stream (cobra por minuto guardado e assistido, mais previsível e em geral mais caro para acervo).
 - **ADR-104** App da TV para Roku (`tv-roku/`, BrightScript e SceneGraph, sem biblioteca de terceiros no pacote). Usa a mesma API pública da TV com `?aparelho=roku`: `Support\TvApp` filtra tudo (início, canais, busca, grade, ao vivo) para o que toca no app, só MP4 e HLS, com cache separado, porque a Roku não oferece player do YouTube e proíbe abrir outro app. A API passou a mandar `time` pronto no fuso da TV, pois o aparelho não converte fuso de outra região, e `playable` na transmissão. Descartados: Direct Publisher (encerrado pela Roku), plataformas prontas pagas e um app que só espelha o site (a Roku não tem navegador). Histórico e lista ficam no aparelho; não há login no app.
 - **ADR-103** TV da Quebrada (`tv.daquebrada.app.br`, `tv-web/`, domínio `App\Domains\Tv`, tabelas `tv_*`, migração 000086, papéis `tv_editor` e `tv_contributor`). O servidor guarda só o endereço do vídeo (provedor + referência, conferidos por `Engine\Source`) e nunca hospeda nem retransmite: YouTube pelo player oficial sem cookies, carregado só depois do toque; MP4 e HLS só em `https` e de domínio liberado pelo superadministrador (`media_hosts`). "Ao vivo" exige transmissão ligada e sinal na fonte, conferido a cada minuto por `StreamProbe` (interface; YouTube Data API ou lista HLS); três falhas tiram o selo. A grade de gravados diz "No ar agora", nunca "Ao vivo". Horários em UTC no banco e fuso da emissora em `tv_settings`. Publicar exige responsável e base do direito de exibição, com prazo opcional que tira do ar. Audiência por somas do dia, com token de reprodução e tempo medido pelo servidor, sem IP nem pessoa. Canais ficam no primeiro nível do endereço: `TvCatalog::RESERVED` guarda os nomes das telas, repetidos no Nginx. As rotas públicas da TV saem do limite geral da API (120 por minuto por IP), porque nas operadoras de celular muita gente usa o mesmo IP, e têm limites próprios. A CSP do site aceita `https:` em `media-src` e `connect-src`, já que os domínios de vídeo são do painel; em troca, `script-src` só acrescenta `www.youtube.com`. Navegação por setas própria (`app/remote.ts`), sem biblioteca. Rejeitado: envio de arquivo de vídeo para a VPS, simular transmissão e plugin de TV.
 - **ADR-089** Integrações de marketing (`/admin/marketing`, só superadmin). Google (GA4, Measurement Protocol, Tag Manager, Google Ads, AdSense, arquivo do Search Console), Microsoft (Clarity, UET, BingSiteAuth.xml), Meta (Pixel, token da API de Conversões, código de teste), TikTok (Pixel, Events API, código de teste), Pinterest, LinkedIn e X. Valores na mesma `integration_settings` (criptografados, grupo `marketing` em `IntegrationSettings::KEYS`), aplicados ao `config('marketing.*')` por cima do .env; catálogo em `App\Domains\Marketing\Support\MarketingCatalog`. Os sites recebem só IDs públicos por `GET /marketing/tags/{site}`, separados em `analytics` e `marketing`; o componente `src/marketing/` (idêntico em todos os sites) só carrega cada categoria depois do consentimento, guardado no cookie `dq_consent` do domínio `.daquebrada.app.br` (vale para todos os sites), nunca nas rotas excluídas (painéis, telas operacionais, login, links com token) e manda as páginas sem query string. Verificação de propriedade: arquivo HTML do Google e `BingSiteAuth.xml` servidos pelo nginx de cada site via API; meta tags não, porque os robôs não executam o JavaScript dos sites (DNS TXT é o caminho recomendado). Tokens de servidor só são usados, por ora, no "Testar conexão" (evento único com código de teste e `external_id` fixo, `App\Integrations\Marketing\HttpServerEventsClient`); eventos de conversão pelo servidor ficam pendentes. O aviso único substitui o antigo `ConsentBanner` do app do Ônibus (o AdSense continua só com consentimento de publicidade).
@@ -1014,6 +1018,7 @@ Medidas em milímetros (inteiros), dinheiro em centavos, percentuais em pontos-b
 
 #### Migração 000086 (TV da Quebrada, ADR-103)
 - Conteúdo: `tv_categories` (canais, com `parent_id` nulo, e categorias; os seis canais pedidos entram na migração), `tv_people`, `tv_media` (provedor youtube/mp4/hls + referência, duração, responsável, base do direito e prazo; nunca o arquivo), `tv_programs` (`status` draft/review/rejected/published/unpublished, `publish_at`, classificação, destaque, patrocinador), `tv_program_people`, `tv_seasons`, `tv_episodes`. Programa avulso é um programa com um episódio.
+- `tv_uploads` (000087): vídeo enviado pelo painel ao serviço externo: código no serviço, título, tamanhos, duração, situação (`uploading`, `processing`, `ready`, `failed`) e quem enviou. O arquivo nunca fica no nosso servidor.
 - Exibição: `tv_slots` (grade em UTC, sem sobreposição) e `tv_streams` (ao vivo: `status`, `signal`, `fails`, `checked_at`).
 - Site: `tv_banners`, `tv_blocks` (fileiras do início) e `tv_settings`.
 - Pessoas e números: `tv_history` e `tv_watchlist` (só de quem entrou com a conta), `tv_metrics` e `tv_visits` (somas por dia e aparelho) e `tv_reports` (texto e contato criptografados).
@@ -1363,6 +1368,7 @@ VITE_REVERB_SCHEME=https
 - [ ] Publicar o primeiro programa com vídeo do YouTube, assistir no computador, no celular e em uma televisão, e mandar o link no WhatsApp para ver a prévia
 - [ ] Fazer uma live de teste não listada, ligar e encerrar pelo painel
 - [ ] App Roku (ADR-104): publicar a API com `?aparelho=roku` (sem migração), limpar o cache da aplicação e abrir `https://api.daquebrada.app.br/api/v1/tv/inicio?aparelho=roku`. O app não fica na VPS
+- [ ] Envio de vídeo (ADR-105): `php artisan migrate --force` (000087), refazer `config` e `route`, build do `frontend`. As chaves entram depois pelo painel; sem elas, o botão não aparece
 
 #### Mecânicos da Quebrada (ADR-102), nesta ordem
 - [x] Conferir que `mecanicos.daquebrada.app.br` já resolve para o IP da VPS (o DNS foi registrado) e ampliar o certificado (no servidor: domínio acrescentado na linha do Caddyfile, 26/12)
@@ -3234,10 +3240,24 @@ A cada minuto o servidor confere a fonte (`tv:signal`). Três falhas seguidas ti
 | YouTube (vídeo ou ao vivo) | cola-se o link; guarda-se só o código do vídeo. O player oficial, no modo sem cookies, só carrega depois do toque em Assistir |
 | MP4 | link `https` de um domínio liberado em Configurações |
 | HLS (`.m3u8`) | link `https` de um domínio liberado; troca de qualidade quando a lista oferece |
+| Arquivo enviado pelo painel | botão Enviar arquivo de vídeo, no cadastro. O arquivo vai direto para o Bunny Stream, que devolve uma lista HLS |
 
-- **O servidor nunca guarda nem retransmite vídeo.** O arquivo vai direto da fonte para quem assiste. Por isso não há envio de MP4 pelo painel: o arquivo fica em um serviço de vídeo ou armazenamento próprio.
+- **O servidor nunca guarda nem retransmite vídeo.** O arquivo vai direto da fonte para quem assiste.
 - HLS e MP4 em outro domínio: a fonte precisa permitir acesso de outros sites (CORS).
 - Ninguém cola HTML ou código. Só endereço, conferido no servidor.
+
+### Enviar arquivo de vídeo
+
+Fica desligado até existir uma conta no serviço. Para ligar:
+
+1. Criar a conta em bunny.net e, em **Stream**, uma biblioteca de vídeo. Escolher a região de armazenamento e deixar ligadas só as qualidades usadas (360p, 720p e 1080p bastam), porque cada uma ocupa espaço.
+2. Na biblioteca, abrir **API** e copiar Video Library ID, CDN Hostname, API Key e Read-Only API Key para `/admin/tv`, aba Configurações.
+3. No mesmo lugar do Bunny, colar em **Webhook** o endereço que o painel mostra.
+4. Em **Security**, não ligar bloqueio por domínio nem autenticação por token: a Roku não informa domínio e o vídeo não tocaria.
+
+Depois disso, o botão aparece no cadastro do programa e do episódio. A tela precisa ficar aberta até o envio terminar; se a internet cair por alguns instantes, ele continua de onde parou. O vídeo pode ser salvo na hora e publicado quando ficar pronto. Vídeo sem uso se apaga em Vídeos enviados.
+
+**Preço do Bunny Stream, lido em 26/12/2026** (confirmar em bunny.net antes de contratar): US$ 0,01 por GB guardado ao mês, US$ 0,045 por GB assistido na América do Sul (ou US$ 0,005 na rede de volume), conversão padrão sem custo e mínimo de US$ 1 ao mês.
 
 ### Direito de exibição
 
@@ -3269,7 +3289,8 @@ Passos em `docs/CHECKLIST_VPS.md`. Resumo: `TV_FRONTEND_URL`, migração 000086,
 
 - Player e transmissão reais do YouTube, e a conferência com a chave da API: no ambiente de programação o YouTube é bloqueado e foi usado um player simulado.
 - Fonte HLS e MP4 reais de terceiros, televisores e controles remotos físicos, iPhone e iPad de verdade.
-- Envio de arquivo de vídeo pelo painel, comentários e cobrança: não fazem parte desta etapa. O app para Roku está em `docs/TV_ROKU.md`.
+- Envio de arquivo com uma conta real do serviço de vídeo.
+- Comentários e cobrança: não fazem parte desta etapa. O app para Roku está em `docs/TV_ROKU.md`.
 
 <!-- fonte: docs/TV_ROKU.md -->
 ## TV da Quebrada na Roku
@@ -4563,6 +4584,13 @@ Os testes Python cobrem:
 
 Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (MySQL ausente) · **Sem `vendor/` e sem `node_modules/`** (decisão do responsável).
 
+### 26/12/2026 — Envio de vídeo da TV (ADR-105)
+
+- 7 rotas novas (6 do painel e o aviso público assinado), todas com controller e teste; 24 testes de API da TV no SQLite e no PostgreSQL 16.
+- Navegador, com o serviço simulado: envio com queda de conexão que continua sozinho, botão Salvar travado durante o envio, situação até "pronto", duração preenchida, lista, chaves e telas em 1366 e 390 px.
+- Segurança: chave só no servidor; endereço do serviço só entra se o vídeo foi enviado por aqui; aviso sem assinatura correta é recusado; colaborador só vê o próprio e só envia se a regra permitir; segredo mascarado no painel.
+- Não testado: conta real do Bunny Stream.
+
 ### 26/12/2026 — App da TV para Roku (ADR-104)
 
 - Backend: nenhuma rota nova; `?aparelho=roku` filtra o conteúdo nas rotas públicas da TV. 21 testes de API da TV no SQLite e no PostgreSQL 16; backend inteiro com 581 testes; `audit-imports` e `audit-tenant` sem achado; `audit-db` sem achado do módulo.
@@ -4731,6 +4759,7 @@ Ambiente: PHP 8.3.6 com `vendor/` instalado, `php artisan route:list`, reflexão
 |---|---|---|
 | Produção (VPS) | Todos os sites no ar desde 26/12/2026 (commit `cc6d1fe`), atrás do Caddy do ERP | **Ligar o backup diário** (`daquebrada-backup.timer`, `infrastructure/backup/README.md`) e testar uma restauração: hoje só há o dump feito a cada publicação; cópia para fora da VPS (`BACKUP_RCLONE_REMOTE`); limpeza dos dumps antigos em `/var/backups/onibus-da-quebrada` |
 | Botecos, expansão regional (ADR-101) | Páginas das quatro cidades, concurso por município, coordenadores e indicadores prontos e testados; **no ar desde 25/12/2026** | Escolher os coordenadores (cada um entra uma vez com o Google e a equipe dá o acesso); conferir a lista de bairros de cada cidade; dizer no regulamento oficial se há prêmio por município |
+| Envio de vídeo da TV (ADR-105) | Envio direto do navegador, andamento, lista, aviso assinado e chaves no painel; testes com serviço simulado | **Desligado até haver conta**: Jones cria a conta no Bunny Stream e preenche as chaves em `/admin/tv`, Configurações; **não testado com o serviço real** (envio grande, queda de internet, aviso, tocar no site e na Roku); conferir preço no site do serviço; miniaturas de avanço para a Roku |
 | TV da Quebrada na Roku (ADR-104) | App pronto e percorrido em simulador, com MP4, HLS e ao vivo de teste; API com teste no SQLite e no PostgreSQL | **Publicar a API na VPS** antes de instalar; testar em **aparelho Roku real** (`docs/TV_ROKU.md`); vídeos em MP4 ou HLS (só YouTube não aparece no app); **miniaturas de avanço** para vídeos com mais de 15 min, exigidas na certificação; link direto com o app aberto; envio à loja |
 | TV da Quebrada (ADR-103) | API, site e painel prontos; testes verdes no SQLite e no PostgreSQL | **Publicar na VPS** (`docs/CHECKLIST_VPS.md`); cadastrar os primeiros programas; dar os papéis; **não testados com serviço real**: player e live do YouTube, conferência de sinal com `YOUTUBE_API_KEY` (YouTube Data API v3), fontes MP4 e HLS de terceiros, televisores e controles físicos. Envio de arquivo de vídeo pelo painel não foi incluído: precisa de armazenamento próprio para vídeo, com custo |
 | Mecânicos da Quebrada (ADR-102) | API, site, painel da oficina e painel da equipe prontos; testes verdes no SQLite e no PostgreSQL; **no ar desde 26/12/2026** | Conferir se as quatro cidades aparecem (senão `MecanicosRegionSeeder`); dar o papel de administrador; oficina de teste de ponta a ponta; **não testados com credenciais reais**: Places API, mapa do Google, Google Agenda (precisa da verificação do aplicativo) e Perfil da Empresa (precisa da aprovação do Google); servidor de e-mail; provedor oficial para WhatsApp automático; provedor de tiles se não usar o mapa do Google |
@@ -4887,7 +4916,7 @@ Cobertura completa do PROMPT MASTER, item a item: `docs/AUDITORIA_MARCENEIROS.md
 
 # Apêndice A — Rotas da API (de docs/openapi.yaml)
 
-Base: `https://api.daquebrada.app.br/api/v1`. 1471 operações documentadas em 40 grupos. “Login” = exige token (Sanctum). A fonte é `docs/openapi.yaml`; rotas internas que não estão lá aparecem em `backend/routes/api.php`.
+Base: `https://api.daquebrada.app.br/api/v1`. 1478 operações documentadas em 40 grupos. “Login” = exige token (Sanctum). A fonte é `docs/openapi.yaml`; rotas internas que não estão lá aparecem em `backend/routes/api.php`.
 
 ## Admin
 
@@ -6506,6 +6535,10 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1471 operações documentadas em 4
 | PUT | `/admin/tv/configuracoes` | admin tv settings update | sim |
 | GET | `/admin/tv/denuncias` | admin tv reports | sim |
 | POST | `/admin/tv/denuncias/{id}` | admin tv reports decide | sim |
+| GET | `/admin/tv/envios` | admin tv uploads | sim |
+| POST | `/admin/tv/envios` | admin tv uploads store | sim |
+| DELETE | `/admin/tv/envios/{id}` | admin tv uploads destroy | sim |
+| GET | `/admin/tv/envios/{id}` | admin tv uploads show | sim |
 | GET | `/admin/tv/equipe` | admin tv team | sim |
 | POST | `/admin/tv/equipe` | admin tv team store | sim |
 | DELETE | `/admin/tv/equipe/{id}` | admin tv team destroy | sim |
@@ -6533,6 +6566,8 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1471 operações documentadas em 4
 | DELETE | `/admin/tv/programas/{id}/episodios/{episode}` | admin tv programs episodes destroy | sim |
 | PUT | `/admin/tv/programas/{id}/episodios/{episode}` | admin tv programs episodes update | sim |
 | POST | `/admin/tv/programas/{id}/episodios/{episode}/acao` | admin tv programs episodes act | sim |
+| GET | `/admin/tv/servico-de-video` | admin tv video service | sim |
+| PUT | `/admin/tv/servico-de-video` | admin tv video service update | sim |
 | GET | `/admin/tv/transmissoes` | admin tv streams | sim |
 | POST | `/admin/tv/transmissoes` | admin tv streams store | sim |
 | DELETE | `/admin/tv/transmissoes/{id}` | admin tv streams destroy | sim |
@@ -6547,6 +6582,7 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1471 operações documentadas em 4
 | GET | `/tv/cartoes` | tv cards | não |
 | GET | `/tv/catalogo` | tv catalog | não |
 | POST | `/tv/denuncias` | tv reports store | não |
+| POST | `/tv/envios/aviso` | tv uploads notice | não |
 | GET | `/tv/inicio` | tv home | não |
 | GET | `/tv/minha-tv` | tv mine show | sim |
 | PUT | `/tv/minha-tv/historico` | tv mine history save | sim |

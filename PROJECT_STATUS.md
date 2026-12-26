@@ -2,6 +2,8 @@
 
 Atualizado em 26/12/2026.
 
+> **26/12/2026 — envio de vídeo pelo painel da TV (ADR-105):** botão Enviar arquivo no cadastro do programa e do episódio, lista de vídeos enviados e chaves do serviço em `/admin/tv`. Usa o Bunny Stream, que entrega o vídeo ao site e à Roku. **Desligado até criar a conta e preencher as chaves; não testado com o serviço real.** Publicar: `php artisan migrate` (000087) e build do `frontend`.
+
 > **26/12/2026 — app da TV para Roku (ADR-104):** `tv-roku/` com início, canais, programas, programação, pesquisa, ao vivo e player, lendo o mesmo painel da TV. Só mostra vídeo em MP4 ou HLS. Testado em simulador, **não testado em aparelho real**. Publicar primeiro a API na VPS (sem migração). Guia em `docs/TV_ROKU.md`.
 
 > **26/12/2026 — TV da Quebrada (ADR-103):** site novo em `tv-web/` com canais, programas, programação, transmissões ao vivo, player para YouTube, MP4 e HLS e navegação por controle remoto; painel em `/admin/tv`. YouTube real e fontes de terceiros **não testados**. Falta publicar: `php artisan migrate` (000086), papéis, `TV_FRONTEND_URL` e domínio. Guia em `docs/TV_DA_QUEBRADA.md`.

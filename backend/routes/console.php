@@ -37,6 +37,7 @@ use App\Domains\Tracking\Services\RouteFromTracking;
 use App\Domains\Transit\Services\StopDemandService;
 use App\Domains\Trip\Services\OnboardService;
 use App\Domains\Tv\Services\ScheduleService;
+use App\Domains\Tv\Services\UploadService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
@@ -170,6 +171,7 @@ Schedule::call(fn (MechanicBookingService $b, MeNotifier $n) => [$b->purgeOld(),
 
 // TV da Quebrada (ADR-103): sinal das transmissões no ar; sem sinal, o site para de dizer que é ao vivo
 Schedule::call(fn (ScheduleService $s) => $s->watch())->everyMinute()->name('tv:signal')->withoutOverlapping(5);
+Schedule::call(fn (UploadService $s) => $s->sweep())->everyFiveMinutes()->name('tv:uploads')->withoutOverlapping(10);
 
 // Barbeiros da Quebrada (ADR-088): horário com sinal não pago libera a agenda; loja copia os produtos da Nuvemshop
 Schedule::call(fn (BookingService $b) => $b->expirePending())->everyFiveMinutes()->name('barbeiros:expire-pending')->withoutOverlapping();

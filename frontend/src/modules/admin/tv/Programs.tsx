@@ -5,6 +5,7 @@ import { api } from '@/services/api'
 import { ErrorState, Loading } from '@/components/States'
 import { box, btn, danger, Field, input, plain, primary, ReasonButton } from '@/modules/admin/botecos'
 import { A, at, CategorySelect, clock, DeleteButton, ImageField, line, Order, Pager, send, soft, sub, useAct, type Meta, type Overview, type ProgramRow } from './shared'
+import { UploadField } from './Uploads'
 
 interface VideoFields { video_url: string; duration: string; owner_name: string; rights: string; origin: string; rights_note: string; rights_until: string }
 type RawVideo = { [K in keyof VideoFields]: string | number | null } & { provider: string | null }
@@ -98,10 +99,11 @@ function Status({ d, p, onOpen }: { d: Overview; p: Full; onOpen: (v: number | n
   )
 }
 
-function VideoInputs({ d, v, set, provider }: { d: Overview; v: VideoFields; set: (o: Partial<VideoFields>) => void; provider?: string | null }) {
+function VideoInputs({ d, v, set, provider, onSending }: { d: Overview; v: VideoFields; set: (o: Partial<VideoFields>) => void; provider?: string | null; onSending: (v: boolean) => void }) {
   return (
     <fieldset className={`${sub} grid gap-3 sm:grid-cols-2`}>
       <legend className="sr-only">Vídeo e direitos</legend>
+      {d.upload && <UploadField upload={d.upload} onSending={onSending} onDone={(video_url) => set({ video_url, duration: '' })} onDuration={(duration) => set({ duration })} />}
       <Field label="Endereço do vídeo" className="sm:col-span-2" hint={`Link do YouTube${d.media_hosts.length ? `, ou arquivo .mp4 e lista .m3u8 em ${d.media_hosts.join(', ')}` : '. Arquivos .mp4 e .m3u8 dependem de um domínio liberado em Configurações'}.${provider ? ` Fonte atual: ${{ youtube: 'YouTube', mp4: 'arquivo MP4', hls: 'lista HLS' }[provider]}.` : ''}`}><input value={v.video_url} onChange={(e) => set({ video_url: e.target.value })} maxLength={600} placeholder="https://www.youtube.com/watch?v=…" className={input} /></Field>
       <Field label="Duração" hint="Minutos e segundos, como 12:30 ou 1:05:00."><input value={v.duration} onChange={(e) => set({ duration: e.target.value })} maxLength={10} placeholder="12:30" className={input} /></Field>
       <Field label="Responsável pelo conteúdo" hint="Quem produziu ou é dono do vídeo."><input value={v.owner_name} onChange={(e) => set({ owner_name: e.target.value })} maxLength={160} className={input} /></Field>
@@ -116,6 +118,7 @@ function VideoInputs({ d, v, set, provider }: { d: Overview; v: VideoFields; set
 function Form({ d, p, onCreated }: { d: Overview; p?: Full; onCreated: (id: number) => void }) {
   const [f, setF] = useState(() => ({ title: p?.title ?? '', subtitle: p?.subtitle ?? '', description: p?.description ?? '', category_id: p?.category_id ?? null, subcategory_id: p?.subcategory_id ?? null, kind: p?.kind ?? 'single', rating: p?.rating ?? 'L', hosts: p?.hosts ?? [], guests: p?.guests ?? [], featured: p?.featured ?? false, sponsor_name: p?.sponsor_name ?? '', suggested_at: p?.suggested_at ?? '', suggestion_note: p?.suggestion_note ?? '' }))
   const [v, setV] = useState(() => video(p?.video))
+  const [sending, setSending] = useState(false)
   const set = (o: Partial<typeof f>) => setF({ ...f, ...o })
   const m = useAct(() => send<{ data: Full }>(p ? `programas/${p.id}` : 'programas', p ? 'PUT' : 'POST', nulls({ ...f, ...(f.kind === 'single' ? v : {}) })), (r) => { if (!p) onCreated(r.data.id) })
   const children = d.lists.channels.find((c) => c.id === f.category_id)?.children ?? []
@@ -132,11 +135,11 @@ function Form({ d, p, onCreated }: { d: Overview; p?: Full; onCreated: (id: numb
           <Field label="Formato" hint={p && p.episodes.length > 1 ? 'Com mais de um episódio, o formato não muda.' : undefined}><select value={f.kind} disabled={!!p && p.episodes.length > 1} onChange={(e) => set({ kind: e.target.value as 'single' })} className={input}><option value="single">Programa avulso (um vídeo)</option><option value="series">Série (temporadas e episódios)</option></select></Field>
           <Field label="Classificação indicativa"><select value={f.rating} onChange={(e) => set({ rating: e.target.value })} className={input}>{['L', '10', '12', '14', '16', '18'].map((k) => <option key={k} value={k}>{d.lists.ratings[k]}</option>)}</select></Field>
         </div>
-        {f.kind === 'single' ? <VideoInputs d={d} v={v} set={(o) => setV({ ...v, ...o })} provider={p?.video.provider} /> : !p && <p className={soft}>Salve o programa para cadastrar os episódios.</p>}
+        {f.kind === 'single' ? <VideoInputs d={d} v={v} set={(o) => setV((x) => ({ ...x, ...o }))} provider={p?.video.provider} onSending={setSending} /> : !p && <p className={soft}>Salve o programa para cadastrar os episódios.</p>}
         <PeopleFields hosts={f.hosts} guests={f.guests} onChange={(o) => set(o)} />
         {d.sees_all ? <div className="grid gap-3 sm:grid-cols-2"><label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={f.featured} onChange={(e) => set({ featured: e.target.checked })} /> Mostrar na fileira “Em destaque”</label><Field label="Patrocinador (opcional)" hint="Aparece no site como “Patrocinado por”."><input maxLength={120} value={f.sponsor_name} onChange={(e) => set({ sponsor_name: e.target.value })} className={input} /></Field></div>
           : <div className="grid gap-3 sm:grid-cols-2"><Field label="Sugestão de dia e hora (opcional)" hint="A equipe da TV decide a grade."><input type="datetime-local" value={f.suggested_at ?? ''} onChange={(e) => set({ suggested_at: e.target.value })} className={input} /></Field><Field label="Recado sobre o horário (opcional)"><input maxLength={300} value={f.suggestion_note} onChange={(e) => set({ suggestion_note: e.target.value })} className={input} /></Field></div>}
-        {!off && <div className="flex items-center gap-3"><button disabled={m.isPending} className={primary}>{m.isPending ? 'Salvando…' : p ? 'Salvar alterações' : 'Salvar rascunho'}</button>{m.isSuccess && !m.isPending && <span role="status" className="text-sm">Salvo.</span>}</div>}
+        {!off && <div className="flex items-center gap-3"><button disabled={m.isPending || sending} className={primary}>{sending ? 'Espere o envio terminar' : m.isPending ? 'Salvando…' : p ? 'Salvar alterações' : 'Salvar rascunho'}</button>{m.isSuccess && !m.isPending && <span role="status" className="text-sm">Salvo.</span>}</div>}
       </fieldset>
       {m.error && <ErrorState error={m.error} />}
     </form>
@@ -203,14 +206,15 @@ function EpisodeForm({ d, p, e, onDone }: { d: Overview; p: Full; e?: Episode; o
   const [f, setF] = useState({ title: e?.title ?? '', description: e?.description ?? '', season: String(e?.season ?? (e ? '' : last?.season ?? 1)), number: String(e?.number ?? (e ? '' : (last?.number ?? 0) + 1)) })
   // Episódio novo repete quem é o responsável e a autorização do anterior, para não redigitar
   const [v, setV] = useState(() => ({ ...video(e ?? last), ...(e ? {} : { video_url: '', duration: '' }) }))
+  const [sending, setSending] = useState(false)
   const m = useAct(() => send(`programas/${p.id}/episodios${e ? `/${e.id}` : ''}`, e ? 'PUT' : 'POST', nulls({ ...f, ...v })), onDone)
   return (
     <form onSubmit={(x) => { x.preventDefault(); m.mutate(undefined) }} className={`${sub} space-y-3`}>
       <div className="grid gap-3 sm:grid-cols-4"><Field label="Título do episódio" className="sm:col-span-2"><input required minLength={2} maxLength={120} value={f.title} onChange={(x) => setF({ ...f, title: x.target.value })} className={input} /></Field><Field label="Temporada"><input type="number" min={1} max={200} value={f.season} onChange={(x) => setF({ ...f, season: x.target.value })} className={input} /></Field><Field label="Número"><input type="number" min={0} max={9999} value={f.number} onChange={(x) => setF({ ...f, number: x.target.value })} className={input} /></Field>
         <Field label="Descrição (opcional)" className="sm:col-span-4"><textarea rows={3} maxLength={3000} value={f.description} onChange={(x) => setF({ ...f, description: x.target.value })} className={input} /></Field></div>
-      <VideoInputs d={d} v={v} set={(o) => setV({ ...v, ...o })} provider={e?.provider} />
+      <VideoInputs d={d} v={v} set={(o) => setV((x) => ({ ...x, ...o }))} provider={e?.provider} onSending={setSending} />
       {m.error && <ErrorState error={m.error} />}
-      <div className="flex gap-2"><button disabled={m.isPending} className={primary}>{m.isPending ? 'Salvando…' : 'Salvar episódio'}</button><button type="button" onClick={onDone} className={plain}>Cancelar</button></div>
+      <div className="flex gap-2"><button disabled={m.isPending || sending} className={primary}>{sending ? 'Espere o envio terminar' : m.isPending ? 'Salvando…' : 'Salvar episódio'}</button><button type="button" onClick={onDone} className={plain}>Cancelar</button></div>
     </form>
   )
 }

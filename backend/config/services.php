@@ -63,6 +63,9 @@ return [
     // YouTube Data API v3 (chave de servidor): confere se a transmissão da TV está mesmo no ar. Vazia = a equipe confirma
     'youtube' => ['key' => env('YOUTUBE_API_KEY')],
 
+    // Bunny Stream (ADR-105): recebe os vídeos enviados pelo painel da TV e entrega em HLS. Vazio = envio de arquivo desligado
+    'bunny_stream' => ['library_id' => env('BUNNY_STREAM_LIBRARY_ID'), 'api_key' => env('BUNNY_STREAM_API_KEY'), 'read_key' => env('BUNNY_STREAM_READ_KEY'), 'cdn_host' => env('BUNNY_STREAM_CDN_HOST')],
+
     'google_maps' => [
         'server_key' => env('GOOGLE_MAPS_SERVER_KEY'),
         'browser_key' => env('GOOGLE_MAPS_BROWSER_KEY'),

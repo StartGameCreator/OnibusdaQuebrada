@@ -109,6 +109,7 @@ VITE_REVERB_SCHEME=https
 - [ ] Publicar o primeiro programa com vídeo do YouTube, assistir no computador, no celular e em uma televisão, e mandar o link no WhatsApp para ver a prévia
 - [ ] Fazer uma live de teste não listada, ligar e encerrar pelo painel
 - [ ] App Roku (ADR-104): publicar a API com `?aparelho=roku` (sem migração), limpar o cache da aplicação e abrir `https://api.daquebrada.app.br/api/v1/tv/inicio?aparelho=roku`. O app não fica na VPS
+- [ ] Envio de vídeo (ADR-105): `php artisan migrate --force` (000087), refazer `config` e `route`, build do `frontend`. As chaves entram depois pelo painel; sem elas, o botão não aparece
 
 ### Mecânicos da Quebrada (ADR-102), nesta ordem
 - [x] Conferir que `mecanicos.daquebrada.app.br` já resolve para o IP da VPS (o DNS foi registrado) e ampliar o certificado (no servidor: domínio acrescentado na linha do Caddyfile, 26/12)

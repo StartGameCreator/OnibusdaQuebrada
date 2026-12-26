@@ -316,7 +316,7 @@ class TvSetupController extends Controller
     {
         $this->guard($r, 'settings');
         $d = $r->validate(['slogan' => ['required', 'string', 'min:2', 'max:120'], 'timezone' => ['required', Rule::in(timezone_identifiers_list(\DateTimeZone::PER_COUNTRY, 'BR'))], 'require_approval' => ['required', 'boolean'], 'editors_publish' => ['required', 'boolean'], 'editors_approve' => ['required', 'boolean'],
-            'media_hosts' => ['present', 'array', 'max:30'], 'media_hosts.*' => ['string', 'max:200']]);
+            'contributors_upload' => ['sometimes', 'boolean'], 'upload_max_gb' => ['sometimes', 'integer', 'min:1', 'max:100'], 'media_hosts' => ['present', 'array', 'max:30'], 'media_hosts.*' => ['string', 'max:200']]);
         $hosts = [];
         foreach ($d['media_hosts'] as $h) {
             if (trim($h) === '') {

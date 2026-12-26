@@ -17,6 +17,7 @@ use App\Domains\Tv\Services\AudienceService;
 use App\Domains\Tv\Services\ScheduleService;
 use App\Domains\Tv\Services\TvImages;
 use App\Domains\Tv\Services\TvView;
+use App\Domains\Tv\Services\UploadService;
 use App\Domains\Tv\Support\TvApp;
 use App\Domains\Tv\Support\TvCatalog;
 use App\Domains\Tv\Support\TvSettings;
@@ -339,5 +340,14 @@ class TvController extends Controller
         });
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8', 'Cache-Control' => 'public, max-age=900']);
+    }
+
+    /** POST /tv/envios/aviso — aviso assinado do serviço de vídeo; a situação é sempre conferida lá. */
+    public function uploadNotice(Request $r, UploadService $uploads): Response
+    {
+        $h = fn (string $k) => $r->header("X-BunnyStream-Signature{$k}", '');
+        abort_unless($uploads->notice($r->getContent(), ['signature' => $h(''), 'version' => $h('-Version'), 'algorithm' => $h('-Algorithm')]), 401);
+
+        return response()->noContent();
     }
 }

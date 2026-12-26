@@ -5,8 +5,7 @@ import {
   ImageOff, KeyRound, Landmark, LayoutDashboard, LayoutTemplate, LifeBuoy, Lightbulb, ListChecks, ListMusic,
   ListOrdered, Lock, MapPin, MapPinned, Megaphone, MessageCircle, MessageSquare, MessagesSquare, Mic, Music,
   Newspaper, PartyPopper, Podcast, Radar, Radio, Receipt, Repeat2, Route, Rss, Scale, Scissors, ScrollText, Server,
-  Settings, ShieldAlert, ShoppingBag, Star, Store, Tags, TriangleAlert, Trophy, Truck, Tv, Users, Video, Volume2, Wrench, type LucideIcon,
-} from 'lucide-react'
+  Settings, ShieldAlert, ShoppingBag, Star, Store, Tags, TriangleAlert, Trophy, Truck, Tv, Users, Video, Volume2, Wrench, type LucideIcon, Upload } from 'lucide-react'
 import { ECOSYSTEM } from '@/ecosystem'
 
 /**
@@ -104,11 +103,12 @@ export const SECTORS: Sector[] = [
     key: 'tv', group: 'Comunicação e cultura', label: 'TV da Quebrada', short: 'TV', icon: Tv, site: ECOSYSTEM.tv.url, screens: [
       { to: '/admin/tv', icon: Tv, label: 'TV da Quebrada', roles: [...TV, 'moderator'], words: 'televisão programas vídeos', tabs: [
         { aba: 'resumo', icon: ChartColumn, label: 'Resumo da TV' }, { aba: 'programas', icon: Video, label: 'Programas e episódios', roles: TV, words: 'vídeo youtube série publicar aprovar agendar destaque direitos' },
+        { aba: 'envios', icon: Upload, label: 'Vídeos enviados da TV', roles: TV, words: 'arquivo mp4 upload bunny apagar espaço' },
         { aba: 'grade', icon: CalendarClock, label: 'Programação da TV', roles: TV_EDIT, words: 'grade horários' }, { aba: 'transmissoes', icon: Radio, label: 'Transmissões ao vivo', roles: SUPER, words: 'live hls youtube sinal' },
         { aba: 'canais', icon: Tags, label: 'Canais e categorias da TV', roles: SUPER, words: 'menu noticiários cultura lazer turismo gastronomia moda' }, { aba: 'banners', icon: Image, label: 'Banners da TV', roles: SUPER, words: 'destaque topo' },
         { aba: 'inicio', icon: LayoutTemplate, label: 'Página inicial da TV', roles: SUPER, words: 'fileiras blocos' }, { aba: 'pessoas', icon: Mic, label: 'Apresentadores e participantes', roles: TV },
         { aba: 'audiencia', icon: ChartNoAxesCombined, label: 'Audiência da TV', roles: TV_EDIT, words: 'estatísticas visualizações mais assistidos relatório' }, { aba: 'denuncias', icon: ShieldAlert, label: 'Denúncias e remoções da TV', roles: ['moderator'], words: 'direito autoral moderação' },
-        { aba: 'equipe', icon: Users, label: 'Equipe da TV', roles: SUPER, words: 'editor colaborador' }, { aba: 'configuracoes', icon: Settings, label: 'Configurações da TV', roles: SUPER, words: 'aprovação fuso domínios mp4' }, { aba: 'auditoria', icon: ScrollText, label: 'Auditoria da TV', roles: SUPER, words: 'registro ações' },
+        { aba: 'equipe', icon: Users, label: 'Equipe da TV', roles: SUPER, words: 'editor colaborador' }, { aba: 'configuracoes', icon: Settings, label: 'Configurações da TV', roles: SUPER, words: 'aprovação fuso domínios mp4 bunny chave serviço vídeo' }, { aba: 'auditoria', icon: ScrollText, label: 'Auditoria da TV', roles: SUPER, words: 'registro ações' },
       ] },
     ],
   },

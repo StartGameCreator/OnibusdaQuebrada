@@ -37,7 +37,7 @@ export function Row({ title, link, id, children }: { title: string; link?: strin
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const look = () => { positions.set(spot, el.scrollLeft); setEnds([el.scrollLeft < 8, el.scrollLeft + el.clientWidth > el.scrollWidth - 8]) }
+    const look = () => { if (!el.isConnected || !el.clientWidth) return; positions.set(spot, el.scrollLeft); setEnds([el.scrollLeft < 8, el.scrollLeft + el.clientWidth > el.scrollWidth - 8]) }
     const ro = new ResizeObserver(look)
     ro.observe(el); el.addEventListener('scroll', look, { passive: true })
     return () => { ro.disconnect(); el.removeEventListener('scroll', look) }
@@ -46,10 +46,10 @@ export function Row({ title, link, id, children }: { title: string; link?: strin
   const arrow = 'absolute top-0 z-10 hidden h-full w-12 place-items-center bg-night/70 opacity-0 transition-opacity group-hover/row:opacity-100 pointer-fine:grid'
   return (
     <section aria-label={title} className="py-4">
-      <div className="wrap flex items-baseline justify-between gap-4"><h2 className="display text-xl sm:text-2xl">{title}</h2>{link && <Link to={link} data-spot={`${id}:mais`} className="flex min-h-11 items-center gap-1 text-sm font-semibold text-muted hover:text-paper">Ver tudo <ChevronRight size={16} /></Link>}</div>
+      <div className="wrap flex items-baseline justify-between gap-4"><h2 className="display text-xl sm:text-2xl">{title}</h2>{link && <Link to={link} data-spot={`${id}:mais`} className="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap text-sm font-semibold text-muted hover:text-paper">Ver tudo <ChevronRight size={16} /></Link>}</div>
       <div className="group/row relative">
         {!ends[0] && <button type="button" tabIndex={-1} aria-hidden onClick={() => go(-1)} className={`${arrow} left-0`}><ChevronLeft /></button>}
-        <ul ref={ref} data-row className="no-bar flex snap-x scroll-px-4 gap-3 overflow-x-auto overflow-y-hidden px-4 py-3 sm:scroll-px-8 sm:gap-4 sm:px-8 lg:scroll-px-12 lg:px-12">{children}</ul>
+        <ul ref={ref} data-row className="no-bar relative flex snap-x scroll-px-4 gap-3 overflow-x-auto overflow-y-hidden px-4 py-3 sm:scroll-px-8 sm:gap-4 sm:px-8 lg:scroll-px-12 lg:px-12">{children}</ul>
         {!ends[1] && <button type="button" tabIndex={-1} aria-hidden onClick={() => go(1)} className={`${arrow} right-0`}><ChevronRight /></button>}
       </div>
     </section>
@@ -68,7 +68,7 @@ export function ProgramCard({ p, spot, grid = false, rank, eager }: { p: Card; s
           {rank && <span className="display absolute bottom-0 left-0 rounded-tr-lg bg-night px-3 py-1 text-3xl text-brand"><span className="sr-only">Posição </span>{rank}</span>}
           {info && <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded bg-night/85 px-1.5 py-0.5 text-xs font-semibold">{p.kind === 'series' ? <ListVideo size={13} aria-hidden /> : <Clock size={13} aria-hidden />}{info}</span>}
         </span>
-        <span className="mt-2.5 block"><span className="line-clamp-2 block font-bold leading-snug">{p.title}</span><span className="mt-1 flex items-center gap-2 text-sm text-muted"><Rating value={p.rating} /><span className="truncate">{p.subcategory?.name ?? p.category?.name}</span></span>{p.sponsor && <span className="mt-1 block truncate text-xs text-muted">Patrocinado por {p.sponsor}</span>}</span>
+        <span className="mt-2.5 block"><span className="line-clamp-2 font-bold leading-snug">{p.title}</span><span className="mt-1 flex items-center gap-2 text-sm text-muted"><Rating value={p.rating} /><span className="truncate">{p.subcategory?.name ?? p.category?.name}</span></span>{p.sponsor && <span className="mt-1 block truncate text-xs text-muted">Patrocinado por {p.sponsor}</span>}</span>
       </Link>
     </li>
   )
@@ -82,7 +82,7 @@ export function ContinueCard({ e, spot, grid = false, action }: { e: EpisodeCard
       <Link to={`/programa/${e.program.slug}${single ? '' : `/${e.slug}`}`} data-spot={`${spot}:${e.id}`} className="card-link block">
         <span className="card-art relative block overflow-hidden rounded-lg"><Art src={e.cover ?? e.program.cover} title={e.title} channel={e.program.category} />
           {!!len && <span className="absolute inset-x-0 bottom-0 h-1.5 bg-white/30"><span className="block h-full bg-brand" style={{ width: `${at ? Math.min(100, (at / len) * 100) : 100}%` }} /></span>}</span>
-        <span className="mt-2.5 block"><span className="line-clamp-2 block font-bold leading-snug">{single ? e.program.title : e.title}</span><span className="mt-1 block truncate text-sm text-muted">{at && len ? `Faltam ${length(len - at)}` : 'Já assistido'}{single ? '' : ` · ${e.program.title}`}</span></span>
+        <span className="mt-2.5 block"><span className="line-clamp-2 font-bold leading-snug">{single ? e.program.title : e.title}</span><span className="mt-1 block truncate text-sm text-muted">{at && len ? `${/^1 min$/.test(length(len - at)) ? 'Falta' : 'Faltam'} ${length(len - at)}` : 'Já assistido'}{single ? '' : ` · ${e.program.title}`}</span></span>
       </Link>
       {action}
     </li>
@@ -95,7 +95,7 @@ export function NowCard({ to, spot, art, title, channel, badge, note, progress }
     <li className={inRow}>
       <Link to={to} data-spot={spot} className="card-link block">
         <span className="card-art relative block overflow-hidden rounded-lg"><Art src={art} title={title} channel={channel} /><span className="absolute left-2 top-2">{badge}</span>{progress !== undefined && <span className="absolute inset-x-0 bottom-0 h-1.5 bg-white/30"><span className="block h-full bg-paper" style={{ width: `${progress}%` }} /></span>}</span>
-        <span className="mt-2.5 block"><span className="line-clamp-2 block font-bold leading-snug">{title}</span><span className="mt-1 block truncate text-sm text-muted">{note}</span></span>
+        <span className="mt-2.5 block"><span className="line-clamp-2 font-bold leading-snug">{title}</span><span className="mt-1 block truncate text-sm text-muted">{note}</span></span>
       </Link>
     </li>
   )

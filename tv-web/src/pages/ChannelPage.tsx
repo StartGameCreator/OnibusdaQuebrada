@@ -35,7 +35,7 @@ export function ChannelPage() {
         </div>
       </header>
       <div className="wrap py-6">
-        {c.categories.length > 0 && <div data-row role="group" aria-label="Categorias" className="no-bar -mx-1 mb-6 flex gap-2 overflow-x-auto p-1">{[{ slug: '', name: 'Tudo' }, ...c.categories].map((x) => <button key={x.slug} type="button" aria-pressed={sub === x.slug} onClick={() => pick(x.slug)} className={`chip ${sub === x.slug ? 'chip-active' : ''}`}>{x.name}</button>)}</div>}
+        {c.categories.length > 0 && <div data-row role="group" aria-label="Categorias" className="no-bar relative -mx-1 mb-6 flex gap-2 overflow-x-auto p-1">{[{ slug: '', name: 'Tudo' }, ...c.categories].map((x) => <button key={x.slug} type="button" aria-pressed={sub === x.slug} onClick={() => pick(x.slug)} className={`chip ${sub === x.slug ? 'chip-active' : ''}`}>{x.name}</button>)}</div>}
         {list.length ? <><p className="mb-4 text-sm text-muted">{plural(total, 'programa', 'programas')}</p><ul className={GRID}>{list.map((p, i) => <ProgramCard key={p.id} p={p} spot="canal" grid eager={i < 4} />)}</ul></>
           : <Empty title={sub ? 'Nada nesta categoria por enquanto' : 'Este canal ainda não tem programas'}><p>Assim que a equipe publicar, eles aparecem aqui.</p></Empty>}
         {q.hasNextPage && <div className="mt-8 text-center"><button type="button" onClick={() => void q.fetchNextPage()} disabled={q.isFetchingNextPage} className="btn-soft">{q.isFetchingNextPage ? 'Carregando…' : 'Mostrar mais'}</button></div>}

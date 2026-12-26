@@ -52,9 +52,13 @@ function target(from: HTMLElement, dir: Dir): HTMLElement | null {
   return best
 }
 
+let moved = 0
 export function focusOn(el: HTMLElement) {
+  // Tecla segurada: rola de uma vez, senão a próxima conta é feita com a tela no meio do caminho
+  const fast = performance.now() - moved < 350
+  moved = performance.now()
   el.focus({ preventScroll: true })
-  el.scrollIntoView({ block: el.closest('header') ? 'nearest' : 'center', inline: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  el.scrollIntoView({ block: el.closest('header, .player') ? 'nearest' : 'center', inline: 'nearest', behavior: fast || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 }
 
 const editing = (el: Element | null) => el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !['checkbox', 'radio', 'range', 'button', 'submit'].includes(el.type))

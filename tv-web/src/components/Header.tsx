@@ -37,8 +37,8 @@ export function Header() {
 
 function Nav({ items, className }: { items: [string, string][]; className: string }) {
   return (
-    <nav aria-label="Principal" className={`no-bar min-w-0 flex-1 gap-x-1 overflow-x-auto p-1 xl:gap-x-2 ${className}`}>
-      {items.map(([to, l]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex min-h-11 shrink-0 items-center rounded-lg px-2.5 text-[15px] font-semibold ${isActive ? 'text-brand' : 'text-white/80 hover:text-paper'}`}>{to === '/ao-vivo' && <span className="mr-1.5 size-2 rounded-full bg-live" aria-hidden />}{l}</NavLink>)}
+    <nav aria-label="Principal" className={`no-bar relative min-w-0 flex-1 gap-x-1 overflow-x-auto p-1 xl:gap-x-2 ${className}`}>
+      {items.map(([to, l]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex min-h-11 shrink-0 items-center rounded-lg px-2.5 text-[.95rem] font-semibold ${isActive ? 'text-brand' : 'text-white/80 hover:text-paper'}`}>{to === '/ao-vivo' && <span className="mr-1.5 size-2 rounded-full bg-live" aria-hidden />}{l}</NavLink>)}
     </nav>
   )
 }

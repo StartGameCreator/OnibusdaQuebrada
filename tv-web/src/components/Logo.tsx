@@ -19,5 +19,5 @@ export function LogoMark({ size = 36 }: { size?: number }) {
 }
 
 export function Logo() {
-  return <span className="inline-flex items-center gap-2.5"><LogoMark /><span className="whitespace-nowrap text-xl font-black tracking-tight">TV <span className="text-white/60">da</span> Quebrada</span></span>
+  return <span className="inline-flex items-center gap-2.5"><LogoMark /><span className="whitespace-nowrap text-xl font-black tracking-tight max-[370px]:text-base">TV <span className="text-white/60">da</span> Quebrada</span></span>
 }

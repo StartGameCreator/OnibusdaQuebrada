@@ -57,7 +57,7 @@ function View({ p }: { p: Program }) {
   const asked = params.get('assistir')
   useEffect(() => { if (asked && !my.loading) { start(at); setParams({}, { replace: true, preventScrollReset: true }) } }, [asked, my.loading])   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (play && play.id !== e.id) setPlay(null) }, [e.id])   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!play) return; top.current?.scrollIntoView({ block: 'nearest' }); top.current?.querySelector<HTMLElement>('[data-play]')?.focus({ preventScroll: true }) }, [play])
+  useEffect(() => { if (!play) return; top.current?.scrollIntoView({ block: 'start' }); top.current?.querySelector<HTMLElement>('[data-play]')?.focus({ preventScroll: true }) }, [play])
   // Ao sair do player, a Minha TV já mostra o ponto novo
   useEffect(() => () => { void qc.invalidateQueries({ queryKey: ['my-tv'] }) }, [play, qc])
 
@@ -70,7 +70,7 @@ function View({ p }: { p: Program }) {
   const backdrop = p.banner ?? image
   return (
     <>
-      <div ref={top} className="scroll-mt-32">
+      <div ref={top} className="scroll-mt-28 lg:scroll-mt-16">
         {play ? (
           <div className="wrap max-w-[90rem] pt-3">
             <Player key={play.id} what={{ episode: play.id, slot: play.slot }} start={play.start} title={p.title} subtitle={series ? e.title : p.subtitle} art={image} onNext={onNext} end={<End next={next} onNext={onNext} />} />
@@ -94,7 +94,7 @@ function View({ p }: { p: Program }) {
           <div className="mt-4"><ReportButton target={{ program: p.slug, episode: e.id }} title={series ? `${p.title} · ${e.title}` : p.title} /></div>
         </div>
         <aside className="space-y-6">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-[15px]">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-[.95rem]">
             <Info k="Canal"><Link to={`/${p.category!.slug}`} className="underline underline-offset-4">{p.category!.name}</Link></Info>
             {p.subcategory && <Info k="Categoria"><Link to={`/${p.category!.slug}?categoria=${p.subcategory.slug}`} className="underline underline-offset-4">{p.subcategory.name}</Link></Info>}
             {(e.published_at ?? p.published_at) && <Info k="Publicado">{date((e.published_at ?? p.published_at)!, tz)}</Info>}
@@ -102,7 +102,7 @@ function View({ p }: { p: Program }) {
             <Info k="Classificação">{ratings?.[p.rating] ?? p.rating}</Info>
             {p.sponsor && <Info k="Patrocinado por">{p.sponsor}</Info>}
           </dl>
-          <People title={p.hosts.length > 1 ? 'Apresentação' : 'Apresentador ou apresentadora'} list={p.hosts} />
+          <People title="Apresentação" list={p.hosts} />
           <People title="Participações" list={p.guests} />
           {p.next.length > 0 && <div><h2 className="mb-2 font-bold">Na programação da TV</h2><ul className="space-y-1.5 text-white/85">{p.next.map((d) => <li key={d} className="flex items-center gap-2"><CalendarClock size={16} aria-hidden className="text-muted" />{when(d, tz)}</li>)}</ul></div>}
         </aside>
@@ -152,7 +152,7 @@ function Episodes({ list, on, onPick }: { list: Episode[]; on: number; onPick: (
         {shown.map((e) => (
           <li key={e.id}><button type="button" data-spot={`ep:${e.id}`} aria-current={e.id === on || undefined} onClick={() => onPick(e)} className={`flex w-full items-center gap-4 rounded-lg p-2.5 text-left hover:bg-panel-2 ${e.id === on ? 'bg-panel-2' : 'bg-panel'}`}>
             <Art src={e.cover} title="" className="w-32 shrink-0 rounded-md sm:w-44" />
-            <span className="min-w-0 py-1"><span className="line-clamp-2 block font-bold">{e.number ? `${e.number}. ` : ''}{e.title}</span><span className="mt-1 block text-sm text-muted">{[e.duration ? length(e.duration) : null, e.id === on ? 'Selecionado' : null].filter(Boolean).join(' · ')}</span>{e.description && <span className="mt-1 line-clamp-2 hidden text-sm text-muted sm:block">{e.description}</span>}</span>
+            <span className="min-w-0 py-1"><span className="line-clamp-2 font-bold">{e.number ? `${e.number}. ` : ''}{e.title}</span><span className="mt-1 block text-sm text-muted">{[e.duration ? length(e.duration) : null, e.id === on ? 'Selecionado' : null].filter(Boolean).join(' · ')}</span>{e.description && <span className="mt-1 line-clamp-2 text-sm text-muted max-sm:hidden">{e.description}</span>}</span>
           </button></li>
         ))}
       </ul>

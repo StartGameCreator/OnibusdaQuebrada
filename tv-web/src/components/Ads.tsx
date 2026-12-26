@@ -20,7 +20,7 @@ export function AdBanner() {
     <aside aria-label="Publicidade" className="wrap py-4">
       <a href={own.click_url} target="_blank" rel="noopener noreferrer sponsored" className="surface flex items-center gap-4 overflow-hidden p-3 hover:bg-panel-2">
         {own.image_url && <img src={own.image_url} alt="" loading="lazy" className="size-20 shrink-0 rounded-xl object-cover sm:h-24 sm:w-40" />}
-        <span className="min-w-0"><span className="block text-xs text-muted">{own.label || 'Patrocinado'} · {own.advertiser}</span><span className="display block text-xl">{own.title}</span>{own.body && <span className="line-clamp-2 block text-sm text-muted">{own.body}</span>}{own.coupon_code && <span className="mt-1 inline-block rounded border border-dashed border-brand px-2 text-sm font-bold">Cupom {own.coupon_code}</span>}</span>
+        <span className="min-w-0"><span className="block text-xs text-muted">{own.label || 'Patrocinado'} · {own.advertiser}</span><span className="display block text-xl">{own.title}</span>{own.body && <span className="line-clamp-2 text-sm text-muted">{own.body}</span>}{own.coupon_code && <span className="mt-1 inline-block rounded border border-dashed border-brand px-2 text-sm font-bold">Cupom {own.coupon_code}</span>}</span>
       </a>
     </aside>
   )

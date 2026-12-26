@@ -59,8 +59,8 @@ function Item({ x, tz, jump }: { x: GuideItem; tz: string; jump: boolean }) {
   const slot = x.kind === 'slot' ? x : null
   const air = slot?.status === 'on_air', live = x.kind === 'stream' && x.live
   const off = x.status === 'ended' || x.status === 'cancelled'
-  // Abre a tela já no programa de agora
-  useEffect(() => { if (jump && air && window.scrollY < 10) ref.current?.scrollIntoView({ block: 'center' }) }, [])   // eslint-disable-line react-hooks/exhaustive-deps
+  // Abre a tela já no programa de agora, se ele estiver fora da vista
+  useEffect(() => { if (jump && air && window.scrollY < 10 && ref.current!.getBoundingClientRect().top > window.innerHeight) ref.current?.scrollIntoView({ block: 'center' }) }, [])   // eslint-disable-line react-hooks/exhaustive-deps
   const to = x.kind === 'stream' ? (x.status === 'cancelled' ? null : `/ao-vivo/${x.id}`) : x.program ? `/programa/${x.program}${x.episode_slug ? `/${x.episode_slug}` : ''}${x.offset !== null ? `?no-ar=${x.id}` : ''}` : null
   const gone = air ? Math.min(100, ((Date.now() - Date.parse(x.starts_at)) / (Date.parse(x.ends_at!) - Date.parse(x.starts_at))) * 100) : 0
   const body = (
@@ -70,7 +70,7 @@ function Item({ x, tz, jump }: { x: GuideItem; tz: string; jump: boolean }) {
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2">{live ? <LiveBadge /> : air ? <span className="rounded bg-paper px-2 py-0.5 text-sm font-bold text-ink">No ar agora</span> : <span className={`text-sm ${x.status === 'cancelled' ? 'font-semibold text-alert' : 'text-muted'}`}>{x.kind === 'stream' && x.status === 'scheduled' ? 'Transmissão ao vivo programada' : LABEL[x.status]}</span>}{x.category && <span className="inline-flex items-center gap-1.5 text-sm text-muted"><span aria-hidden className="size-2.5 rounded-xs" style={{ background: color }} />{x.category.name}</span>}<Rating value={x.rating} /></span>
         <span className={`mt-1 block text-lg font-bold leading-snug ${x.status === 'cancelled' ? 'line-through decoration-2' : ''}`}>{x.title}{slot?.episode && <span className="font-normal text-muted"> · {slot.episode}</span>}</span>
-        {x.description && <span className="mt-0.5 line-clamp-2 block text-sm text-muted">{x.description}</span>}
+        {x.description && <span className="mt-0.5 line-clamp-2 text-sm text-muted">{x.description}</span>}
       </span>
       {to && (live || (air && slot!.offset !== null)) && <span className="btn-primary btn-sm self-center max-sm:hidden"><Play size={16} fill="currentColor" /> {live ? 'Assistir' : 'Assistir junto'}</span>}
     </>

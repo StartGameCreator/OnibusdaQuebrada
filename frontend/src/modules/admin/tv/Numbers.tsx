@@ -15,7 +15,7 @@ export function Summary({ d }: { d: Overview }) {
   return (
     <div className="space-y-4">
       <Cards items={[['Programas', c.programs ?? 0], ['No ar', c.published ?? 0], ['Agendados', c.scheduled ?? 0], ['Rascunhos', c.drafts ?? 0], ['Aguardando aprovação', c.review ?? 0], ['Vídeos', c.videos ?? 0], ['Canais e categorias', c.categories ?? 0], ['Ao vivo agora', c.live ?? 0], ...(c.views_30d !== undefined ? [['Visualizações em 30 dias', c.views_30d] as [string, number]] : [])]} />
-      {d.top && <div className={box}><h2 className="mb-2 font-bold">Mais assistidos em 30 dias</h2><Table head={['Programa', 'Canal', 'Visualizações']} rows={d.top.map((t) => [t.title, t.channel ?? '', t.views])} empty="Ainda não há visualizações." /></div>}
+      {d.top && <div className={box}><h2 className="mb-2 font-bold">Mais assistidos em 30 dias</h2><Table head={['Programa', 'Canal', 'Visualizações']} rows={d.top.filter((t) => t.views > 0).map((t) => [t.title, t.channel ?? '', t.views])} empty="Ainda não há visualizações." /></div>}
     </div>
   )
 }

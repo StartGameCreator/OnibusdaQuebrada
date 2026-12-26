@@ -13,6 +13,7 @@ async function handle<T>(res: Response, hadToken: boolean): Promise<T> {
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
     if (res.status === 401 && hadToken) useAuthStore.getState().clear()
+    if (res.status === 429) throw new ApiError(429, 'throttled', 'Muitos acessos ao mesmo tempo. Espere um minuto e tente de novo.')
     const first = data.errors ? Object.values(data.errors as Record<string, string[]>)[0]?.[0] : null
     throw new ApiError(res.status, data.error ?? 'http_error', first ?? data.message ?? 'Não foi possível concluir. Tente de novo.')
   }

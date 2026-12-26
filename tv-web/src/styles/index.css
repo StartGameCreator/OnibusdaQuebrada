@@ -22,6 +22,9 @@
   html { -webkit-tap-highlight-color: transparent; color-scheme: dark; }
   /* Televisão: a pessoa está longe da tela, então tudo cresce junto */
   @media (min-width: 1700px) { html { font-size: clamp(18px, 1.05vw, 42px); } }
+  /* Os ícones têm tamanho em pixels: em tela 4K (sem escala da TV) acompanham o texto. */
+  @media (min-width: 2560px) { .lucide { zoom: 1.6; } }
+  @media (min-width: 3400px) { .lucide { zoom: 2.4; } }
   body { @apply bg-night text-paper antialiased; font-family: var(--font-sans); }
   button { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 3px; }

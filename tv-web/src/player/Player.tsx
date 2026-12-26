@@ -105,9 +105,19 @@ export function Player({ what, title, subtitle, art, start = 0, onNext, end }: P
   useEffect(() => {
     if (!full || !playing) { setQuiet(false); return }
     let t = 0
-    const wake = () => { setQuiet(false); window.clearTimeout(t); t = window.setTimeout(() => setQuiet(true), 4000) }
-    wake()
+    let hidden = false
     const el = root.current!
+    // A barra escondida perde o foco: ele fica no player e volta para o botão quando a barra reaparece
+    const hide = () => { hidden = true; el.focus(); setQuiet(true) }
+    const wake = (e?: Event) => {
+      window.clearTimeout(t); t = window.setTimeout(hide, 4000)
+      if (!hidden) return
+      hidden = false
+      setQuiet(false)
+      if (e?.type === 'keydown') { e.preventDefault(); e.stopPropagation() }   // a primeira tecla só traz a barra de volta
+      window.setTimeout(() => el.querySelector<HTMLElement>('[data-play]')?.focus())
+    }
+    wake()
     const evs = ['pointermove', 'pointerdown', 'keydown'] as const
     evs.forEach((k) => el.addEventListener(k, wake))
     return () => { window.clearTimeout(t); evs.forEach((k) => el.removeEventListener(k, wake)) }
@@ -137,7 +147,6 @@ export function Player({ what, title, subtitle, art, start = 0, onNext, end }: P
   }, [toggle])
   const onKey = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
-    if (quiet) { e.preventDefault(); return }   // a primeira tecla só traz a barra de volta
     const k = e.key.toLowerCase()
     if (k === 'f') fullscreen()
     else if (k === 'm') engine.current?.setMuted(!s.muted)
@@ -149,10 +158,10 @@ export function Player({ what, title, subtitle, art, start = 0, onNext, end }: P
   const max = s.duration ?? 0
   const at = max ? Math.min(100, (s.time / max) * 100) : 0
   const ended = s.status === 'ended'
-  const b = 'grid size-12 shrink-0 place-items-center rounded-lg hover:bg-white/15'
+  const b = 'grid size-11 shrink-0 sm:size-12 place-items-center rounded-lg hover:bg-white/15'
   return (
-    <div ref={root} onKeyDown={onKey} role="group" aria-label={`Player: ${title}`} className={`player overflow-hidden rounded-xl bg-black ${quiet ? 'player-idle' : ''}`}>
-      <div className="player-screen relative aspect-video max-h-[78dvh] w-full bg-black">
+    <div ref={root} onKeyDown={onKey} tabIndex={-1} role="group" aria-label={`Player: ${title}`} className={`player overflow-hidden outline-none rounded-xl bg-black ${quiet ? 'player-idle' : ''}`}>
+      <div className="player-screen relative aspect-video max-h-[calc(100dvh-12rem)] w-full bg-black">
         <div ref={screen} className={`absolute inset-0 ${ended || s.status === 'error' ? 'hidden' : ''}`} />
         {/* Antes de a fonte aparecer; nunca por cima do vídeo */}
         {!src && s.status === 'loading' && <div className="absolute inset-0 grid place-items-center" role="status"><Loader2 className="size-12 animate-spin text-brand" aria-hidden /><span className="sr-only">Carregando o vídeo…</span></div>}
@@ -175,7 +184,7 @@ export function Player({ what, title, subtitle, art, start = 0, onNext, end }: P
           </div>
         )}
         <div className="flex flex-wrap items-center gap-x-1">
-          <button type="button" data-play data-first onClick={toggle} disabled={!src || ended || s.status === 'error'} aria-label={playing || s.status === 'buffering' ? 'Pausar' : 'Reproduzir'} className={`${b} disabled:opacity-40`}>
+          <button type="button" data-play data-first onClick={toggle} disabled={ended || s.status === 'error'} aria-busy={!src} aria-label={playing || s.status === 'buffering' ? 'Pausar' : 'Reproduzir'} className={`${b} disabled:opacity-40`}>
             {s.status === 'buffering' || (s.status === 'loading' && src) ? <Loader2 className="animate-spin" /> : playing ? <Pause fill="currentColor" /> : <PlayIcon fill="currentColor" />}
           </button>
           {!live && <><button type="button" onClick={() => seek(s.time - 10)} disabled={!max} aria-label="Voltar 10 segundos" className={`${b} disabled:opacity-40`}><RotateCcw size={22} /></button><button type="button" onClick={() => seek(Math.min(max, s.time + 10))} disabled={!max} aria-label="Avançar 10 segundos" className={`${b} disabled:opacity-40`}><RotateCw size={22} /></button></>}
@@ -188,7 +197,7 @@ export function Player({ what, title, subtitle, art, start = 0, onNext, end }: P
           <p className="order-last w-full min-w-0 truncate px-2 text-sm sm:order-none sm:w-auto sm:flex-1"><b>{title}</b>{subtitle && <span className="text-muted"> · {subtitle}</span>}</p>
           {s.qualities.length > 1 && (
             <label className="ml-auto flex items-center"><span className="sr-only">Qualidade</span>
-              <select value={s.quality} onChange={(e) => engine.current?.setQuality(Number(e.target.value))} className="h-11 rounded-lg bg-panel-2 px-2 text-sm font-semibold"><option value={-1}>Automática</option>{s.qualities.map((q) => <option key={q.id} value={q.id}>{q.label}</option>)}</select></label>
+              <select value={s.quality} onChange={(e) => engine.current?.setQuality(Number(e.target.value))} className="h-11 rounded-lg bg-panel-2 px-2 text-sm font-semibold"><option value={-1}>Auto</option>{s.qualities.map((q) => <option key={q.id} value={q.id}>{q.label}</option>)}</select></label>
           )}
           <button type="button" onClick={fullscreen} disabled={!src} aria-label={full ? 'Sair da tela cheia' : 'Tela cheia'} className={`${b} ${s.qualities.length > 1 ? '' : 'ml-auto sm:ml-0'}`}>{full ? <Minimize size={22} /> : <Maximize size={22} />}</button>
         </div>

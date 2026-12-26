@@ -467,19 +467,20 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     });
 
     // ─── TV da Quebrada (ADR-103): programação, reprodução, audiência, denúncia, prévia de link e sitemap ───
-    Route::prefix('tv')->name('tv.')->middleware('throttle:240,1,tv')->controller(TvController::class)->group(function () {
+    // Limites por IP folgados de propósito: nas operadoras de celular, muita gente sai pelo mesmo endereço
+    Route::prefix('tv')->name('tv.')->withoutMiddleware('throttle:api')->middleware('throttle:1200,1,tv')->controller(TvController::class)->group(function () {
         Route::get('catalogo', 'catalog')->name('catalog');
         Route::get('inicio', 'home')->name('home');
         Route::get('agora', 'now')->name('now');
         Route::get('canais/{slug}', 'show')->where('slug', '[a-z0-9-]+')->name('channels.show');
         Route::get('programas/{slug}', 'detail')->where('slug', '[a-z0-9-]+')->name('programs.show');
-        Route::get('programacao', 'guide')->middleware('throttle:90,1,tv-guide')->name('guide');
-        Route::get('busca', 'search')->middleware('throttle:60,1,tv-search')->name('search');
-        Route::get('cartoes', 'cards')->middleware('throttle:60,1,tv-cards')->name('cards');
+        Route::get('programacao', 'guide')->middleware('throttle:300,1,tv-guide')->name('guide');
+        Route::get('busca', 'search')->middleware('throttle:180,1,tv-search')->name('search');
+        Route::get('cartoes', 'cards')->middleware('throttle:300,1,tv-cards')->name('cards');
         Route::get('ao-vivo/{id}', 'stream')->whereNumber('id')->name('streams.show');
-        Route::post('assistir', 'play')->middleware('throttle:40,1,tv-play')->name('play');
-        Route::post('assistir/{token}', 'beat')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1,tv-beat')->name('beat');
-        Route::post('visitas', 'visit')->middleware('throttle:60,1,tv-visit')->name('visit');
+        Route::post('assistir', 'play')->middleware('throttle:300,1,tv-play')->name('play');
+        Route::post('assistir/{token}', 'beat')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:1200,1,tv-beat')->name('beat');
+        Route::post('visitas', 'visit')->middleware('throttle:300,1,tv-visit')->name('visit');
         Route::post('denuncias', 'report')->middleware('throttle:6,60,tv-report')->name('reports.store');
         Route::get('og/programa/{slug}/{episode?}', 'ogProgram')->where(['slug' => '[a-z0-9-]+', 'episode' => '[a-z0-9-]+'])->name('og.program');
         Route::get('og/canal/{slug}', 'ogChannel')->where('slug', '[a-z0-9-]+')->name('og.channel');

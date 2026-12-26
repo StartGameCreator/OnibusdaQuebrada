@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ExternalLink } from 'lucide-react'
 import { api } from '@/services/api'
@@ -19,6 +20,8 @@ const TABS: [Aba, string, string[]][] = [['resumo', 'Resumo', []], ['programas',
 export function TvAdminPage() {
   const [tab, setTab] = useTab<Aba>('resumo', TABS.map((t) => t[0]))
   const o = useQuery({ queryKey: ['tv-admin'], queryFn: () => api<{ data: Overview }>(A) })
+  // São muitas abas: quem chega por um link vê a aba aberta, mesmo que ela esteja no fim da fila.
+  useEffect(() => { document.querySelector('[role=tab][aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }) }, [tab, o.isLoading])
   if (o.isLoading) return <Loading />
   if (o.error) return <ErrorState error={o.error} />
   const d = o.data!.data

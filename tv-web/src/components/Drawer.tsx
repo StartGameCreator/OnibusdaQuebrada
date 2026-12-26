@@ -32,9 +32,9 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
     document.addEventListener('keydown', onKey)
     return () => { document.body.style.overflow = ''; document.removeEventListener('keydown', onKey); (opener.current as HTMLElement | null)?.focus?.() }
   }, [open, onClose])
-  const item = 'flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold'
+  const item = 'flex min-h-11 items-center gap-3 rounded-lg px-3 text-[.95rem] font-semibold'
   const cls = ({ isActive }: { isActive: boolean }) => `${item} ${isActive ? 'bg-brand text-ink' : 'hover:bg-white/10'}`
-  const heading = 'px-3 pb-1 pt-4 text-[11px] font-extrabold uppercase tracking-widest text-muted'
+  const heading = 'px-3 pb-1 pt-4 text-[.7rem] font-extrabold uppercase tracking-widest text-muted'
   return (
     <div className={`fixed inset-0 z-[60] ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
       <div className={`absolute inset-0 bg-black/50 transition-opacity duration-300 motion-reduce:transition-none ${open ? 'opacity-100' : 'opacity-0'}`} onClick={onClose} />

@@ -21,6 +21,7 @@ export const PLACEMENT_LABEL: Record<string, string> = {
   news_banner: 'Portal de notícias: banner', news_feed: 'Portal de notícias: card no feed',
   botecos_banner: 'Botecos: banner patrocinado',
   mecanicos_banner: 'Mecânicos: banner patrocinado',
+  tv_banner: 'TV da Quebrada: banner patrocinado',
   marceneiro_banner: 'Marceneiros: banner patrocinado', marceneiro_fornecedores: 'Marceneiros: fornecedor patrocinado no painel',
 }
 export const STATUS_LABEL: Record<string, string> = {

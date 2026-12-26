@@ -26,4 +26,4 @@ export const useAuthStore = create<AuthState>()(
 export const hasRole = (me: Me | null, ...roles: string[]) => !!me && me.roles.some((r) => roles.includes(r))
 
 export const OPERATOR_ROLES = ['driver', 'conductor']
-export const ADMIN_ROLES = ['super_admin', 'regional_admin', 'transport_company', 'fleet_manager', 'inspector', 'commercial_manager', 'moderator', 'radio_admin', 'news_editor', 'news_reporter', 'culture_advisor', 'woodwork_admin', 'boteco_admin', 'boteco_coordinator', 'mechanic_admin']
+export const ADMIN_ROLES = ['super_admin', 'regional_admin', 'transport_company', 'fleet_manager', 'inspector', 'commercial_manager', 'moderator', 'radio_admin', 'news_editor', 'news_reporter', 'culture_advisor', 'woodwork_admin', 'boteco_admin', 'boteco_coordinator', 'mechanic_admin', 'tv_editor', 'tv_contributor']

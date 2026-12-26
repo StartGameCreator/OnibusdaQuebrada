@@ -2,6 +2,16 @@
 
 Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (MySQL ausente) · **Sem `vendor/` e sem `node_modules/`** (decisão do responsável).
 
+## 26/12/2026 — Mecânicos da Quebrada (ADR-102)
+
+- Rotas: 109 rotas `api.v1[.admin].mecanicos.*`, todas com controller. `audit-imports`, `audit-db` e `audit-tenant` (que passou a conferir também as oficinas, 423 métodos) sem achado do módulo.
+- Testes: 21 do módulo no SQLite, e os 20 primeiros também no PostgreSQL 16; backend inteiro com 546 testes verdes; os 17 sites e o site central compilam.
+- Concorrência no PostgreSQL: 12 processos pedindo o mesmo horário ao mesmo tempo geraram 1 agendamento e 11 recusas.
+- Navegador (computador e celular): agendar, confirmar, remarcar, iniciar, concluir, avaliar, responder, marcar pela oficina, bloquear dia, vídeo, dados, números, aprovar e tirar foto do ar.
+- Corrigido na conferência: limites por minuto dividiam o mesmo contador entre rotas; confirmação automática confirmava com o Google Agenda fora do ar (agora fica pendente); dias sobrepostos e barra quebrada no celular; aviso de agenda externa sem haver conexão.
+- Nginx: `nginx -t` e uso local do bloco (redirecionamento, noindex, sitemap, prévia para robôs, CSP).
+- Não testado: Google (login, mapa, Places, Agenda e Perfil da Empresa) com credenciais reais, tiles do mapa e player do YouTube (rede bloqueada no ambiente), envio real de e-mail, aparelho físico e servidor de produção.
+
 ## 25/12/2026 — Botecos, expansão regional (ADR-101)
 
 - Suíte completa do backend verde (508 testes), 28 testes do painel, tipos dos 16 frontends, `audit-imports` e `audit-tenant` sem achado; `audit-db` só com os avisos antigos da Marcenaria.

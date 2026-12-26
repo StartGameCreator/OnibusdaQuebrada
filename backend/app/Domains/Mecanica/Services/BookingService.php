@@ -150,8 +150,8 @@ class BookingService
         $phone = MeCatalog::phone($d['phone']) ?? throw new TrackingException('invalid_phone', 'Telefone inválido. Informe com DDD, por exemplo (61) 99999-9999.', 422);
         $zap = empty($d['whatsapp']) ? null : (MeCatalog::phone($d['whatsapp']) ?? throw new TrackingException('invalid_phone', 'WhatsApp inválido. Informe com DDD.', 422));
         $hash = MeCatalog::hash('phone', $phone);
-        $this->agenda->fresh($w->id);       // lê o Google antes de reservar; se ele falhar, vale o banco
-        $auto = $staff || $w->rules()['auto_confirm'];
+        // Lê o Google antes de reservar. Se ele falhar, vale o banco, mas ninguém confirma no escuro: o pedido espera a oficina
+        $auto = $this->agenda->fresh($w->id) !== false && $w->rules()['auto_confirm'] || $staff;
 
         $b = DB::transaction(function () use ($w, $s, $d, $u, $staff, $phone, $zap, $hash, $auto) {
             Workshop::whereKey($w->id)->lockForUpdate()->first();
@@ -270,8 +270,8 @@ class BookingService
         if (! $staff) {
             $this->assertWindow($w, $b, 'remarcar');
         }
-        $this->agenda->fresh($w->id);
-        $b = DB::transaction(function () use ($w, $b, $date, $time, $staff, $actor, $by) {
+        $auto = $this->agenda->fresh($w->id) !== false && $w->rules()['auto_confirm'] || $staff;
+        $b = DB::transaction(function () use ($w, $b, $date, $time, $staff, $auto, $actor, $by) {
             Workshop::whereKey($w->id)->lockForUpdate()->first();
             $b = Booking::where('workshop_id', $w->id)->lockForUpdate()->findOrFail($b->id);
             if (! in_array($b->status, ['pending', 'confirmed'], true)) {
@@ -280,8 +280,7 @@ class BookingService
             $s = $b->service ?? throw new TrackingException('invalid_service', 'O serviço deste agendamento não existe mais. Cancele e faça outro.', 422);
             [$start, $end, $resources] = $this->claim($w, $s, $date, $time, $staff, $b->id);
             $before = $b->starts_at->copy()->tz($w->timezone)->format('d/m/Y H:i');
-            $confirmed = $staff || $w->rules()['auto_confirm'];
-            $b->update(['starts_at' => $start, 'ends_at' => $end, 'status' => $confirmed ? 'confirmed' : 'pending', 'confirmed_at' => $confirmed ? ($b->confirmed_at ?? now()) : null, 'reminded_at' => null]);
+            $b->update(['starts_at' => $start, 'ends_at' => $end, 'status' => $auto ? 'confirmed' : 'pending', 'confirmed_at' => $auto ? ($b->confirmed_at ?? now()) : null, 'reminded_at' => null]);
             $b->resources()->sync($resources);
             $this->history($b, $actor, 'rescheduled', "Antes: {$before}", $by?->id);
 

@@ -25,13 +25,13 @@ export function Header() {
   const work = pathname.startsWith('/painel')
   const search = !work && pathname !== '/' && !/^\/(oficinas|especialidade)/.test(pathname)
   const submit = (e: FormEvent) => { e.preventDefault(); void nav(`/oficinas${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`) }
-  const icon = 'grid size-11 place-items-center rounded-lg hover:bg-black/10'
+  const icon = 'grid h-11 w-9 shrink-0 place-items-center rounded-lg hover:bg-black/10 sm:w-11'
   return (
     <>
       <header className="no-print sticky top-0 z-40 bg-brand shadow-sm">
-        <div className="wrap flex flex-wrap items-center gap-1 px-2 py-2 sm:gap-2 sm:flex-nowrap sm:px-4">
+        <div className={`wrap flex ${search ? 'flex-wrap' : ''} items-center px-2 py-2 sm:gap-2 sm:flex-nowrap sm:px-4`}>
           <button type="button" onClick={() => setOpen(true)} aria-label="Abrir menu" aria-expanded={open} className={icon}><Menu size={24} /></button>
-          <Link to="/" aria-label="Mecânicos da Quebrada, início"><Logo compact /></Link>
+          <Link to="/" className="min-w-0 flex-1 overflow-hidden sm:flex-none" aria-label="Mecânicos da Quebrada, início"><Logo compact /></Link>
           {search && (
             <form onSubmit={submit} role="search" className="order-last w-full sm:order-none sm:mx-4 sm:w-auto sm:flex-1">
               <label className="relative block">
@@ -41,7 +41,7 @@ export function Header() {
               </label>
             </form>
           )}
-          <div className={`ml-auto flex items-center gap-1 ${search ? 'sm:ml-0' : ''}`}>
+          <div className={`ml-auto flex items-center sm:gap-1 ${search ? 'sm:ml-0' : ''}`}>
             {logged && <Link to="/meus-agendamentos" aria-label={unread ? `Avisos: ${unread} novos` : 'Avisos'} className={`${icon} relative`}><Bell size={22} />{unread > 0 && <span className="absolute right-1 top-1 grid min-w-5 place-items-center rounded-full bg-alert px-1 text-xs font-bold text-white">{unread > 9 ? '9+' : unread}</span>}</Link>}
             {logged ? <Link to="/painel" aria-label="Painel da oficina" className={icon}><User size={22} /></Link> : <a href={googleLoginUrl()} aria-label="Entrar" className={icon}><User size={22} /></a>}
             {!work && <Link to="/cadastrar" className="ml-1 hidden min-h-10 items-center gap-1 rounded-xl bg-ink px-3 text-sm font-bold text-brand hover:bg-neutral-800 sm:inline-flex"><Plus size={18} /> Cadastrar</Link>}

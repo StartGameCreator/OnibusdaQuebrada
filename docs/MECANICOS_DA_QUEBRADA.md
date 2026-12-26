@@ -26,7 +26,7 @@ Rascunho → Pendente → Em análise → Aprovado, Rejeitado (com motivo, pode 
 - **O banco é a fonte da verdade.** O Google Agenda bloqueia horários e recebe os eventos, mas o agendamento existe mesmo se o Google falhar.
 - Os horários livres saem do motor `Engine\Slots`: funcionamento, almoço, folgas, feriados, férias, bloqueios, duração, intervalo, antecedência, limite por dia, veículos ao mesmo tempo e recursos (mecânico, elevador, box).
 - O pedido confere tudo de novo dentro de uma transação que trava a oficina. Dois pedidos para o mesmo horário: um entra, o outro recebe "Este horário não está mais livre".
-- Pedido pendente segura o horário até a oficina responder. A oficina pode ligar a confirmação automática.
+- Pedido pendente segura o horário até a oficina responder. A oficina pode ligar a confirmação automática; com o Google Agenda dela fora do ar, o pedido fica pendente mesmo assim.
 - O cliente acompanha por um link próprio, sem precisar de conta, e pode cancelar ou remarcar até o prazo da oficina.
 - **Mudança feita no Google** (evento apagado ou movido) vira conflito: a oficina escolhe qual horário vale. Nada muda sozinho.
 - Envio ao Google que falha fica pendente e é repetido, com registro em Google › Registro das sincronizações.

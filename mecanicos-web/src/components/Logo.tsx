@@ -14,7 +14,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
     <span className="inline-flex items-center gap-2">
       <LogoMark square={!compact} />
       <span className="leading-none">
-        <span className="block whitespace-nowrap text-lg font-black tracking-tight">Mecânicos<span className={compact ? 'text-ink/55' : 'text-neutral-400'}> da </span>Quebrada</span>
+        <span className="block whitespace-nowrap text-lg font-black tracking-tight max-[380px]:text-base">Mecânicos<span className={compact ? 'text-ink/55' : 'text-neutral-400'}> da </span>Quebrada</span>
         {!compact && <span className="mt-1 block text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Achar · comparar · agendar</span>}
       </span>
     </span>

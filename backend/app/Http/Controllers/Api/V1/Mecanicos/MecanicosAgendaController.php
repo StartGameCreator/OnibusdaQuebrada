@@ -147,9 +147,10 @@ class MecanicosAgendaController extends Controller
     {
         $w = $this->access->workshop($r->user(), $workshop, 'bookings');
         $d = $r->validate(['service_id' => ['required', 'integer'], 'from' => ['required', 'date_format:Y-m-d'], 'days' => ['nullable', 'integer', 'between:1,31'], 'except' => ['nullable', 'integer']]);
+        $synced = $this->agenda->fresh($w->id, 120);     // antes da conta dos horários
 
         return response()->json(['data' => $this->bookings->availability($w, $this->bookings->service($w, (int) $d['service_id'], true), $d['from'], (int) ($d['days'] ?? 14), true, isset($d['except']) ? (int) $d['except'] : null),
-            'meta' => ['timezone' => $w->timezone, 'calendar_ok' => $this->agenda->fresh($w->id, 120)]]);
+            'meta' => ['timezone' => $w->timezone, 'calendar_ok' => $synced]]);
     }
 
     /** POST /mecanicos/painel/{id}/agendamentos — cliente que ligou ou passou na oficina. */

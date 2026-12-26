@@ -584,6 +584,22 @@ class MecanicosTest extends TestCase
         $this->assertSame(0, DB::table('me_google_busy')->count());
     }
 
+    public function test_auto_confirm_waits_for_the_workshop_when_google_is_down(): void
+    {
+        $g = [];
+        $this->fakeGoogle($g);
+        [$w, $s] = $this->bookableShop(['auto_confirm' => true]);
+        $url = "/api/v1/mecanicos/oficinas/{$w->slug}/agendamentos";
+        $this->guest();
+        $this->getJson("/api/v1/mecanicos/oficinas/{$w->slug}/horarios?service_id={$s->id}&from=2027-01-05&days=1")->assertOk()->assertJsonPath('meta.calendar_ok', null);
+        $this->postJson($url, $this->order($s))->assertCreated()->assertJsonPath('data.status', 'confirmed');
+        $this->connect($w);
+        $this->guest();
+        $g['down'] = true;
+        Carbon::setTestNow(now()->addMinutes(10));
+        $this->postJson($url, $this->order($s, ['time' => '14:00']))->assertCreated()->assertJsonPath('data.status', 'pending');
+    }
+
     public function test_google_oauth_refusals(): void
     {
         $g = ['scope' => 'openid email'];

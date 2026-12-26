@@ -1,6 +1,6 @@
 # Documentação completa — Ecossistema Daquebrada
 
-**Gerado em 26/12/2026** a partir dos arquivos do repositório (`scripts/build-docs.py`). Não edite este arquivo: edite a fonte indicada em cada seção e gere de novo.
+**Gerado em 25/12/2026** a partir dos arquivos do repositório (`scripts/build-docs.py`). Não edite este arquivo: edite a fonte indicada em cada seção e gere de novo.
 
 ## Resumo
 
@@ -55,6 +55,7 @@ O ecossistema **Daquebrada** é um conjunto de sites e apps para a periferia do 
   - [Banco de dados — Fase 1](#banco-de-dados-fase-1) <small>`docs/BANCO_DE_DADOS.md`</small>
   - [Auditoria código × banco (PostgreSQL) — 13/12/2026](#auditoria-código-banco-postgresql-13122026) <small>`docs/AUDITORIA_BANCO.md`</small>
 - [Parte 5 — Implantação e operação da VPS](#parte-5-implantação-e-operação-da-vps)
+  - [Produção — como a VPS está montada de verdade](#produção-como-a-vps-está-montada-de-verdade) <small>`docs/PRODUCAO_VPS.md`</small>
   - [Checklist da VPS — credenciais e ajustes finais](#checklist-da-vps-credenciais-e-ajustes-finais) <small>`docs/CHECKLIST_VPS.md`</small>
   - [Backup automático (PostgreSQL + arquivos privados)](#backup-automático-postgresql-arquivos-privados) <small>`infrastructure/backup/README.md`</small>
   - [Antivírus de anexos (ClamAV) — ADR-071](#antivírus-de-anexos-clamav-adr-071) <small>`infrastructure/clamav/README.md`</small>
@@ -223,6 +224,8 @@ Builds: `VITE_API_URL=https://api.daquebrada.app.br/api/v1` e `VITE_REVERB_HOST=
 ## PROJECT_STATUS — Ônibus da Quebrada
 
 Atualizado em 26/12/2026.
+
+> **26/12/2026 — produção atualizada:** todos os sites estão no ar com o commit `cc6d1fe`, incluindo Botecos (com as páginas das cidades) e Mecânicos, que entrou também no mosaico de todos os sites e da Lojas da Quebrada. A montagem real do servidor (Caddy do ERP na frente, Nginx na 8095), o jeito de publicar e a lista do que foi publicado estão no novo `docs/PRODUCAO_VPS.md`. Falta ligar o backup diário automático.
 
 > **26/12/2026 — Mecânicos da Quebrada (ADR-102):** site novo em `mecanicos-web/` com mapa de oficinas, filtros, avaliações, vídeos, WhatsApp e agendamento, painel da oficina e painel da equipe em `/admin/mecanicos`. Google Agenda, busca no Google e verificação pelo Perfil da Empresa prontos no código e **não testados com credenciais reais**. Precisa de `php artisan migrate` (000085), certificado e chaves. Guia em `docs/MECANICOS_DA_QUEBRADA.md`.
 
@@ -1132,11 +1135,109 @@ Os itens 4 a 9 vieram da conversão para PostgreSQL (ADR-061). O item 4 foi test
 
 # Parte 5 — Implantação e operação da VPS
 
+<!-- fonte: docs/PRODUCAO_VPS.md -->
+## Produção — como a VPS está montada de verdade
+
+Atualizado em 26/12/2026. Este documento descreve o servidor **como ele está**, não como o `production.conf` imagina. O `docs/CHECKLIST_VPS.md` continua sendo a lista de credenciais e passos; aqui ficam a montagem real, o jeito de publicar e o que já está no ar. Nenhum segredo aparece aqui: só nomes de variáveis e caminhos.
+
+### 1. A máquina divide espaço com outros sistemas
+
+A VPS (Debian 13, IP 189.24.31.219, disco de 99 GB) **não é só do Daquebrada**. Ela já rodava, antes do projeto, dois sistemas que não podem cair:
+
+| Sistema | Onde | Como roda |
+|---|---|---|
+| ERP Loja na Rua (`lojanarua.com.br`) | `/srv/erp` | Docker: `erp-app-1`, `erp-queue-1`, `erp-scheduler-1`, `erp-postgres-1`, `erp-redis-1`, `erp-docker-proxy-1` e **`erp-caddy-1`** |
+| Marketplace Lojas da Quebrada (`lojasdaquebrada.com.br`) | `/srv/lojasdaquebrada` | Docker: `lojasdaquebrada-web-1` (imagem `lojasdaquebrada:release`, porta 127.0.0.1:8092), `-queue-1`, `-scheduler-1` |
+
+Regras de convivência:
+- **Quem atende as portas 80 e 443 é o Caddy do ERP** (`erp-caddy-1`), e é ele que emite e renova os certificados (Let's Encrypt automático). O Nginx do host **nunca** escuta 80/443 e o certbot não é usado.
+- O banco do ERP (`erp-postgres-1`) não é tocado. O Daquebrada tem o próprio PostgreSQL no host.
+- A Lojas da Quebrada só muda com o OK do Jones (regra 10 do `CLAUDE.md`); ver a seção 6.
+
+### 2. Caminho de uma visita
+
+```
+navegador ──443──▶ erp-caddy-1 (TLS) ──▶ 172.18.0.1:8095 ──▶ Nginx do host ──▶ dist/ de cada site
+                                                                         └──▶ PHP-FPM 8.4 (API Laravel)
+                                                                         └──▶ 127.0.0.1:8085 Reverb · 127.0.0.1:8090 WhatsApp CRM
+```
+
+- **Caddy**: o arquivo é `/srv/erp/infrastructure/docker/production/Caddyfile`, montado dentro do container. O bloco "Ônibus da Quebrada" lista todos os domínios `*.daquebrada.app.br` numa linha só e encaminha para `172.18.0.1:8095`; a rádio (`azuracast.daquebrada.app.br`) tem bloco próprio. **Cópia do bloco** em `/etc/daquebrada/caddy-daquebrada.snippet`: se uma atualização do ERP apagar o bloco, é só colar de novo. Cópias antigas do Caddyfile em `/etc/daquebrada/caddy-backup/`.
+- **Nginx do host**: `/etc/nginx/sites-enabled/daquebrada.app.br`, um `server` por domínio, todos com `listen 8095;` e `if ($odq_internal = 0) { return 403; }`. A variável vem de `/etc/nginx/conf.d/00-daquebrada-guard.conf` e só aceita pedidos que vieram pelo Caddy. Os `proxy_pass` internos (prévias de link, sitemap, verificação de marketing) usam `http://127.0.0.1:8095/api/v1/...` com `Host: api.daquebrada.app.br` — e **não** `https://127.0.0.1/...` como está no `production.conf` do repositório.
+- Ao levar um bloco novo do `production.conf` para o servidor, trocar `listen 443 ssl` + `ssl_certificate*` por `listen 8095;` + a linha do `$odq_internal`, e os `proxy_pass https://127.0.0.1/` por `http://127.0.0.1:8095/` (sem as linhas `proxy_ssl_*`).
+
+### 3. Serviços do Daquebrada no host
+
+| Peça | Versão / endereço |
+|---|---|
+| Código | `/var/www/onibus-da-quebrada` (sem `.git`; o arquivo `REVISION` diz o commit publicado) |
+| PHP | 8.4 (FPM), dono dos arquivos `daquebrada` |
+| PostgreSQL | 17, base `onibus_da_quebrada` |
+| Redis | 8 |
+| Nginx | 1.26, porta 8095 |
+| Supervisor | `onibus-horizon`, `onibus-reverb` (127.0.0.1:8085), `onibus-scheduler` (`schedule:work`), `onibus-whatsapp-crm` (uvicorn em 127.0.0.1:8090) |
+| AzuraCast | container `azuracast` (externo, só pela API) |
+| Servidor de vídeo | container `daquebrada-video` (MediaMTX, RTMP 1935) |
+
+Arquivos de configuração e chaves ficam em `/etc/daquebrada/` (somente root). Saúde do WhatsApp CRM: `curl 127.0.0.1:8090/api/health`.
+
+### 4. Sites no ar (26/12/2026)
+
+Commit publicado: `cc6d1fe` (PR 63). Todos atrás do Caddy, com certificado válido:
+
+`daquebrada.app.br` e `www` (hub-web) · `api` · `onibus` (frontend e painéis) · `radio` · `noticias` · `imoveis` · `gambiras` · `carangos` · `cultura` · `profissionais` · `cursos` · `eventos` · `politica` · `motorista` · `marceneiro` · `barbeiros` · `botecos` · `mecanicos` · `azuracast`
+
+Publicações recentes:
+
+| Data | O quê | Commit | Migração |
+|---|---|---|---|
+| 25/12 | WhatsApp CRM: lista de novidades (ADR-099) | `6a58c04` (PR 59) | colunas `news_at`/`news_origin` |
+| 25/12 | Botecos da Quebrada (ADR-100), domínio novo no Caddy e no Nginx | `769428b` (PR 60) | 000083 |
+| 25/12 | Botecos, páginas das cidades (ADR-101) | `ab5dd94` (PR 61) | 000084 |
+| 25/12 | Botecos no mosaico de Barbeiros, Marceneiros, Motorista e site central | `373133c` (PR 62) | — |
+| 26/12 | Mecânicos da Quebrada (ADR-102), domínio novo no Caddy e no Nginx; todos os sites com o Mecânicos no mosaico | `cc6d1fe` (PR 63) | 000085 |
+
+Variáveis já colocadas no `backend/.env` nessas publicações: `BOTECOS_FRONTEND_URL`, `MECANICOS_FRONTEND_URL`. As chaves do Google Maps/Places/Agenda do Mecânicos **ainda não** estão configuradas (o site funciona sem elas, com o mapa padrão).
+
+### 5. Como publicar uma versão da `main`
+
+Feito do computador do Jones (WSL), por SSH com a chave `daquebrada_vps`. Sempre com o OK do Jones.
+
+1. **Conferir o que entra**: `git log <último publicado>..<commit novo>` só pode ter os PRs pedidos. Se `composer.json/lock` ou `whatsapp-crm/requirements*` mudaram, parar e instalar as dependências antes.
+2. **Backup e código**: o script de deploy faz `pg_dump` em `/var/backups/onibus-da-quebrada/db-AAAAMMDD-HHMMSS.dump`, guarda a mídia do WhatsApp CRM (`wacrm-media-*.tgz`), envia o código do commit e confere o `/api/health`.
+3. **Backend**, como usuário `daquebrada`: variáveis novas no `.env`; `php artisan migrate --force`; `db:seed --class=RolesAndPermissionsSeeder --force` quando há papel novo; `config:cache` e `route:cache`; `systemctl reload php8.4-fpm`; `supervisorctl restart onibus-horizon onibus-scheduler onibus-whatsapp-crm`.
+4. **Domínio novo**: cópia do Nginx em `/etc/daquebrada/nginx-daquebrada.bak-*`, bloco novo antes de `# ── Rádio da Quebrada` (adaptado como na seção 2), `nginx -t` e `reload` (se falhar, a cópia volta); depois o domínio entra na linha do Caddyfile **escrevendo no mesmo arquivo** (o container monta o arquivo; trocar o arquivo quebra a montagem), também no `caddy-daquebrada.snippet`, e `docker exec erp-caddy-1 caddy validate` + `caddy reload` (se falhar, a cópia volta). O certificado sai sozinho em segundos.
+5. **Sites**: o build é feito no computador local (`vite build --mode production` com `VITE_API_URL=https://api.daquebrada.app.br/api/v1` e as `VITE_REVERB_*`), conferindo que nenhum endereço local (`127.0.0.1:8000/8090`) ficou no resultado. Cada site vai por `tar` para `dist.new` e troca de lugar com `dist`; a versão anterior fica em `dist.old` para voltar na hora. Site novo vai **antes** dos outros, porque o link dele já aparece no mosaico.
+6. **Conferir por fora**: código 200 nos sites, na API e no sitemap; `noindex` nas áreas privadas; prévia de link (robô do WhatsApp) com 404 para página inexistente; e sempre `lojasdaquebrada.com.br` e `lojanarua.com.br` em 200.
+
+Para voltar atrás: `dist.old` para os sites; `pg_restore` do dump do dia para o banco; a cópia do Nginx ou do Caddyfile para a configuração.
+
+### 6. Lojas da Quebrada (mudanças autorizadas)
+
+Mudanças no front da Lojas (repositório `KeyLojasdaQuebrada`) só com o OK do Jones. Em 25 e 26/12 entraram: o mosaico do ecossistema no menu (com o Mecânicos) e o botão "Cadastrar com Google" no padrão do Google. Procedimento usado:
+
+1. Baixar da `main` só os arquivos que mudaram (`public/index.html` e os `public/assets/*` novos) e conferir o sha256 enviado por quem programou.
+2. Backup em `/etc/daquebrada/lojas-<nome>-<data>/` (`container-public.tgz`, `bundle-public.tgz`, `index.container.html`) e marca da imagem atual como `lojasdaquebrada:antes-<nome>-<data>`.
+3. Conferir que o `index.html` no ar aponta para os arquivos esperados; se não, parar.
+4. `docker cp` dos assets novos e, por último, do `index.html`; os assets antigos ficam.
+5. Copiar os mesmos arquivos para `/srv/lojasdaquebrada/bundle/public` e gravar na imagem (`FROM lojasdaquebrada:release` + `COPY`, marcada de novo como `release`), para a mudança sobreviver a um reinício do container.
+6. Conferir: site 200, `/api/categories` 200, `/api/auth/google/options` com `google_available: true` e `lojanarua.com.br` 200.
+
+Para voltar: copiar o `index.container.html` do backup para dentro do container e marcar a imagem `antes-…` como `release`.
+
+### 7. Backups
+
+- **A cada publicação**: dump do banco e mídia do WhatsApp CRM em `/var/backups/onibus-da-quebrada/` (cerca de 160 MB em 26/12). Não há limpeza automática dessa pasta.
+- **Backup diário automático: ainda não ligado.** O `daquebrada-backup.timer` descrito em `infrastructure/backup/README.md` não está instalado no servidor. Só existe o backup próprio do AzuraCast (`azuracast-backup.timer`). Ver `docs/PENDENCIAS.md`.
+- Nenhuma cópia sai da VPS ainda (`BACKUP_RCLONE_REMOTE` vazio).
+
 <!-- fonte: docs/CHECKLIST_VPS.md -->
 ## Checklist da VPS — credenciais e ajustes finais
 
 Lista do que falta e depende de credencial, conta externa ou ação no servidor. Siga na ordem: cada bloco libera o seguinte.
-Marque `[x]` conforme for fazendo. Nada aqui foi executado ainda; nenhum segredo vai para o repositório (só no `.env` do servidor).
+Marque `[x]` conforme for fazendo. Nenhum segredo vai para o repositório (só no `.env` do servidor).
+
+> **Situação em 26/12/2026:** o servidor está no ar com todos os sites (commit `cc6d1fe`). A montagem real é diferente da deste checklist em dois pontos: o TLS e as portas 80/443 são do **Caddy do ERP** (não do Nginx nem do certbot), e o Nginx do host escuta na **8095**. Como está montado, como publicar e o que já foi publicado: `docs/PRODUCAO_VPS.md`. Os itens marcados abaixo foram conferidos no servidor; os desmarcados ainda dependem de credencial, conta externa ou teste.
 
 Legenda: 🔴 obrigatório para subir · 🟡 necessário para a função citada · ⚪ opcional / futuro
 
@@ -1144,12 +1245,12 @@ Legenda: 🔴 obrigatório para subir · 🟡 necessário para a função citada
 
 ### 1. Servidor e DNS 🔴
 
-- [ ] DNS (registro A) apontando para o IP da VPS: a raiz `daquebrada.app.br` e `www` (site central, ADR-087), `api`, `onibus`, `radio`, `noticias`, `imoveis`, `gambiras`, `carangos`, `cultura`, `profissionais`, `cursos`, `eventos`, `politica`, `motorista`, `marceneiro`, `barbeiros`, `botecos`, `mecanicos` (`.daquebrada.app.br`)
-- [ ] Pacotes: PHP 8.3 (+ `php8.3-pgsql`, `redis`, `gd`/`imagick`, `intl`, `zip`), PostgreSQL 17, Redis, Nginx, Supervisor, Node 22, Composer, cron
-- [ ] Banco: criar usuário e base `onibus_da_quebrada` com senha forte
-- [ ] Nginx: `infrastructure/nginx/production.conf` (+ `infrastructure/azuracast/nginx-radio.conf` para a rádio)
-- [ ] TLS: certbot com todos os domínios acima (incluindo `daquebrada.app.br` e `www.daquebrada.app.br` no mesmo certificado)
-- [ ] Supervisor: `infrastructure/supervisor/onibus.conf` (horizon, reverb, scheduler)
+- [x] DNS (registro A) apontando para o IP da VPS: a raiz `daquebrada.app.br` e `www` (site central, ADR-087), `api`, `onibus`, `radio`, `noticias`, `imoveis`, `gambiras`, `carangos`, `cultura`, `profissionais`, `cursos`, `eventos`, `politica`, `motorista`, `marceneiro`, `barbeiros`, `botecos`, `mecanicos` (`.daquebrada.app.br`)
+- [x] Pacotes: PHP (no servidor, 8.4 + `pgsql`, `redis`, `gd`/`imagick`, `intl`, `zip`), PostgreSQL 17, Redis, Nginx, Supervisor, Composer
+- [x] Banco: criar usuário e base `onibus_da_quebrada` com senha forte
+- [x] Nginx: `infrastructure/nginx/production.conf` (+ `infrastructure/azuracast/nginx-radio.conf` para a rádio) — **no servidor, adaptado para a porta 8095 atrás do Caddy** (`docs/PRODUCAO_VPS.md`, seção 2)
+- [x] TLS: no servidor quem emite é o Caddy do ERP (domínio novo entra na linha do Caddyfile); o certbot não é usado
+- [x] Supervisor: `infrastructure/supervisor/onibus.conf` (horizon, reverb, scheduler) e `onibus-whatsapp-crm`
 
 ### 2. Segredos gerados no próprio servidor 🔴
 
@@ -1204,9 +1305,9 @@ VITE_REVERB_SCHEME=https
 - [ ] `bash scripts/deploy-producao.sh --ibge` (faz backup, `composer install`, migrações, builds dos sites, reinicia processos; `--ibge` importa estados e municípios)
 - [ ] `php artisan db:seed` (papéis, superadmin, catálogos — inclusive Marceneiros e espaços de anúncio)
 - [ ] `php artisan storage:link`
-- [ ] `php artisan horizon:install` (se ainda não publicado)
-- [ ] Cron do agendador ativo (o Supervisor roda `onibus-scheduler`) — confere com `php artisan schedule:list` (deve listar `marceneiro:expire-plans`, `marceneiro:whatsapp-outbox`, `barbeiros:expire-pending` e `barbeiros:loja-sync`)
-- [ ] Backup diário: seguir `infrastructure/backup/README.md` (`/etc/daquebrada/backup.env` + `systemctl enable --now daquebrada-backup.timer`) e **testar uma restauração**
+- [x] `php artisan horizon:install` (se ainda não publicado)
+- [x] Cron do agendador ativo (o Supervisor roda `onibus-scheduler`) — confere com `php artisan schedule:list` (deve listar `marceneiro:expire-plans`, `marceneiro:whatsapp-outbox`, `barbeiros:expire-pending` e `barbeiros:loja-sync`)
+- [ ] **Ainda não ligado no servidor (26/12):** backup diário: seguir `infrastructure/backup/README.md` (`/etc/daquebrada/backup.env` + `systemctl enable --now daquebrada-backup.timer`) e **testar uma restauração**
 - [ ] ⚪ Cópia do backup para fora da VPS: `BACKUP_RCLONE_REMOTE`
 
 ### 6. Bateria de testes no servidor 🔴
@@ -1231,10 +1332,10 @@ VITE_REVERB_SCHEME=https
 ### 8. Pagamentos 🟡
 
 #### Mecânicos da Quebrada (ADR-102), nesta ordem
-- [ ] Conferir que `mecanicos.daquebrada.app.br` já resolve para o IP da VPS (o DNS foi registrado) e ampliar o certificado (`certbot … --expand`, lista completa no topo do `production.conf`)
-- [ ] `MECANICOS_FRONTEND_URL=https://mecanicos.daquebrada.app.br` no `backend/.env` e `VITE_API_URL` no `mecanicos-web/.env.production`. O `APP_URL` da API continua o de sempre: ela é a mesma de todos os sites
-- [ ] `php artisan migrate --force` (000085) e `php artisan db:seed --class=RolesAndPermissionsSeeder --force`. Se as quatro cidades não aparecerem no site, `php artisan db:seed --class=MecanicosRegionSeeder --force`
-- [ ] Build do `mecanicos-web` e, só depois, dos outros sites (o link já aparece neles); `nginx -t` e recarregar
+- [x] Conferir que `mecanicos.daquebrada.app.br` já resolve para o IP da VPS (o DNS foi registrado) e ampliar o certificado (no servidor: domínio acrescentado na linha do Caddyfile, 26/12)
+- [x] `MECANICOS_FRONTEND_URL=https://mecanicos.daquebrada.app.br` no `backend/.env` e `VITE_API_URL` no `mecanicos-web/.env.production`. O `APP_URL` da API continua o de sempre: ela é a mesma de todos os sites
+- [x] `php artisan migrate --force` (000085) e `php artisan db:seed --class=RolesAndPermissionsSeeder --force`. Se as quatro cidades não aparecerem no site, `php artisan db:seed --class=MecanicosRegionSeeder --force`
+- [x] Build do `mecanicos-web` e, só depois, dos outros sites (o link já aparece neles); `nginx -t` e recarregar
 - [ ] 🟡 Google Maps e Places: no Google Cloud, ativar **Maps JavaScript API** e **Places API (New)** com faturamento; chave de navegador (`GOOGLE_MAPS_BROWSER_KEY`) restrita também a `https://mecanicos.daquebrada.app.br/*`, chave de servidor (`GOOGLE_MAPS_SERVER_KEY`) restrita ao IP
 - [ ] 🟡 Google Agenda: ativar **Google Calendar API**, incluir os escopos `calendar.events.owned` e `calendar.calendarlist.readonly` na tela de consentimento e pedir a verificação do aplicativo. O endereço de retorno é o já cadastrado (`…/api/v1/ai/google/callback`). Até a verificação, só contas de teste conseguem conectar
 - [ ] 🟡 Perfil da Empresa: pedir o acesso às APIs no formulário do Google ("Application for Basic API Access"); só depois de aprovado, `MECANICOS_BUSINESS_PROFILE_ENABLED=true` e `config:cache`
@@ -1243,19 +1344,19 @@ VITE_REVERB_SCHEME=https
 - [ ] Cadastrar uma oficina de teste, aprovar, marcar um horário por outro celular, confirmar, remarcar e cancelar; mandar o link no WhatsApp para ver a prévia; depois apagar a oficina de teste
 
 #### Botecos da Quebrada (ADR-100), nesta ordem
-- [ ] DNS de `botecos.daquebrada.app.br` e certificado com o novo domínio (`certbot … --expand`, lista completa no topo do `production.conf`)
-- [ ] `BOTECOS_FRONTEND_URL=https://botecos.daquebrada.app.br` no `backend/.env` e `VITE_API_URL` no `botecos-web/.env.production`
-- [ ] `php artisan migrate --force` (000083) e `php artisan db:seed --class=RolesAndPermissionsSeeder --force`
-- [ ] Build do `botecos-web` e, só depois, dos outros sites (o link do Botecos já aparece neles); `nginx -t` e recarregar
+- [x] DNS de `botecos.daquebrada.app.br` e certificado com o novo domínio (no servidor: linha do Caddyfile, 25/12)
+- [x] `BOTECOS_FRONTEND_URL=https://botecos.daquebrada.app.br` no `backend/.env` e `VITE_API_URL` no `botecos-web/.env.production`
+- [x] `php artisan migrate --force` (000083) e `php artisan db:seed --class=RolesAndPermissionsSeeder --force`
+- [x] Build do `botecos-web` e, só depois, dos outros sites (o link do Botecos já aparece neles); `nginx -t` e recarregar
 - [ ] Dar o papel Administrador do Botecos a quem vai aprovar cadastros e organizar o concurso
 - [ ] Entrar com Google no site, cadastrar um estabelecimento de teste, aprovar, abrir a página e mandar o link no WhatsApp para ver a prévia
 
 #### Botecos — expansão regional (ADR-101), depois do bloco acima
-- [ ] `php artisan migrate --force` (000084) e `php artisan db:seed --class=RolesAndPermissionsSeeder --force`
-- [ ] Em `/admin/botecos`, aba Cidades e coordenadores, conferir as quatro cidades. Se vierem vazias, os municípios ainda não estavam no banco: `php artisan db:seed --class=BotecosRegionSeeder --force`
-- [ ] Atualizar o nginx com o `production.conf` (prévia das páginas das cidades), `nginx -t` e recarregar
-- [ ] Build do `botecos-web`, do `frontend` e dos outros sites (o atalho do painel passou a reconhecer o coordenador)
-- [ ] Abrir `/luziania`, `/cidade-ocidental`, `/valparaiso-de-goias` e `/novo-gama` e mandar um dos links no WhatsApp para ver a prévia
+- [x] `php artisan migrate --force` (000084) e `php artisan db:seed --class=RolesAndPermissionsSeeder --force`
+- [x] Em `/admin/botecos`, aba Cidades e coordenadores, conferir as quatro cidades. Se vierem vazias, os municípios ainda não estavam no banco: `php artisan db:seed --class=BotecosRegionSeeder --force`
+- [x] Atualizar o nginx com o `production.conf` (prévia das páginas das cidades), `nginx -t` e recarregar
+- [x] Build do `botecos-web`, do `frontend` e dos outros sites (o atalho do painel passou a reconhecer o coordenador)
+- [x] Abrir `/luziania`, `/cidade-ocidental`, `/valparaiso-de-goias` e `/novo-gama` e mandar um dos links no WhatsApp para ver a prévia
 - [ ] Dar acesso a cada coordenador municipal pelo painel
 
 #### Nuvemshop — loja do Barbeiros da Quebrada
@@ -4406,13 +4507,14 @@ Ambiente: PHP 8.3.6 com `vendor/` instalado, `php artisan route:list`, reflexão
 <!-- fonte: docs/PENDENCIAS.md -->
 ## Pendências e integrações externas
 
-> Para a implantação, siga `docs/CHECKLIST_VPS.md` (ordem dos passos e todas as credenciais).
+> Para a implantação, siga `docs/CHECKLIST_VPS.md` (ordem dos passos e todas as credenciais). Como o servidor está montado e o que já foi publicado: `docs/PRODUCAO_VPS.md`.
 
 | Item | Situação | O que falta |
 |---|---|---|
-| Botecos, expansão regional (ADR-101) | Páginas das quatro cidades, concurso por município, coordenadores e indicadores prontos e testados | Publicar: migração 000084, papéis, nginx e build dos sites; escolher os coordenadores (cada um entra uma vez com o Google e a equipe dá o acesso); conferir a lista de bairros de cada cidade; dizer no regulamento oficial se há prêmio por município |
-| Mecânicos da Quebrada (ADR-102) | API, site, painel da oficina e painel da equipe prontos; testes verdes no SQLite e no PostgreSQL | Certificado de `mecanicos.daquebrada.app.br`, `MECANICOS_FRONTEND_URL`, `php artisan migrate` (000085), papéis e build **antes** dos outros sites; **não testados com credenciais reais**: Places API, mapa do Google, Google Agenda (precisa da verificação do aplicativo) e Perfil da Empresa (precisa da aprovação do Google); servidor de e-mail; provedor oficial para WhatsApp automático; provedor de tiles se não usar o mapa do Google |
-| Botecos da Quebrada (ADR-100) | API, site, painel do lojista, área do jurado e painel da equipe prontos; testes verdes no SQLite e fluxo percorrido no navegador com PostgreSQL | DNS e certificado de `botecos.daquebrada.app.br` **antes** de publicar os outros sites (o link já aparece no ecossistema); `BOTECOS_FRONTEND_URL`; `php artisan migrate` (000083) e papéis; build do `botecos-web`; recarregar o nginx; provedor de tiles do mapa; login real pelo Google e uma visita de teste com celular de verdade; texto oficial do regulamento e conferência da marca do concurso (parecida com "Comida di Buteco") com advogado; cobrança dos planos (hoje à mão) |
+| Produção (VPS) | Todos os sites no ar desde 26/12/2026 (commit `cc6d1fe`), atrás do Caddy do ERP | **Ligar o backup diário** (`daquebrada-backup.timer`, `infrastructure/backup/README.md`) e testar uma restauração: hoje só há o dump feito a cada publicação; cópia para fora da VPS (`BACKUP_RCLONE_REMOTE`); limpeza dos dumps antigos em `/var/backups/onibus-da-quebrada` |
+| Botecos, expansão regional (ADR-101) | Páginas das quatro cidades, concurso por município, coordenadores e indicadores prontos e testados; **no ar desde 25/12/2026** | Escolher os coordenadores (cada um entra uma vez com o Google e a equipe dá o acesso); conferir a lista de bairros de cada cidade; dizer no regulamento oficial se há prêmio por município |
+| Mecânicos da Quebrada (ADR-102) | API, site, painel da oficina e painel da equipe prontos; testes verdes no SQLite e no PostgreSQL; **no ar desde 26/12/2026** | Conferir se as quatro cidades aparecem (senão `MecanicosRegionSeeder`); dar o papel de administrador; oficina de teste de ponta a ponta; **não testados com credenciais reais**: Places API, mapa do Google, Google Agenda (precisa da verificação do aplicativo) e Perfil da Empresa (precisa da aprovação do Google); servidor de e-mail; provedor oficial para WhatsApp automático; provedor de tiles se não usar o mapa do Google |
+| Botecos da Quebrada (ADR-100) | API, site, painel do lojista, área do jurado e painel da equipe prontos; testes verdes no SQLite e fluxo percorrido no navegador com PostgreSQL; **no ar desde 25/12/2026** | Dar o papel de administrador; provedor de tiles do mapa; login real pelo Google e uma visita de teste com celular de verdade; texto oficial do regulamento e conferência da marca do concurso (parecida com "Comida di Buteco") com advogado; cobrança dos planos (hoje à mão) |
 | Integrações de marketing (ADR-089) | Tela `/admin/marketing`, tags nos 15 sites com consentimento, arquivos de verificação e teste de conexão prontos; `MarketingSettingsTest` (7) e `frontend/tests/marketing.test.ts` (5) verdes | Recarregar o nginx (blocos de verificação e CSP do site central e do Barbeiros); preencher os IDs no painel e conferir cada tag no navegador (Tag Assistant, Meta Pixel Helper, TikTok Pixel Helper); **Meta CAPI, TikTok Events API e GA4 Measurement Protocol não testados com credenciais reais** — usar "Testar conexão" e, depois, definir quais eventos do servidor enviar (cadastro, contato, pedido) com o consentimento de publicidade; verificar o domínio por DNS TXT (Search Console, Meta, Pinterest); enviar sitemaps ao Search Console quando existirem |
 | Barbeiros da Quebrada (ADR-088) | Backend, site, painel e superadmin prontos; motores testados aqui (7 grupos ok) e site percorrido com API simulada | `php artisan migrate` (000070) e `php artisan test --filter=Barbeiros`; DNS e certificado de `barbeiros.daquebrada.app.br`, `BARBEIROS_FRONTEND_URL`, build do `barbeiros-web`; **Mercado Pago**: cadastrar `https://api.daquebrada.app.br/api/v1/barbeiros/mercadopago/retorno` como redirect (`BARBEARIA_MP_REDIRECT_URI`) e o webhook `…/barbeiros/mercadopago/webhook`, testar em sandbox antes de `BARBEARIA_CHECKOUT_ENABLED=true`; **Nuvemshop**: criar o app (`read_products`), preencher `NUVEMSHOP_*`, conectar e sincronizar pelo superadmin |
 | Site central (ADR-087) | `hub-web/` e endpoints `auth/handoff` e `auth/logout-all` prontos | DNS de `daquebrada.app.br` e `www`, certificado com os dois, `HUB_FRONTEND_URL` no backend, build do `hub-web`, `php artisan test --filter=HubLogin`; conferir no celular o "Entrar conectado" em cada site |

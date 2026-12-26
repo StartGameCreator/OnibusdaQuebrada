@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Beer, Briefcase, Building2, Bus, Car, CarTaxiFront, GraduationCap, Hammer, Landmark, Megaphone, Music, Newspaper, PartyPopper, Radio, Repeat2, Scissors, ShoppingBag, Wrench } from 'lucide-react'
+import { Beer, Briefcase, Building2, Bus, Car, CarTaxiFront, Cog, GraduationCap, Hammer, Landmark, Megaphone, Music, Newspaper, PartyPopper, Radio, Repeat2, Scissors, ShoppingBag, Wrench } from 'lucide-react'
 
 /**
  * Catálogo do site central. Endereços iguais aos de `ecosystem.ts` dos outros sites.
@@ -30,7 +30,7 @@ export const CATEGORIES: Category[] = [
   { id: 'compra', name: 'Compra e venda', hint: 'Lojas, desapegos, carros e imóveis', icon: ShoppingBag,
     title: 'O dinheiro girando perto de casa', text: 'Lojas da região, classificados para vender, trocar e doar, carros e imóveis para quem quer comprar ou alugar.' },
   { id: 'trabalho', name: 'Trabalho e serviços', hint: 'Contratar, aprender e trabalhar', icon: Wrench,
-    title: 'Quem faz encontra quem precisa', text: 'Profissionais da região com orçamento grátis, marceneiros para móveis planejados, barbearias com horário marcado e cursos gratuitos para aprender uma profissão.' },
+    title: 'Quem faz encontra quem precisa', text: 'Profissionais da região com orçamento grátis, marceneiros para móveis planejados, barbearias e oficinas com horário marcado e cursos gratuitos para aprender uma profissão.' },
   { id: 'cultura', name: 'Cultura e lazer', hint: 'Artistas, festas, bares e agenda', icon: Music,
     title: 'A cultura que nasce aqui, com palco', text: 'Espaço para artistas, grupos e projetos culturais, cobertura das festas, a agenda do que vai rolar e os botecos da região.' },
   { id: 'negocios', name: 'Para o seu negócio', hint: 'Divulgue e venda mais', icon: Megaphone,
@@ -62,6 +62,8 @@ export const SERVICES: Service[] = [
     features: ['Monte seu projeto e peça orçamento', 'Acompanhe pedido, produção e entrega', 'Marcenaria? Gestão completa com balcão e ERP'] },
   { id: 'barbeiros', app: 'barbeiros', name: 'Barbeiros da Quebrada', url: 'https://barbeiros.daquebrada.app.br', tagline: 'Barbearias perto de você, horário marcado e fila no celular', icon: Scissors, category: 'trabalho',
     features: ['Ache barbearias e marque com seu barbeiro', 'Fila pelo celular e feed de cortes', 'Barbearia? Agenda, caixa, comissão e clientes'] },
+  { id: 'mecanicos', app: 'mecanicos', name: 'Mecânicos da Quebrada', url: 'https://mecanicos.daquebrada.app.br', tagline: 'Oficinas no mapa, avaliações e horário marcado', icon: Cog, category: 'trabalho',
+    features: ['Ache a oficina certa no mapa', 'Agende o serviço e acompanhe pelo celular', 'Oficina? Página, agenda e avaliações'] },
   { id: 'cursos', app: 'cursos', name: 'Cursos da Quebrada', url: 'https://cursos.daquebrada.app.br', tagline: 'Cursos gratuitos em vídeo para aprender uma profissão', icon: GraduationCap, category: 'trabalho',
     features: ['Cursos gratuitos, aula por aula', 'Organizados por área e nível', 'Aprenda no seu tempo, pelo celular'] },
   { id: 'cultura', app: 'cultura', name: 'Cultura da Quebrada', url: 'https://cultura.daquebrada.app.br', tagline: 'Artistas, shows, grupos e projetos culturais', icon: Music, category: 'cultura',

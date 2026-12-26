@@ -1,6 +1,6 @@
 # Documentação completa — Ecossistema Daquebrada
 
-**Gerado em 25/12/2026** a partir dos arquivos do repositório (`scripts/build-docs.py`). Não edite este arquivo: edite a fonte indicada em cada seção e gere de novo.
+**Gerado em 26/12/2026** a partir dos arquivos do repositório (`scripts/build-docs.py`). Não edite este arquivo: edite a fonte indicada em cada seção e gere de novo.
 
 ## Resumo
 
@@ -25,9 +25,10 @@ O ecossistema **Daquebrada** é um conjunto de sites e apps para a periferia do 
 | marceneiro.daquebrada.app.br | `marceneiro-web/` | Marceneiros da Quebrada (marketplace e ERP de marcenaria) |
 | barbeiros.daquebrada.app.br | `barbeiros-web/` | Barbeiros da Quebrada (barbearias, agenda, fila, feed e loja Nuvemshop) |
 | botecos.daquebrada.app.br | `botecos-web/` | Botecos da Quebrada (guia gastronômico e concurso Comida de Boteco) |
+| mecanicos.daquebrada.app.br | `mecanicos-web/` | Mecânicos da Quebrada (oficinas no mapa, avaliações e agendamento) |
 | — | `mobile/` | App nativo do Ônibus (Capacitor) |
 
-**Números**: 84 migrações de banco, 101 decisões de arquitetura registradas (ADRs), 1286 operações de API documentadas.
+**Números**: 85 migrações de banco, 102 decisões de arquitetura registradas (ADRs), 1395 operações de API documentadas.
 
 **Situação**: todo o código está escrito; **nada foi implantado na VPS ainda**. Dependências (Composer/npm do backend) não foram instaladas no ambiente de desenvolvimento usado, então a bateria de testes do Laravel roda pela primeira vez no servidor. Já conferido fora do servidor: sintaxe de todo o PHP, motores do Marceneiros (`php scripts/marcenaria-selftest.php`), auditoria do banco (`scripts/audit-db.py`), imports (`scripts/audit-imports.mjs`) e build/tipos dos sites.
 
@@ -82,6 +83,7 @@ O ecossistema **Daquebrada** é um conjunto de sites e apps para a periferia do 
   - [Motorista da Quebrada](#motorista-da-quebrada) <small>`docs/MOTORISTA_DA_QUEBRADA.md`</small>
   - [Barbeiros da Quebrada (barbeiros.daquebrada.app.br, ADR-088)](#barbeiros-da-quebrada-barbeirosdaquebradaappbr-adr-088) <small>`docs/BARBEIROS_DA_QUEBRADA.md`</small>
   - [Botecos da Quebrada](#botecos-da-quebrada) <small>`docs/BOTECOS_DA_QUEBRADA.md`</small>
+  - [Mecânicos da Quebrada](#mecânicos-da-quebrada) <small>`docs/MECANICOS_DA_QUEBRADA.md`</small>
 - [Parte 8 — Marceneiros da Quebrada](#parte-8-marceneiros-da-quebrada)
   - [Marceneiros da Quebrada](#marceneiros-da-quebrada) <small>`docs/MARCENEIROS_DA_QUEBRADA.md`</small>
   - [ERP/PDV Marceneiros da Quebrada — arquitetura e plano de integração](#erppdv-marceneiros-da-quebrada-arquitetura-e-plano-de-integração) <small>`docs/ERP_PDV_ARQUITETURA.md`</small>
@@ -220,7 +222,9 @@ Builds: `VITE_API_URL=https://api.daquebrada.app.br/api/v1` e `VITE_REVERB_HOST=
 <!-- fonte: PROJECT_STATUS.md -->
 ## PROJECT_STATUS — Ônibus da Quebrada
 
-Atualizado em 25/12/2026.
+Atualizado em 26/12/2026.
+
+> **26/12/2026 — Mecânicos da Quebrada (ADR-102):** site novo em `mecanicos-web/` com mapa de oficinas, filtros, avaliações, vídeos, WhatsApp e agendamento, painel da oficina e painel da equipe em `/admin/mecanicos`. Google Agenda, busca no Google e verificação pelo Perfil da Empresa prontos no código e **não testados com credenciais reais**. Precisa de `php artisan migrate` (000085), certificado e chaves. Guia em `docs/MECANICOS_DA_QUEBRADA.md`.
 
 > **25/12/2026 — ícones do ecossistema em todos os sites:** o Barbeiros ganhou o mosaico da Daquebrada no menu (agora também no computador) e no rodapé; Marceneiros e Motorista ganharam no rodapé, e o site central ganhou "Todos os sites" no rodapé. Com isso, o Botecos aparece com ícone e link em todos eles. Publicar: build de `barbeiros-web`, `marceneiro-web`, `motorista-web` e `hub-web`.
 
@@ -452,6 +456,7 @@ Ver `docs/PENDENCIAS.md`.
 - **Marceneiros — ERP/PDV Fase 8** (ADR-084, migração 000068): empresa demonstrativa (`php artisan marceneiro:demo`, pelos serviços reais, sem pagamento real nem fiscal, contas reais ligadas por papel), bateria `scripts/erp-bateria.sh`, auditoria de isolamento (333 métodos, 0 achados), auditoria das 47 seções (`AUDITORIA_ERP.md`), manual por função, roteiro de homologação e comentários internos em projetos/ordens. **Os testes Laravel (14 suítes do ERP, incluindo o ponta a ponta com a demo) estão escritos e precisam rodar no servidor.**
 - **Marceneiros — lacunas da auditoria do ERP** (ADR-085, migração 000069): importação de produtos por Excel (.xlsx) com leitor próprio (sem biblioteca, com trava contra XXE), superadmin com uso por empresa, log de segurança e suporte, e chamados de suporte da marcenaria para a plataforma. Leitor testado aqui (95 casos ok no total); `ErpSupportTest` escrito para o servidor.
 - **WhatsApp CRM com IA** (ADR-086, `whatsapp-crm/` em Python + painel `/atendimento`): até 4 atendentes num número, robô com dados reais (ônibus, pedidos do Marceneiros com telefone conferido, Jornal, dúvidas frequentes), IA opcional só para entender, fila com distribuição, funil, notas, indicadores e auditoria. Conexão por QR code (não oficial, risco de bloqueio). 13 testes Python verdes e painel testado no navegador com o simulador; **conexão real com o WhatsApp não testada** aqui.
+- **Mecânicos da Quebrada** (ADR-102, `mecanicos-web/` em mecanicos.daquebrada.app.br): oficinas no mapa, avaliações, agendamento e painéis. Pronto no código; falta publicar e ligar as chaves do Google.
 - **Botecos da Quebrada** (ADR-100, `botecos-web/` em botecos.daquebrada.app.br): guia gastronômico e concurso com jurados. Pronto no código; falta publicar.
 - **Barbeiros da Quebrada** (ADR-088, `barbeiros-web/` em barbeiros.daquebrada.app.br): marketplace de barbearias com busca por perto, agendamento com o barbeiro, fila pelo celular, sinal pelo Mercado Pago da própria barbearia (desligado até testar em sandbox), avaliações e feed de cortes; painel com agenda, fila, caixa e comissão, clientes e campanhas com aceite; loja de produtos masculinos pela Nuvemshop; superadmin com moderação. Motores testados aqui e site percorrido com API simulada; `BarbeirosTest` (8) escrito para o servidor; **Mercado Pago e Nuvemshop não testados com credenciais reais**.
 - **Site central daquebrada.app.br** (ADR-087, `hub-web/`): site institucional em páginas (Início, Sobre, Serviços por área, Uma conta para tudo) e **login central** (entra uma vez e abre qualquer site já conectado; sair de todos de uma vez). Testado no navegador (computador e celular) com API simulada; `HubLoginTest` escrito para o servidor.
@@ -476,7 +481,7 @@ Estas regras valem para qualquer agente ou pessoa que trabalhe neste repositóri
 - Código de negócio vive em `backend/app/Domains/<Domínio>/{Models,Services,Events,Enums,Support}`.
 - Integrações externas vivem em `backend/app/Integrations/<Provedor>` e são acessadas por interfaces.
 - Controllers HTTP ficam em `backend/app/Http/Controllers/Api/V1/{Public,Auth,Operational,Admin,Network,Advertising}` e são finos.
-- Frontend organizado por módulo em `frontend/src/modules/<módulo>`. O site da rádio fica em `radio-web/`, o portal de notícias em `news-web/` e o portal de imóveis em `imoveis-web/`, os classificados em `gambiras-web/`, o portal de veículos em `carangos-web/`, a rede da cultura em `cultura-web/` o marketplace de serviços em `profissionais-web/`, os cursos em vídeo em `cursos-web/`, as coberturas de festas em `eventos-web/` o portal de política em `politica-web/` o guia gastronômico em `botecos-web/` e o app de corridas em `motorista-web/` (mesma API e mesmo design; o Eventos em versão noturna; o Política é o portal de notícias com `?portal=politica` e filtros do IBGE). As pastas `messenger/` e o arquivo `ecosystem.ts` são idênticos nos doze frontends; a pasta `src/marketing/` é idêntica nos 16 sites web; `LessonContent.tsx` é idêntico em cursos-web, eventos-web e no admin. Veículos e imóveis não entram no Gambiras; peças e acessórios não entram no Carangos. No Carangos, a placa completa nunca é pública (só o final) e nenhuma taxa de juros ou preço de referência é inventado: FIPE só vem da integração configurada, e o simulador usa a taxa informada por quem simula. `news-web/src/components/Markdown.tsx` e `frontend/src/modules/news/Markdown.tsx` devem ficar idênticos.
+- Frontend organizado por módulo em `frontend/src/modules/<módulo>`. O site da rádio fica em `radio-web/`, o portal de notícias em `news-web/` e o portal de imóveis em `imoveis-web/`, os classificados em `gambiras-web/`, o portal de veículos em `carangos-web/`, a rede da cultura em `cultura-web/` o marketplace de serviços em `profissionais-web/`, os cursos em vídeo em `cursos-web/`, as coberturas de festas em `eventos-web/` o portal de política em `politica-web/` o guia gastronômico em `botecos-web/` as oficinas mecânicas em `mecanicos-web/` e o app de corridas em `motorista-web/` (mesma API e mesmo design; o Eventos em versão noturna; o Política é o portal de notícias com `?portal=politica` e filtros do IBGE). As pastas `messenger/` e o arquivo `ecosystem.ts` são idênticos nos doze frontends; a pasta `src/marketing/` é idêntica nos 17 sites web; `LessonContent.tsx` é idêntico em cursos-web, eventos-web e no admin. Veículos e imóveis não entram no Gambiras; peças e acessórios não entram no Carangos. No Carangos, a placa completa nunca é pública (só o final) e nenhuma taxa de juros ou preço de referência é inventado: FIPE só vem da integração configurada, e o simulador usa a taxa informada por quem simula. `news-web/src/components/Markdown.tsx` e `frontend/src/modules/news/Markdown.tsx` devem ficar idênticos.
 - O AzuraCast é um sistema externo em containers próprios: integrar só pela API (`app/Integrations/AzuraCast`), nunca editar o banco dele.
 
 ### Regras invioláveis
@@ -513,10 +518,11 @@ Estas regras valem para qualquer agente ou pessoa que trabalhe neste repositóri
 22. **WhatsApp CRM** (`whatsapp-crm/`, ADR-086): o robô nunca inventa resposta — texto sai de dados do ecossistema (API pública ou endpoint interno com token) ou das dúvidas frequentes; a IA só classifica e sua saída é validada; nunca criar rota de disparo em massa nem de início de conversa com número que não escreveu; todo envio passa pelo `Sender` (limites); telefone e mensagem sempre por `Crypto` (nunca em texto no banco); situação de pedido só com telefone conferido no Laravel; acesso só por atendente cadastrado (máx. 4) ou papel de administrador, sempre validando o token no `/me` do ecossistema; ação de gestão vai para `wa_audit_logs`; vendas (ADR-096): valor de negócio só o informado pela equipe, nunca estimado; tarefa nunca manda mensagem; cadastro à mão não abre conversa e o telefone do contato não é editável; exportar e apagar contato só administrador, com auditoria; coluna nova entra em `ADDED_COLUMNS`; arquivos (ADR-097) só por `wacrm/media.py`: criptografados fora da pasta pública, foto enviada sem EXIF/GPS, documento só da lista fechada, nunca guardar visualização única; ficha, metas e pesquisa (ADR-098): pedidos e anúncios do cliente só de quem já escreveu, consultados na hora pelo endpoint interno e nunca copiados para o CRM; meta só a informada pela equipe; pesquisa de satisfação só no encerramento de conversa atendida por pessoa, no máximo uma a cada 7 dias, nunca depois nem em lista; lista de novidades (ADR-099): só entra quem manda a mensagem do link pelo próprio WhatsApp, a equipe só pode tirar, sair funciona por mensagem, nunca ler participantes de grupo, e o CRM não envia para a lista; testes em `whatsapp-crm/tests` (`pytest`) precisam ficar verdes.
 23. **Site central e login central** (`hub-web/`, ADR-087): destino de login e de handoff só pela lista fechada `GoogleAuthController::FRONTS` (nunca URL vinda do navegador); handoff sempre com o código de uso único do login e auditado; site novo do ecossistema entra em `FRONTS`, no CORS (`*_FRONTEND_URL`) e em `hub-web/src/services/catalog.ts`; o site central não mostra número inventado — dado ao vivo só das APIs públicas, com aviso quando vazio.
 24. **Barbeiros da Quebrada** (`barbeiros-web/`, ADR-088): toda rota do painel chama `ShopAccess::member()` e confere a permissão (`BbCatalog::PERMS`); horário de agendamento sai sempre do motor `Engine\Slots` dentro de transação com trava no barbeiro; sinal só aprovado pelo webhook assinado; campanha só para `offers=true`, só como aviso no site, nunca WhatsApp/SMS/e-mail; telefone e e-mail de cliente não aparecem no painel; a loja só lê da Nuvemshop (`read_products`) e a compra é feita lá; preço e taxa nunca no código.
-25. **Integrações de marketing** (`/admin/marketing`, ADR-089): IDs e tokens só pelo painel do superadmin ou `.env` (`IntegrationSettings`, criptografados); token de servidor nunca vai ao navegador nem volta inteiro pela API. Nenhuma tag carrega sem consentimento (medição e publicidade separadas, cookie `dq_consent` do domínio), nem em painel, tela operacional, login ou link com token; página enviada sem query string. Matéria de política continua sem patrocínio e a tela de condução sem nada disso. Evento de servidor (CAPI, Events API, Measurement Protocol) só com consentimento de publicidade e sem dado pessoal em texto; plataforma nova entra em `IntegrationSettings::KEYS` + `MarketingCatalog` + `src/marketing/marketing.ts` dos 16 sites + CSP do nginx onde houver.
+25. **Integrações de marketing** (`/admin/marketing`, ADR-089): IDs e tokens só pelo painel do superadmin ou `.env` (`IntegrationSettings`, criptografados); token de servidor nunca vai ao navegador nem volta inteiro pela API. Nenhuma tag carrega sem consentimento (medição e publicidade separadas, cookie `dq_consent` do domínio), nem em painel, tela operacional, login ou link com token; página enviada sem query string. Matéria de política continua sem patrocínio e a tela de condução sem nada disso. Evento de servidor (CAPI, Events API, Measurement Protocol) só com consentimento de publicidade e sem dado pessoal em texto; plataforma nova entra em `IntegrationSettings::KEYS` + `MarketingCatalog` + `src/marketing/marketing.ts` dos 17 sites + CSP do nginx onde houver.
 26. **Conta central** (ADR-090, `config/connect.php`): Lojas da Quebrada e Loja na Rua entram com a conta Daquebrada, e a conta Daquebrada só entra pelo Google. Única exceção, pedida por Jones em 21/12/2026: o superadmin listado em `TEST_LOGIN_EMAILS` também entra com senha, cadastrada por ele no link de uso único (`auth:password-link`, 30 min); senha nunca em mensagem nem definida por outra pessoa. O outro sistema recebe só identificador próprio, nome e e-mail confirmado, nunca um token do Daquebrada; enviar outro dado exige aprovação. Endereço de retorno só da configuração, nunca do navegador; troca do código só de servidor para servidor, com segredo e PKCE. Primeira entrada sempre com aviso e confirmação. Conta antiga com o mesmo e-mail nunca é ligada sem a senha antiga. No ERP, nunca criar usuário, empresa ou permissão. Desligada por `CONNECT_ENABLED` até ser testada com os sistemas reais.
 27. **Painel de controle único** (`/admin`, ADR-091): tela ou aba nova do painel entra em `frontend/src/modules/admin/catalog.ts` com setor e papéis iguais aos do controller (o `tests/adminCatalog.test.ts` confere), e aba usa `useTab` (`?aba=`). Fila nova de moderação ou aprovação entra em `PendingWork` e em `PENDING`, só como contagem e só para quem pode tratá-la.
 28. **Botecos da Quebrada** (`botecos-web/`, ADR-100, tabelas `bt_*`): ficha de jurado enviada nunca muda, só é anulada com motivo (HMAC encadeado, `EvaluationService::verify`); nota individual e comentário de jurado nunca saem na API pública nem no painel do lojista; jurado não avalia estabelecimento próprio; conta nova de nota, desempate ou horário vai para `Engine/Scoring` ou `Engine/Hours` com caso feito à mão em `tests/Botecos/engine_cases.php` (`php scripts/botecos-selftest.php`). WhatsApp só por redirecionamento do servidor; responsável, e-mail e razão social só para o dono e a equipe; posição do visitante não é guardada e a do jurado vira só distância. Link do Google Meu Negócio não dá acesso à conta. Destaque pago sempre "Patrocinado"; preço de plano só no banco, sem cobrança simulada. Permissão da equipe em `BtCatalog::PERMS`. Região (ADR-101): cidade atendida só em `bt_cities`, pelo painel, nunca fixa no código; todo estabelecimento tem município e bairro; tela nova de primeiro nível no `botecos-web` entra em `BtRegion::RESERVED` e na lista do nginx; critérios, pesos e desempate são da edição, iguais em todos os municípios; coordenador municipal passa por `BtAccess::scope`/`handles`, só na própria cidade, e nunca vê nota nem muda regra, resultado ou prêmio.
+29. **Mecânicos da Quebrada** (`mecanicos-web/`, ADR-102, tabelas `me_*`): toda rota do painel passa por `MeAccess::workshop()` com a permissão (`MeCatalog::MEMBER_PERMS`) e filtra pela oficina; permissão da equipe em `MeCatalog::PERMS`. Horário só pelo motor `Engine/Slots`, dentro de transação com trava na oficina; o banco é a fonte da verdade, falha do Google nunca derruba nem confirma agendamento, e mudança feita no Google vira conflito para a pessoa decidir. Do Google só se guarda o Place ID; nota do Google só ao vivo, só com o mapa do Google, nunca somada à interna nem posta no schema.org. "Propriedade comercial verificada" só pela API do Perfil da Empresa ou por documento conferido pela equipe com o motivo registrado; escolher o lugar na busca nunca verifica. Tokens OAuth criptografados e por oficina. WhatsApp só por redirecionamento do servidor; dados do cliente do agendamento só para a oficina. Vídeo só YouTube pelo código. Aviso só é "enviado" quando o provedor aceita. Conta nova de horário, nota ou distância vai para `app/Domains/Mecanica/Engine` com caso feito à mão em `tests/Mecanica/engine_cases.php` (`php scripts/mecanicos-selftest.php`).
 
 # Parte 3 — Arquitetura e decisões (ADRs)
 
@@ -651,7 +657,8 @@ flowchart LR
 - **ADR-086** WhatsApp CRM com IA (`whatsapp-crm/`, Python/FastAPI, painel em `frontend/` › `/atendimento`). Um número de WhatsApp Business atendido por até 4 atendentes (contas Google do ecossistema, vinculadas pelo e-mail no 1º acesso; superadmin administra). **Conector por QR code (WhatsApp Web, `neonize`/whatsmeow), não oficial, escolhido pelo responsável ciente do risco de bloqueio**; o conector é uma interface (`connectors/base.py`) com simulador para testes, e a Cloud API oficial (ADR-069) continua preparada no backend. Proteções: sem disparo em massa nem início de conversa, limite por minuto, intervalo por conversa, “digitando…”, SAIR, grupos/status fora. Robô: regras sem IA + Gemini opcional que **só classifica** (saída validada); resposta sempre montada com dados reais — linhas/horários (`/lines`), notícias (`/news/articles`), situação de pedido do Marceneiros pelo endpoint interno `POST /internal/whatsapp/order-status` (token próprio `WHATSAPP_CRM_INTERNAL_TOKEN`, 404 sem token, só responde se o telefone do WhatsApp for o do cliente do pedido, comparando DDD + 8 dígitos) e dúvidas frequentes cadastradas; sem dado, passa para pessoa. Fila com distribuição automática (menos conversas primeiro, limite por atendente), horário de atendimento, transferência, assinatura do atendente, reenvio de falha, funil de 6 etapas, etiquetas, notas, histórico, indicadores e auditoria. Telefone e mensagens criptografados (Fernet, `WACRM_DATA_KEY`) e busca por HMAC; tempo real por WebSocket com ticket de uso único. Tabelas `wa_*` no mesmo PostgreSQL, criadas pelo serviço; processo único (`--workers 1`), Supervisor + Nginx em `/whatsapp-crm/`. Conexão real com o WhatsApp não testada neste ambiente.
 - **ADR-087** Site central `daquebrada.app.br` (`hub-web/`) com login central. Site institucional em páginas (Início, Sobre, Serviços por área, Uma conta para tudo, Minha conta), com visual suave (fundo creme, amarelo só de destaque, mesma marca), cada página leva à seguinte; notícias e rádio ao vivo pelas APIs públicas só na área Informação. Login: Google com `?app=hub`; a ida para outro site já conectado usa `POST /auth/handoff {app}`, que gera o mesmo código de uso único do login (lista fechada `GoogleAuthController::FRONTS`, sem URL vinda do navegador, sem `hub`/app nativo, auditado `identity.handoff`) e manda para `/auth/retorno` do site, que já existia em todos — nenhum site foi alterado. `POST /auth/logout-all` encerra todos os tokens (auditado). A lista de destinos do login passou a ser uma constante (`FRONTS`), com o mesmo comportamento de antes. Nginx com `www` → raiz e CSP restrita à API.
 - **ADR-088** Barbeiros da Quebrada (`barbeiros.daquebrada.app.br`, `barbeiros-web/`, domínio `App\Domains\Barbearia`, tabelas `bb_*`, migração 000070). Marketplace de barbearias com agendamento (motor puro de horários livres em minutos do dia, fuso America/Sao_Paulo, reserva com `lockForUpdate` no barbeiro), fila pelo celular por token de 24 caracteres, caixa com comissão (desconto rateado, comissão arredondada para baixo) e fechamento do dia, clientes e campanhas só dentro do site e só para quem aceitou ofertas (`bb_follows.offers`, limite 4 a cada 30 dias), avaliações e feed de cortes (selo verificado por atendimento concluído; 3 denúncias escondem). Sinal pelo Mercado Pago com OAuth de cada barbearia (Checkout Pro com o token dela, taxa da plataforma zero, aprovação só por webhook assinado + consulta de `/v1/payments/{id}`), desligado por `BARBEARIA_CHECKOUT_ENABLED=false`. Loja de produtos masculinos por app Nuvemshop da plataforma (`read_products`, API 2025-03, cópia em `bb_store_products` a cada 30 min, compra feita na Nuvemshop pelo `canonical_url`; a Storefront API foi descartada por depender de liberação manual). Superadmin em `/admin/barbeiros` sem acesso a agenda, caixa ou clientes das barbearias.
-- **ADR-089** Integrações de marketing (`/admin/marketing`, só superadmin). Google (GA4, Measurement Protocol, Tag Manager, Google Ads, AdSense, arquivo do Search Console), Microsoft (Clarity, UET, BingSiteAuth.xml), Meta (Pixel, token da API de Conversões, código de teste), TikTok (Pixel, Events API, código de teste), Pinterest, LinkedIn e X. Valores na mesma `integration_settings` (criptografados, grupo `marketing` em `IntegrationSettings::KEYS`), aplicados ao `config('marketing.*')` por cima do .env; catálogo em `App\Domains\Marketing\Support\MarketingCatalog`. Os sites recebem só IDs públicos por `GET /marketing/tags/{site}`, separados em `analytics` e `marketing`; o componente `src/marketing/` (idêntico nos 15 sites) só carrega cada categoria depois do consentimento, guardado no cookie `dq_consent` do domínio `.daquebrada.app.br` (vale para todos os sites), nunca nas rotas excluídas (painéis, telas operacionais, login, links com token) e manda as páginas sem query string. Verificação de propriedade: arquivo HTML do Google e `BingSiteAuth.xml` servidos pelo nginx de cada site via API; meta tags não, porque os robôs não executam o JavaScript dos sites (DNS TXT é o caminho recomendado). Tokens de servidor só são usados, por ora, no "Testar conexão" (evento único com código de teste e `external_id` fixo, `App\Integrations\Marketing\HttpServerEventsClient`); eventos de conversão pelo servidor ficam pendentes. O aviso único substitui o antigo `ConsentBanner` do app do Ônibus (o AdSense continua só com consentimento de publicidade).
+- **ADR-102** Mecânicos da Quebrada (`mecanicos.daquebrada.app.br`, `mecanicos-web/`, domínio `App\Domains\Mecanica`, tabelas `me_*`, migração 000085, papel `mechanic_admin`). Um frontend com site e painel da oficina; a equipe usa o `/admin` único. Agenda com o banco como fonte da verdade: motor puro `Engine/Slots`, trava da oficina na transação e chave de repetição no pedido; o Google Agenda entra como leitura de ocupado e cópia dos eventos, com fila de reenvio e conflito decidido pela pessoa. O login do Google da pessoa continua separado da autorização da agenda da oficina: mesmo cliente OAuth e mesmo endereço de retorno, com consentimento próprio, estado de uso único e conclusão feita por quem começou. Escopos mínimos `calendar.events.owned` e `calendar.calendarlist.readonly`. Do Places só fica o Place ID, porque os termos não deixam guardar o resto; a nota do Google só aparece com o mapa do Google pelo mesmo motivo, e sem a chave de navegador o mapa é MapLibre com OpenStreetMap. Verificação de propriedade só pelo Perfil da Empresa (desligada até o Google aprovar o acesso) ou por documento conferido pela equipe. Acompanhamento sem conta por link com HMAC. Descartado: iframe do Google Maps com a nota, raspagem de avaliações e mensagem automática de WhatsApp sem provedor oficial.
+- **ADR-089** Integrações de marketing (`/admin/marketing`, só superadmin). Google (GA4, Measurement Protocol, Tag Manager, Google Ads, AdSense, arquivo do Search Console), Microsoft (Clarity, UET, BingSiteAuth.xml), Meta (Pixel, token da API de Conversões, código de teste), TikTok (Pixel, Events API, código de teste), Pinterest, LinkedIn e X. Valores na mesma `integration_settings` (criptografados, grupo `marketing` em `IntegrationSettings::KEYS`), aplicados ao `config('marketing.*')` por cima do .env; catálogo em `App\Domains\Marketing\Support\MarketingCatalog`. Os sites recebem só IDs públicos por `GET /marketing/tags/{site}`, separados em `analytics` e `marketing`; o componente `src/marketing/` (idêntico em todos os sites) só carrega cada categoria depois do consentimento, guardado no cookie `dq_consent` do domínio `.daquebrada.app.br` (vale para todos os sites), nunca nas rotas excluídas (painéis, telas operacionais, login, links com token) e manda as páginas sem query string. Verificação de propriedade: arquivo HTML do Google e `BingSiteAuth.xml` servidos pelo nginx de cada site via API; meta tags não, porque os robôs não executam o JavaScript dos sites (DNS TXT é o caminho recomendado). Tokens de servidor só são usados, por ora, no "Testar conexão" (evento único com código de teste e `external_id` fixo, `App\Integrations\Marketing\HttpServerEventsClient`); eventos de conversão pelo servidor ficam pendentes. O aviso único substitui o antigo `ConsentBanner` do app do Ônibus (o AdSense continua só com consentimento de publicidade).
 - **ADR-101** Expansão regional do Botecos (migração 000084). Estado → município → bairro → estabelecimento, usando os municípios do IBGE e os bairros já existentes; `bt_cities` só diz onde o Botecos atua, com o endereço da página, e cidade nova entra pelo painel. Cidade e bairro são obrigatórios para enviar o cadastro; bairro digitado fora da lista entra na lista oficial quando a equipe aprova. Página da cidade em `/{slug}`, com os nomes das telas reservados (`BtRegion::RESERVED`, repetidos no nginx). Edição sem cidade marcada vale para todas as ligadas. A ficha, os pesos e o desempate são da edição, nunca do município, para a nota ser comparável; a classificação por município é um recorte da mesma conta, congelado com o resultado. Coordenador municipal é o papel `boteco_coordinator` ligado ao município em `role_user.municipality_id`, sem tabela nova: cuida de cadastros, visitas, reportagens e eventos da própria cidade, e não vê notas nem mexe em regra, resultado ou prêmio. Reportagens e eventos reaproveitam Notícias (editoria Gastronomia) e Eventos, com a revisão de cada um; as pautas dos leitores, que têm contato, ficam só com a redação. Visualizações das páginas são contadas no servidor por dia (`bt_page_views`), sem dado do visitante. Descartado: um subdomínio por cidade.
 - **ADR-100** Botecos da Quebrada (`botecos.daquebrada.app.br`, `botecos-web/`, domínio `App\Domains\Botecos`, tabelas `bt_*`, migração 000083). Um só frontend com três áreas (site, lojista e jurado) e o painel da equipe dentro do `/admin` único, com o papel novo `boteco_admin`. Reaproveita login, municípios e bairros, anúncios (`botecos_banner`), marketing com consentimento e o conversor de fotos; não repete nada do ERP da Lojas. Ficha do jurado imutável com HMAC encadeado por edição, em vez de assinatura digital com certificado, que exigiria um certificado por jurado. Notas em inteiros (décimos na ficha, centésimos na média) para a conta não depender de arredondamento de ponto flutuante. Resultado congelado na publicação; reabrir exige motivo. WhatsApp e rota por redirecionamento do servidor, para contar o clique e não expor o número. Planos e destaques ligados à mão pela equipe até existir cobrança testada. A identidade visual é a do ecossistema, por decisão de Jones em 25/12/2026, no lugar da identidade própria da primeira versão. Descartado: ler dados do Google Meu Negócio, que exigiria autorização da conta do lojista.
 - **ADR-099** Lista de novidades no WhatsApp CRM (`services/news.py`). Pedido original: extrair contatos de grupos para uma lista de transmissão. Não foi feito, porque quem está em um grupo não autorizou receber mensagem e o envio em massa pela conexão não oficial pode bloquear o número. No lugar, um link `wa.me` (e QR code) com a frase "Quero receber novidades (origem)": a pessoa escreve primeiro, e o CRM grava `news_at` e `news_origin` e confirma. A própria mensagem é a prova do aceite. SAIR tira da lista sem desligar o robô. A equipe pode tirar, nunca incluir. O CRM não envia para a lista; o canal do WhatsApp pode ir junto na confirmação.
@@ -982,6 +989,12 @@ Medidas em milímetros (inteiros), dinheiro em centavos, percentuais em pontos-b
 - `mc_fin_movements` (imutável): `account_id`, `transaction_id`, `transfer_group`, `direction` (in, out), `amount_cents`, `principal_cents`, `interest_cents`, `discount_cents`, `on`, `description`, `reversal_of_id`, `reversed`, `user_id`, `created_at`.
 - `mc_bank_statements` (`account_id`, `source` ofx/csv/mercadopago, `filename`, `from_on`, `to_on`, `lines`, `duplicates`) e `mc_bank_statement_lines` (`fitid` único por conta, `posted_on`, `amount_cents` com sinal, `fee_cents`, `description`, `reference`, `status` unmatched/matched/ignored, `movement_id`, `transaction_id`).
 
+#### Migração 000085 (Mecânicos da Quebrada, ADR-102)
+- Cadastro: `me_categories` (23 iniciais, ordem pelo painel), `me_cities` (página da cidade), `me_workshops` (slug único com cidade e UF; `status` draft/pending/reviewing/approved/rejected/suspended; documento, responsável e contatos privados criptografados; `document_hash` para achar repetido; `google_place_id`, `google_state` none/found/claimed/verified; `rules` json da agenda; apagada com `deleted_at`), `me_workshop_categories`, `me_members` (owner/manager/attendant, convite por e-mail).
+- Conteúdo: `me_photos` (categoria, ordem, principal, `hidden` pela equipe), `me_videos` (só o código do YouTube), `me_services` (preço "a partir de" em centavos, opcional; duração; recursos que ocupa).
+- Agenda: `me_resources`, `me_blocks`, `me_bookings` (código, `request_key` única, horários em UTC, dados do cliente criptografados, `sync_status` none/pending/synced/error/conflict), `me_booking_events` (histórico), `me_google_connections` (uma por oficina e finalidade, tokens criptografados), `me_google_busy` e `me_sync_logs` (60 dias).
+- Reputação e uso: `me_reviews` (uma por pessoa e oficina, cinco notas, ligada ao agendamento quando houve), `me_reports` (cópia do conteúdo denunciado), `me_notifications` (canal e resultado do envio), `me_metrics` (soma do dia, sem pessoa).
+
 #### Migração 000084 (Botecos — expansão regional, ADR-101)
 - `bt_cities`: município atendido, `slug` único (página `/{slug}`), nome curto, ordem e ligada/desligada. As quatro cidades iniciais entram na migração ou no `BotecosRegionSeeder`, se o município já existir.
 - `bt_edition_cities`: cidades de cada edição; vazio = todas as ligadas. `bt_editions.municipality_id` fica, mas não é mais lido.
@@ -1131,7 +1144,7 @@ Legenda: 🔴 obrigatório para subir · 🟡 necessário para a função citada
 
 ### 1. Servidor e DNS 🔴
 
-- [ ] DNS (registro A) apontando para o IP da VPS: a raiz `daquebrada.app.br` e `www` (site central, ADR-087), `api`, `onibus`, `radio`, `noticias`, `imoveis`, `gambiras`, `carangos`, `cultura`, `profissionais`, `cursos`, `eventos`, `politica`, `motorista`, `marceneiro`, `barbeiros`, `botecos` (`.daquebrada.app.br`)
+- [ ] DNS (registro A) apontando para o IP da VPS: a raiz `daquebrada.app.br` e `www` (site central, ADR-087), `api`, `onibus`, `radio`, `noticias`, `imoveis`, `gambiras`, `carangos`, `cultura`, `profissionais`, `cursos`, `eventos`, `politica`, `motorista`, `marceneiro`, `barbeiros`, `botecos`, `mecanicos` (`.daquebrada.app.br`)
 - [ ] Pacotes: PHP 8.3 (+ `php8.3-pgsql`, `redis`, `gd`/`imagick`, `intl`, `zip`), PostgreSQL 17, Redis, Nginx, Supervisor, Node 22, Composer, cron
 - [ ] Banco: criar usuário e base `onibus_da_quebrada` com senha forte
 - [ ] Nginx: `infrastructure/nginx/production.conf` (+ `infrastructure/azuracast/nginx-radio.conf` para a rádio)
@@ -1170,7 +1183,7 @@ Não dependem de terceiros — gere e cole no `backend/.env` (copiado de `.env.e
 - [ ] `motorista-app`: `GOOGLE_MAPS_ANDROID_KEY` / `GOOGLE_MAPS_IOS_KEY` e `EAS_PROJECT_ID` 🟡 só para gerar o APK/IPA
 
 #### Mapas (tiles)
-- [ ] 🟡 Escolher provedor de tiles e preencher `VITE_MAP_STYLE_URL` nos sites que usam mapa (`frontend`, `imoveis-web`, `gambiras-web`, `carangos-web`, `cultura-web`, `motorista-web`, `botecos-web`). Sem isso usam o estilo de demonstração (não serve para produção)
+- [ ] 🟡 Escolher provedor de tiles e preencher `VITE_MAP_STYLE_URL` nos sites que usam mapa (`frontend`, `imoveis-web`, `gambiras-web`, `carangos-web`, `cultura-web`, `motorista-web`, `botecos-web`, `mecanicos-web`). Sem isso usam o estilo de demonstração (não serve para produção)
 
 ### 4. `.env.production` de cada site 🔴
 
@@ -1183,7 +1196,7 @@ VITE_REVERB_HOST=api.daquebrada.app.br
 VITE_REVERB_PORT=443
 VITE_REVERB_SCHEME=https
 ```
-- [ ] frontend · radio-web · news-web · imoveis-web · gambiras-web · carangos-web · cultura-web · profissionais-web · cursos-web · eventos-web · politica-web · motorista-web · marceneiro-web · **barbeiros-web** · **botecos-web** · hub-web
+- [ ] frontend · radio-web · news-web · imoveis-web · gambiras-web · carangos-web · cultura-web · profissionais-web · cursos-web · eventos-web · politica-web · motorista-web · marceneiro-web · **barbeiros-web** · **botecos-web** · **mecanicos-web** · hub-web
 - [ ] `motorista-app/.env` (`EXPO_PUBLIC_*`) se for gerar o app
 
 ### 5. Primeira implantação 🔴
@@ -1216,6 +1229,18 @@ VITE_REVERB_SCHEME=https
 - [ ] Download de projeto digital pelo link assinado (confere `APP_URL` https)
 
 ### 8. Pagamentos 🟡
+
+#### Mecânicos da Quebrada (ADR-102), nesta ordem
+- [ ] Conferir que `mecanicos.daquebrada.app.br` já resolve para o IP da VPS (o DNS foi registrado) e ampliar o certificado (`certbot … --expand`, lista completa no topo do `production.conf`)
+- [ ] `MECANICOS_FRONTEND_URL=https://mecanicos.daquebrada.app.br` no `backend/.env` e `VITE_API_URL` no `mecanicos-web/.env.production`. O `APP_URL` da API continua o de sempre: ela é a mesma de todos os sites
+- [ ] `php artisan migrate --force` (000085) e `php artisan db:seed --class=RolesAndPermissionsSeeder --force`. Se as quatro cidades não aparecerem no site, `php artisan db:seed --class=MecanicosRegionSeeder --force`
+- [ ] Build do `mecanicos-web` e, só depois, dos outros sites (o link já aparece neles); `nginx -t` e recarregar
+- [ ] 🟡 Google Maps e Places: no Google Cloud, ativar **Maps JavaScript API** e **Places API (New)** com faturamento; chave de navegador (`GOOGLE_MAPS_BROWSER_KEY`) restrita também a `https://mecanicos.daquebrada.app.br/*`, chave de servidor (`GOOGLE_MAPS_SERVER_KEY`) restrita ao IP
+- [ ] 🟡 Google Agenda: ativar **Google Calendar API**, incluir os escopos `calendar.events.owned` e `calendar.calendarlist.readonly` na tela de consentimento e pedir a verificação do aplicativo. O endereço de retorno é o já cadastrado (`…/api/v1/ai/google/callback`). Até a verificação, só contas de teste conseguem conectar
+- [ ] 🟡 Perfil da Empresa: pedir o acesso às APIs no formulário do Google ("Application for Basic API Access"); só depois de aprovado, `MECANICOS_BUSINESS_PROFILE_ENABLED=true` e `config:cache`
+- [ ] 🟡 `MAIL_*` para os avisos por e-mail
+- [ ] Dar o papel em `/admin/mecanicos`, aba Usuários, Administradores
+- [ ] Cadastrar uma oficina de teste, aprovar, marcar um horário por outro celular, confirmar, remarcar e cancelar; mandar o link no WhatsApp para ver a prévia; depois apagar a oficina de teste
 
 #### Botecos da Quebrada (ADR-100), nesta ordem
 - [ ] DNS de `botecos.daquebrada.app.br` e certificado com o novo domínio (`certbot … --expand`, lista completa no topo do `production.conf`)
@@ -2949,6 +2974,85 @@ Siga a seção Botecos em `docs/CHECKLIST_VPS.md`.
 
 `php artisan test --filter=Botecos` (fluxo completo, permissões, integridade das fichas, todas as rotas) e `php scripts/botecos-selftest.php` (notas, desempates e horários).
 
+<!-- fonte: docs/MECANICOS_DA_QUEBRADA.md -->
+## Mecânicos da Quebrada
+
+Marketplace de oficinas mecânicas, com mapa, avaliações e agendamento pelo site. Endereço: `mecanicos.daquebrada.app.br`. Código: `mecanicos-web/` (site e painel da oficina), `App\Domains\Mecanica` (regras), tabelas `me_*` (migração 000085) e `/admin/mecanicos` (equipe). Decisão: ADR-102.
+
+Visual: o padrão do ecossistema (barra amarela, menu lateral e mosaico). A marca é o carro no elevador.
+
+### Quem usa o quê
+
+| Pessoa | Onde | O que faz |
+|---|---|---|
+| Visitante | site público, sem login | mapa e lista, filtros, página da oficina, WhatsApp, ligação, rota, vídeos e pedido de horário |
+| Cliente com conta | `/meus-agendamentos` | guarda e acompanha agendamentos, avisos e avaliação |
+| Mecânico | `/cadastrar` e `/painel` | uma ou mais oficinas: dados, fotos, vídeos, serviços, agenda, respostas, números, Google e equipe |
+| Equipe | `/admin/mecanicos` | aprovação, moderação, especialidades, cidades, pessoas, destaque, integrações, planilha e auditoria |
+
+Papéis da equipe (além do superadministrador): **Administrador do Mecânicos** faz tudo, menos nomear administradores e ver a auditoria; **Moderador** cuida de cadastros e conteúdo; **Comercial** cuida de destaque e planilha.
+
+Papéis da oficina: **Responsável** faz tudo; **Gerente** faz tudo, menos equipe e Google; **Atendente** só vê e trata agendamentos. O convite é pelo e-mail e só vale depois de aceito.
+
+### Situação do cadastro
+
+Rascunho → Pendente → Em análise → Aprovado, Rejeitado (com motivo, pode corrigir e reenviar) ou Suspenso. Só aprovada aparece no site. O responsável pode tirar do ar e voltar quando quiser.
+
+### Agenda
+
+- **O banco é a fonte da verdade.** O Google Agenda bloqueia horários e recebe os eventos, mas o agendamento existe mesmo se o Google falhar.
+- Os horários livres saem do motor `Engine\Slots`: funcionamento, almoço, folgas, feriados, férias, bloqueios, duração, intervalo, antecedência, limite por dia, veículos ao mesmo tempo e recursos (mecânico, elevador, box).
+- O pedido confere tudo de novo dentro de uma transação que trava a oficina. Dois pedidos para o mesmo horário: um entra, o outro recebe "Este horário não está mais livre".
+- Pedido pendente segura o horário até a oficina responder. A oficina pode ligar a confirmação automática; com o Google Agenda dela fora do ar, o pedido fica pendente mesmo assim.
+- O cliente acompanha por um link próprio, sem precisar de conta, e pode cancelar ou remarcar até o prazo da oficina.
+- **Mudança feita no Google** (evento apagado ou movido) vira conflito: a oficina escolhe qual horário vale. Nada muda sozinho.
+- Envio ao Google que falha fica pendente e é repetido, com registro em Google › Registro das sincronizações.
+
+### Google: três coisas separadas
+
+| Recurso | Para quê | O que precisa |
+|---|---|---|
+| Places e Maps | achar a oficina no cadastro, mapa e nota do Google | chaves de servidor e de navegador, faturamento |
+| Google Agenda | bloquear horários e criar eventos | Calendar API e verificação do aplicativo pelo Google |
+| Perfil da Empresa | provar que a oficina é da pessoa | aprovação do Google para usar as APIs |
+
+- Do Google só se guarda o código do lugar (Place ID). Nome, endereço e nota são buscados na hora e não ficam no banco.
+- A nota do Google só aparece com o mapa do Google, como os termos dele pedem. Sem a chave de navegador, o site usa o OpenStreetMap e mostra só o botão "Ver no Google".
+- A nota do Google e a do Da Quebrada nunca são somadas, e o mecânico não edita nenhuma das duas.
+- Situação: **Localização encontrada no Google** (escolheu na busca), **Cadastro reivindicado** (diz que é dele) e **Propriedade comercial verificada** (o Perfil da Empresa confirmou, ou a equipe conferiu um documento e registrou o que viu). Trocar o lugar derruba a verificação.
+- `MECANICOS_GOOGLE_DAILY_LIMIT` limita as consultas por dia. Zero desliga.
+
+### Avaliações
+
+Cinco notas (atendimento, qualidade, prazo, organização e custo-benefício), uma por pessoa e oficina, sempre com conta. Quem teve atendimento concluído ganha o selo "Cliente com serviço realizado". A oficina responde, mas não apaga. Denúncia vai para a equipe; três denúncias escondem a avaliação até a conferência. Quem trabalha na oficina não pode avaliá-la.
+
+### Regras que não mudam sem aprovação
+
+- O WhatsApp e o site abrem por redirecionamento do servidor, que conta o toque. O número do WhatsApp não vai na API pública.
+- Os números contam uma vez por pessoa a cada 30 minutos, só como soma do dia.
+- Tokens do Google, documento, responsável, e-mail, telefone, placa e descrição do problema são criptografados. A equipe acompanha agendamentos sem ver os dados do cliente.
+- O cliente pode apagar os próprios dados do agendamento pelo link. A oficina perde o contato, e o evento sai do Google.
+- A localização só é usada quando a pessoa toca em "Perto de mim" e não é guardada.
+- Vídeo só do YouTube: guarda-se o código do vídeo, nunca HTML, e o player é o sem cookies.
+- Destaque pago aparece como "Patrocinado". Nada é cobrado pelo sistema.
+- Aviso só é marcado como enviado depois que o servidor de e-mail aceita. Mensagem automática de WhatsApp não existe até haver provedor oficial.
+
+### Cidades
+
+Luziânia, Cidade Ocidental, Valparaíso de Goiás e Novo Gama já têm página (`/oficinas/luziania-go` etc.). Cidade nova: `/admin/mecanicos`, aba Especialidades e cidades. Entra no menu, no sitemap e na busca, sem mexer no código.
+
+### Busca e compartilhamento
+
+O nginx entrega a robôs uma página pronta com título, foto, texto e dados schema.org (`AutoRepair`), por `/api/v1/mecanicos/og/...`. A nota do Google nunca entra no schema.org. O sitemap sai de `/sitemap.xml`. Painel, login e links de agendamento ficam fora da busca.
+
+### Conferência
+
+`php scripts/mecanicos-selftest.php` (contas feitas à mão, sem Laravel) e `php artisan test --filter=Mecanicos`.
+
+### Para publicar
+
+Siga a seção Mecânicos em `docs/CHECKLIST_VPS.md`.
+
 # Parte 8 — Marceneiros da Quebrada
 
 <!-- fonte: docs/MARCENEIROS_DA_QUEBRADA.md -->
@@ -3847,6 +3951,7 @@ Os três sites usam **o mesmo bloco de tags, na mesma ordem**, e imagens de pré
 | noticias.daquebrada.app.br | `news-web/public/og-image.png` | fixas no `news-web/index.html` + dinâmicas por matéria, editoria e demais páginas |
 | politica.daquebrada.app.br | `politica-web/public/og-image.png` | as mesmas do portal de notícias, com `?portal=politica` |
 | botecos.daquebrada.app.br | `botecos-web/public/og-image.png` | fixas no `botecos-web/index.html` + dinâmicas por estabelecimento e por edição do concurso |
+| mecanicos.daquebrada.app.br | `mecanicos-web/public/og-image.png` | fixas no `mecanicos-web/index.html` + dinâmicas por oficina, cidade e especialidade |
 
 As imagens são geradas por `python3 scripts/generate-og-images.py`: fundo escuro, marca à esquerda, nome em duas linhas, frase e faixa amarela com o endereço. Para mudar uma frase, edite a lista `SITES` e rode de novo.
 
@@ -4156,6 +4261,16 @@ Os testes Python cobrem:
 
 Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (MySQL ausente) · **Sem `vendor/` e sem `node_modules/`** (decisão do responsável).
 
+### 26/12/2026 — Mecânicos da Quebrada (ADR-102)
+
+- Rotas: 109 rotas `api.v1[.admin].mecanicos.*`, todas com controller. `audit-imports`, `audit-db` e `audit-tenant` (que passou a conferir também as oficinas, 423 métodos) sem achado do módulo.
+- Testes: 21 do módulo no SQLite, e os 20 primeiros também no PostgreSQL 16; backend inteiro com 546 testes verdes; os 17 sites e o site central compilam.
+- Concorrência no PostgreSQL: 12 processos pedindo o mesmo horário ao mesmo tempo geraram 1 agendamento e 11 recusas.
+- Navegador (computador e celular): agendar, confirmar, remarcar, iniciar, concluir, avaliar, responder, marcar pela oficina, bloquear dia, vídeo, dados, números, aprovar e tirar foto do ar.
+- Corrigido na conferência: limites por minuto dividiam o mesmo contador entre rotas; confirmação automática confirmava com o Google Agenda fora do ar (agora fica pendente); dias sobrepostos e barra quebrada no celular; aviso de agenda externa sem haver conexão.
+- Nginx: `nginx -t` e uso local do bloco (redirecionamento, noindex, sitemap, prévia para robôs, CSP).
+- Não testado: Google (login, mapa, Places, Agenda e Perfil da Empresa) com credenciais reais, tiles do mapa e player do YouTube (rede bloqueada no ambiente), envio real de e-mail, aparelho físico e servidor de produção.
+
 ### 25/12/2026 — Botecos, expansão regional (ADR-101)
 
 - Suíte completa do backend verde (508 testes), 28 testes do painel, tipos dos 16 frontends, `audit-imports` e `audit-tenant` sem achado; `audit-db` só com os avisos antigos da Marcenaria.
@@ -4296,6 +4411,7 @@ Ambiente: PHP 8.3.6 com `vendor/` instalado, `php artisan route:list`, reflexão
 | Item | Situação | O que falta |
 |---|---|---|
 | Botecos, expansão regional (ADR-101) | Páginas das quatro cidades, concurso por município, coordenadores e indicadores prontos e testados | Publicar: migração 000084, papéis, nginx e build dos sites; escolher os coordenadores (cada um entra uma vez com o Google e a equipe dá o acesso); conferir a lista de bairros de cada cidade; dizer no regulamento oficial se há prêmio por município |
+| Mecânicos da Quebrada (ADR-102) | API, site, painel da oficina e painel da equipe prontos; testes verdes no SQLite e no PostgreSQL | Certificado de `mecanicos.daquebrada.app.br`, `MECANICOS_FRONTEND_URL`, `php artisan migrate` (000085), papéis e build **antes** dos outros sites; **não testados com credenciais reais**: Places API, mapa do Google, Google Agenda (precisa da verificação do aplicativo) e Perfil da Empresa (precisa da aprovação do Google); servidor de e-mail; provedor oficial para WhatsApp automático; provedor de tiles se não usar o mapa do Google |
 | Botecos da Quebrada (ADR-100) | API, site, painel do lojista, área do jurado e painel da equipe prontos; testes verdes no SQLite e fluxo percorrido no navegador com PostgreSQL | DNS e certificado de `botecos.daquebrada.app.br` **antes** de publicar os outros sites (o link já aparece no ecossistema); `BOTECOS_FRONTEND_URL`; `php artisan migrate` (000083) e papéis; build do `botecos-web`; recarregar o nginx; provedor de tiles do mapa; login real pelo Google e uma visita de teste com celular de verdade; texto oficial do regulamento e conferência da marca do concurso (parecida com "Comida di Buteco") com advogado; cobrança dos planos (hoje à mão) |
 | Integrações de marketing (ADR-089) | Tela `/admin/marketing`, tags nos 15 sites com consentimento, arquivos de verificação e teste de conexão prontos; `MarketingSettingsTest` (7) e `frontend/tests/marketing.test.ts` (5) verdes | Recarregar o nginx (blocos de verificação e CSP do site central e do Barbeiros); preencher os IDs no painel e conferir cada tag no navegador (Tag Assistant, Meta Pixel Helper, TikTok Pixel Helper); **Meta CAPI, TikTok Events API e GA4 Measurement Protocol não testados com credenciais reais** — usar "Testar conexão" e, depois, definir quais eventos do servidor enviar (cadastro, contato, pedido) com o consentimento de publicidade; verificar o domínio por DNS TXT (Search Console, Meta, Pinterest); enviar sitemaps ao Search Console quando existirem |
 | Barbeiros da Quebrada (ADR-088) | Backend, site, painel e superadmin prontos; motores testados aqui (7 grupos ok) e site percorrido com API simulada | `php artisan migrate` (000070) e `php artisan test --filter=Barbeiros`; DNS e certificado de `barbeiros.daquebrada.app.br`, `BARBEIROS_FRONTEND_URL`, build do `barbeiros-web`; **Mercado Pago**: cadastrar `https://api.daquebrada.app.br/api/v1/barbeiros/mercadopago/retorno` como redirect (`BARBEARIA_MP_REDIRECT_URI`) e o webhook `…/barbeiros/mercadopago/webhook`, testar em sandbox antes de `BARBEARIA_CHECKOUT_ENABLED=true`; **Nuvemshop**: criar o app (`read_products`), preencher `NUVEMSHOP_*`, conectar e sincronizar pelo superadmin |
@@ -4449,7 +4565,7 @@ Cobertura completa do PROMPT MASTER, item a item: `docs/AUDITORIA_MARCENEIROS.md
 
 # Apêndice A — Rotas da API (de docs/openapi.yaml)
 
-Base: `https://api.daquebrada.app.br/api/v1`. 1286 operações documentadas em 38 grupos. “Login” = exige token (Sanctum). A fonte é `docs/openapi.yaml`; rotas internas que não estão lá aparecem em `backend/routes/api.php`.
+Base: `https://api.daquebrada.app.br/api/v1`. 1395 operações documentadas em 39 grupos. “Login” = exige token (Sanctum). A fonte é `docs/openapi.yaml`; rotas internas que não estão lá aparecem em `backend/routes/api.php`.
 
 ## Admin
 
@@ -5547,6 +5663,120 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1286 operações documentadas em 3
 | PUT | `/admin/marketplace` | Salva URL, chave (criptografada) e destaques | sim |
 | GET | `/marketplace` | Lojas da Quebrada: destaques, lojas próximas, ofertas e cupons locais | não |
 | POST | `/marketplace/click` | Conta acesso ao Marketplace (agregado) | não |
+
+## Mecânicos
+
+| Método | Caminho | Para que serve | Login |
+|---|---|---|---|
+| GET | `/admin/mecanicos` | admin overview | sim |
+| POST | `/admin/mecanicos/administradores` | admin admins store | sim |
+| DELETE | `/admin/mecanicos/administradores/{id}` | admin admins destroy | sim |
+| GET | `/admin/mecanicos/agendamentos` | admin bookings | sim |
+| GET | `/admin/mecanicos/auditoria` | admin audit | sim |
+| GET | `/admin/mecanicos/categorias` | admin categories | sim |
+| POST | `/admin/mecanicos/categorias` | admin categories store | sim |
+| PUT | `/admin/mecanicos/categorias/ordem` | admin categories order | sim |
+| DELETE | `/admin/mecanicos/categorias/{id}` | admin categories destroy | sim |
+| PUT | `/admin/mecanicos/categorias/{id}` | admin categories update | sim |
+| GET | `/admin/mecanicos/cidades` | admin cities | sim |
+| POST | `/admin/mecanicos/cidades` | admin cities store | sim |
+| PUT | `/admin/mecanicos/cidades/{id}` | admin cities update | sim |
+| GET | `/admin/mecanicos/conteudo/{type}` | admin content | sim |
+| POST | `/admin/mecanicos/conteudo/{type}/{id}/ocultar` | admin content hide | sim |
+| GET | `/admin/mecanicos/denuncias` | admin reports | sim |
+| POST | `/admin/mecanicos/denuncias/{id}` | admin reports decide | sim |
+| GET | `/admin/mecanicos/integracoes` | admin integrations | sim |
+| GET | `/admin/mecanicos/oficinas` | admin workshops | sim |
+| POST | `/admin/mecanicos/oficinas` | admin workshops store | sim |
+| DELETE | `/admin/mecanicos/oficinas/{id}` | admin workshops destroy | sim |
+| GET | `/admin/mecanicos/oficinas/{id}` | admin workshops show | sim |
+| POST | `/admin/mecanicos/oficinas/{id}/decidir` | admin workshops decide | sim |
+| POST | `/admin/mecanicos/oficinas/{id}/destaque` | admin workshops feature | sim |
+| POST | `/admin/mecanicos/oficinas/{id}/propriedade` | admin workshops ownership | sim |
+| GET | `/admin/mecanicos/relatorio.csv` | admin report | sim |
+| GET | `/admin/mecanicos/usuarios` | admin people | sim |
+| GET | `/mecanicos/agendamentos/{token}` | bookings show | não |
+| POST | `/mecanicos/agendamentos/{token}/cancelar` | bookings cancel | não |
+| DELETE | `/mecanicos/agendamentos/{token}/dados` | bookings erase | não |
+| POST | `/mecanicos/agendamentos/{token}/guardar` | account bookings attach | sim |
+| GET | `/mecanicos/agendamentos/{token}/horarios` | bookings times | não |
+| POST | `/mecanicos/agendamentos/{token}/remarcar` | bookings reschedule | não |
+| GET | `/mecanicos/avisos` | account notices | sim |
+| POST | `/mecanicos/avisos/lidos` | account notices read | sim |
+| GET | `/mecanicos/bairros` | neighborhoods | não |
+| GET | `/mecanicos/catalogo` | catalog | não |
+| GET | `/mecanicos/cidades/{slug}` | cities show | não |
+| POST | `/mecanicos/convites/{id}` | invites answer | sim |
+| GET | `/mecanicos/inicio` | home | não |
+| GET | `/mecanicos/mapa` | map | não |
+| GET | `/mecanicos/minha-conta` | account show | sim |
+| GET | `/mecanicos/oficinas` | workshops index | não |
+| GET | `/mecanicos/oficinas/{slug}` | workshops show | não |
+| POST | `/mecanicos/oficinas/{slug}/agendamentos` | bookings store | não |
+| GET | `/mecanicos/oficinas/{slug}/avaliacoes` | workshops reviews | não |
+| POST | `/mecanicos/oficinas/{slug}/denuncias` | account reports store | sim |
+| GET | `/mecanicos/oficinas/{slug}/google` | workshops google | não |
+| GET | `/mecanicos/oficinas/{slug}/horarios` | bookings availability | não |
+| GET | `/mecanicos/oficinas/{slug}/ir/{target}` | workshops go | não |
+| DELETE | `/mecanicos/oficinas/{slug}/minha-avaliacao` | account reviews destroy | sim |
+| PUT | `/mecanicos/oficinas/{slug}/minha-avaliacao` | account reviews save | sim |
+| POST | `/mecanicos/oficinas/{slug}/toque` | workshops touch | não |
+| GET | `/mecanicos/og/cidade/{slug}` | og city | não |
+| GET | `/mecanicos/og/especialidade/{slug}` | og category | não |
+| GET | `/mecanicos/og/oficina/{slug}` | og workshop | não |
+| GET | `/mecanicos/painel` | panel mine | sim |
+| POST | `/mecanicos/painel` | panel store | sim |
+| DELETE | `/mecanicos/painel/{workshop}` | panel destroy | sim |
+| GET | `/mecanicos/painel/{workshop}` | panel show | sim |
+| PATCH | `/mecanicos/painel/{workshop}` | panel update | sim |
+| GET | `/mecanicos/painel/{workshop}/agenda/bloqueios` | panel agenda blocks | sim |
+| POST | `/mecanicos/painel/{workshop}/agenda/bloqueios` | panel agenda blocks store | sim |
+| DELETE | `/mecanicos/painel/{workshop}/agenda/bloqueios/{id}` | panel agenda blocks destroy | sim |
+| POST | `/mecanicos/painel/{workshop}/agenda/recursos` | panel agenda resources store | sim |
+| DELETE | `/mecanicos/painel/{workshop}/agenda/recursos/{id}` | panel agenda resources destroy | sim |
+| PUT | `/mecanicos/painel/{workshop}/agenda/recursos/{id}` | panel agenda resources update | sim |
+| PUT | `/mecanicos/painel/{workshop}/agenda/regras` | panel agenda rules | sim |
+| POST | `/mecanicos/painel/{workshop}/agenda/sincronizar` | panel agenda sync | sim |
+| GET | `/mecanicos/painel/{workshop}/agendamentos` | panel agenda bookings | sim |
+| POST | `/mecanicos/painel/{workshop}/agendamentos` | panel agenda bookings store | sim |
+| GET | `/mecanicos/painel/{workshop}/agendamentos/horarios` | panel agenda bookings times | sim |
+| GET | `/mecanicos/painel/{workshop}/agendamentos/{id}` | panel agenda bookings show | sim |
+| POST | `/mecanicos/painel/{workshop}/agendamentos/{id}/google` | panel agenda bookings resolve | sim |
+| POST | `/mecanicos/painel/{workshop}/agendamentos/{id}/remarcar` | panel agenda bookings reschedule | sim |
+| POST | `/mecanicos/painel/{workshop}/agendamentos/{id}/{action}` | panel agenda bookings act | sim |
+| GET | `/mecanicos/painel/{workshop}/avaliacoes` | panel reviews | sim |
+| PUT | `/mecanicos/painel/{workshop}/avaliacoes/{id}/resposta` | panel reviews reply | sim |
+| POST | `/mecanicos/painel/{workshop}/enviar` | panel submit | sim |
+| GET | `/mecanicos/painel/{workshop}/equipe` | panel team | sim |
+| POST | `/mecanicos/painel/{workshop}/equipe` | panel team invite | sim |
+| DELETE | `/mecanicos/painel/{workshop}/equipe/{id}` | panel team destroy | sim |
+| POST | `/mecanicos/painel/{workshop}/fotos` | panel photos store | sim |
+| DELETE | `/mecanicos/painel/{workshop}/fotos/{id}` | panel photos destroy | sim |
+| PATCH | `/mecanicos/painel/{workshop}/fotos/{id}` | panel photos update | sim |
+| POST | `/mecanicos/painel/{workshop}/fotos/{id}/trocar` | panel photos replace | sim |
+| GET | `/mecanicos/painel/{workshop}/google` | panel google | sim |
+| GET | `/mecanicos/painel/{workshop}/google/agendas` | panel google calendars | sim |
+| PUT | `/mecanicos/painel/{workshop}/google/agendas` | panel google calendars choose | sim |
+| GET | `/mecanicos/painel/{workshop}/google/buscar` | panel google search | sim |
+| POST | `/mecanicos/painel/{workshop}/google/concluir` | panel google finish | sim |
+| POST | `/mecanicos/painel/{workshop}/google/conectar` | panel google connect | sim |
+| GET | `/mecanicos/painel/{workshop}/google/local` | panel google place | sim |
+| PUT | `/mecanicos/painel/{workshop}/google/local` | panel google place save | sim |
+| POST | `/mecanicos/painel/{workshop}/google/reivindicar` | panel google claim | sim |
+| POST | `/mecanicos/painel/{workshop}/google/verificar` | panel google verify | sim |
+| DELETE | `/mecanicos/painel/{workshop}/google/{purpose}` | panel google disconnect | sim |
+| POST | `/mecanicos/painel/{workshop}/logo` | panel logo | sim |
+| GET | `/mecanicos/painel/{workshop}/numeros` | panel metrics | sim |
+| PUT | `/mecanicos/painel/{workshop}/ordem/{what}` | panel reorder | sim |
+| POST | `/mecanicos/painel/{workshop}/pausar` | panel pause | sim |
+| POST | `/mecanicos/painel/{workshop}/servicos` | panel services store | sim |
+| DELETE | `/mecanicos/painel/{workshop}/servicos/{id}` | panel services destroy | sim |
+| PUT | `/mecanicos/painel/{workshop}/servicos/{id}` | panel services update | sim |
+| POST | `/mecanicos/painel/{workshop}/servicos/{id}/foto` | panel services photo | sim |
+| POST | `/mecanicos/painel/{workshop}/videos` | panel videos store | sim |
+| DELETE | `/mecanicos/painel/{workshop}/videos/{id}` | panel videos destroy | sim |
+| PUT | `/mecanicos/painel/{workshop}/videos/{id}` | panel videos update | sim |
+| GET | `/mecanicos/sitemap.xml` | sitemap | não |
 
 ## Messenger
 

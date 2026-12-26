@@ -9,6 +9,7 @@ Os três sites usam **o mesmo bloco de tags, na mesma ordem**, e imagens de pré
 | noticias.daquebrada.app.br | `news-web/public/og-image.png` | fixas no `news-web/index.html` + dinâmicas por matéria, editoria e demais páginas |
 | politica.daquebrada.app.br | `politica-web/public/og-image.png` | as mesmas do portal de notícias, com `?portal=politica` |
 | botecos.daquebrada.app.br | `botecos-web/public/og-image.png` | fixas no `botecos-web/index.html` + dinâmicas por estabelecimento e por edição do concurso |
+| mecanicos.daquebrada.app.br | `mecanicos-web/public/og-image.png` | fixas no `mecanicos-web/index.html` + dinâmicas por oficina, cidade e especialidade |
 
 As imagens são geradas por `python3 scripts/generate-og-images.py`: fundo escuro, marca à esquerda, nome em duas linhas, frase e faixa amarela com o endereço. Para mudar uma frase, edite a lista `SITES` e rode de novo.
 

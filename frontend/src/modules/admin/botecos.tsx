@@ -3,7 +3,7 @@ import { API_URL } from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
 import { ErrorState } from '@/components/States'
 
-/** Peças comuns das telas do Botecos da Quebrada no painel (ADR-100). */
+/** Peças comuns das telas do Botecos (ADR-100) e do Mecânicos (ADR-102) no painel. */
 export const A = '/admin/botecos'
 export const box = 'rounded-xl bg-white p-4 ring-1 ring-black/5 dark:bg-neutral-900'
 export const btn = 'inline-flex items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50'
@@ -49,14 +49,14 @@ export function ReasonButton({ label, hint, busy, onSend, className = danger }: 
 }
 
 /** Baixa o CSV com o login da pessoa. */
-export function CsvButton({ path, name, children }: { path: string; name: string; children: ReactNode }) {
+export function CsvButton({ path, name, prefix = 'botecos', children }: { path: string; name: string; prefix?: string; children: ReactNode }) {
   const [error, setError] = useState<Error | null>(null)
   const go = async () => {
     setError(null)
     try {
       const res = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${useAuthStore.getState().token}`, Accept: 'text/csv, application/json' } })
       if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { message?: string }).message ?? 'Não foi possível gerar a planilha.')
-      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await res.blob()), download: `botecos-${name}.csv` })
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await res.blob()), download: `${prefix}-${name}.csv` })
       a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
     } catch (e) { setError(e as Error) }
   }

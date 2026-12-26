@@ -2627,3 +2627,203 @@ paths:
     post: { tags: [Botecos], summary: 'Conta a visita de uma página (soma do dia)', responses: { '200': { description: OK } } }
   /botecos/sitemap.xml:
     get: { tags: [Botecos], summary: 'Sitemap', responses: { '200': { description: OK } } }
+  /admin/mecanicos:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin overview', responses: { '200': { description: OK } } }
+  /admin/mecanicos/administradores:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin admins store', responses: { '200': { description: OK } } }
+  /admin/mecanicos/administradores/{id}:
+    delete: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin admins destroy', responses: { '200': { description: OK } } }
+  /admin/mecanicos/agendamentos:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin bookings', responses: { '200': { description: OK } } }
+  /admin/mecanicos/auditoria:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin audit', responses: { '200': { description: OK } } }
+  /admin/mecanicos/categorias:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin categories', responses: { '200': { description: OK } } }
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin categories store', responses: { '200': { description: OK } } }
+  /admin/mecanicos/categorias/ordem:
+    put: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin categories order', responses: { '200': { description: OK } } }
+  /admin/mecanicos/categorias/{id}:
+    put: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin categories update', responses: { '200': { description: OK } } }
+    delete: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin categories destroy', responses: { '200': { description: OK } } }
+  /admin/mecanicos/cidades:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin cities', responses: { '200': { description: OK } } }
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin cities store', responses: { '200': { description: OK } } }
+  /admin/mecanicos/cidades/{id}:
+    put: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin cities update', responses: { '200': { description: OK } } }
+  /admin/mecanicos/conteudo/{type}:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin content', responses: { '200': { description: OK } } }
+  /admin/mecanicos/conteudo/{type}/{id}/ocultar:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin content hide', responses: { '200': { description: OK } } }
+  /admin/mecanicos/denuncias:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin reports', responses: { '200': { description: OK } } }
+  /admin/mecanicos/denuncias/{id}:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin reports decide', responses: { '200': { description: OK } } }
+  /admin/mecanicos/integracoes:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin integrations', responses: { '200': { description: OK } } }
+  /admin/mecanicos/oficinas:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin workshops', responses: { '200': { description: OK } } }
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin workshops store', responses: { '200': { description: OK } } }
+  /admin/mecanicos/oficinas/{id}:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin workshops show', responses: { '200': { description: OK } } }
+    delete: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin workshops destroy', responses: { '200': { description: OK } } }
+  /admin/mecanicos/oficinas/{id}/decidir:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin workshops decide', responses: { '200': { description: OK } } }
+  /admin/mecanicos/oficinas/{id}/destaque:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin workshops feature', responses: { '200': { description: OK } } }
+  /admin/mecanicos/oficinas/{id}/propriedade:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin workshops ownership', responses: { '200': { description: OK } } }
+  /admin/mecanicos/relatorio.csv:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin report', responses: { '200': { description: OK } } }
+  /admin/mecanicos/usuarios:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin people', responses: { '200': { description: OK } } }
+  /mecanicos/agendamentos/{token}:
+    get: { tags: [Mecânicos], summary: 'bookings show', responses: { '200': { description: OK } } }
+  /mecanicos/agendamentos/{token}/cancelar:
+    post: { tags: [Mecânicos], summary: 'bookings cancel', responses: { '200': { description: OK } } }
+  /mecanicos/agendamentos/{token}/dados:
+    delete: { tags: [Mecânicos], summary: 'bookings erase', responses: { '200': { description: OK } } }
+  /mecanicos/agendamentos/{token}/guardar:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'account bookings attach', responses: { '200': { description: OK } } }
+  /mecanicos/agendamentos/{token}/horarios:
+    get: { tags: [Mecânicos], summary: 'bookings times', responses: { '200': { description: OK } } }
+  /mecanicos/agendamentos/{token}/remarcar:
+    post: { tags: [Mecânicos], summary: 'bookings reschedule', responses: { '200': { description: OK } } }
+  /mecanicos/avisos:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'account notices', responses: { '200': { description: OK } } }
+  /mecanicos/avisos/lidos:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'account notices read', responses: { '200': { description: OK } } }
+  /mecanicos/bairros:
+    get: { tags: [Mecânicos], summary: 'neighborhoods', responses: { '200': { description: OK } } }
+  /mecanicos/catalogo:
+    get: { tags: [Mecânicos], summary: 'catalog', responses: { '200': { description: OK } } }
+  /mecanicos/cidades/{slug}:
+    get: { tags: [Mecânicos], summary: 'cities show', responses: { '200': { description: OK } } }
+  /mecanicos/convites/{id}:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'invites answer', responses: { '200': { description: OK } } }
+  /mecanicos/inicio:
+    get: { tags: [Mecânicos], summary: 'home', responses: { '200': { description: OK } } }
+  /mecanicos/mapa:
+    get: { tags: [Mecânicos], summary: 'map', responses: { '200': { description: OK } } }
+  /mecanicos/minha-conta:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'account show', responses: { '200': { description: OK } } }
+  /mecanicos/oficinas:
+    get: { tags: [Mecânicos], summary: 'workshops index', responses: { '200': { description: OK } } }
+  /mecanicos/oficinas/{slug}:
+    get: { tags: [Mecânicos], summary: 'workshops show', responses: { '200': { description: OK } } }
+  /mecanicos/oficinas/{slug}/agendamentos:
+    post: { tags: [Mecânicos], summary: 'bookings store', responses: { '200': { description: OK } } }
+  /mecanicos/oficinas/{slug}/avaliacoes:
+    get: { tags: [Mecânicos], summary: 'workshops reviews', responses: { '200': { description: OK } } }
+  /mecanicos/oficinas/{slug}/denuncias:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'account reports store', responses: { '200': { description: OK } } }
+  /mecanicos/oficinas/{slug}/google:
+    get: { tags: [Mecânicos], summary: 'workshops google', responses: { '200': { description: OK } } }
+  /mecanicos/oficinas/{slug}/horarios:
+    get: { tags: [Mecânicos], summary: 'bookings availability', responses: { '200': { description: OK } } }
+  /mecanicos/oficinas/{slug}/ir/{target}:
+    get: { tags: [Mecânicos], summary: 'workshops go', responses: { '200': { description: OK } } }
+  /mecanicos/oficinas/{slug}/minha-avaliacao:
+    put: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'account reviews save', responses: { '200': { description: OK } } }
+    delete: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'account reviews destroy', responses: { '200': { description: OK } } }
+  /mecanicos/oficinas/{slug}/toque:
+    post: { tags: [Mecânicos], summary: 'workshops touch', responses: { '200': { description: OK } } }
+  /mecanicos/og/cidade/{slug}:
+    get: { tags: [Mecânicos], summary: 'og city', responses: { '200': { description: OK } } }
+  /mecanicos/og/especialidade/{slug}:
+    get: { tags: [Mecânicos], summary: 'og category', responses: { '200': { description: OK } } }
+  /mecanicos/og/oficina/{slug}:
+    get: { tags: [Mecânicos], summary: 'og workshop', responses: { '200': { description: OK } } }
+  /mecanicos/painel:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel mine', responses: { '200': { description: OK } } }
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel store', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel show', responses: { '200': { description: OK } } }
+    patch: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel update', responses: { '200': { description: OK } } }
+    delete: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel destroy', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/agenda/bloqueios:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel agenda blocks', responses: { '200': { description: OK } } }
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel agenda blocks store', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/agenda/bloqueios/{id}:
+    delete: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel agenda blocks destroy', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/agenda/recursos:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel agenda resources store', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/agenda/recursos/{id}:
+    put: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel agenda resources update', responses: { '200': { description: OK } } }
+    delete: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel agenda resources destroy', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/agenda/regras:
+    put: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel agenda rules', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/agenda/sincronizar:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel agenda sync', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/agendamentos:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel agenda bookings', responses: { '200': { description: OK } } }
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel agenda bookings store', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/agendamentos/horarios:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel agenda bookings times', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/agendamentos/{id}:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel agenda bookings show', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/agendamentos/{id}/google:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel agenda bookings resolve', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/agendamentos/{id}/remarcar:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel agenda bookings reschedule', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/agendamentos/{id}/{action}:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel agenda bookings act', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/avaliacoes:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel reviews', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/avaliacoes/{id}/resposta:
+    put: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel reviews reply', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/enviar:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel submit', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/equipe:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel team', responses: { '200': { description: OK } } }
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel team invite', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/equipe/{id}:
+    delete: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel team destroy', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/fotos:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel photos store', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/fotos/{id}:
+    patch: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel photos update', responses: { '200': { description: OK } } }
+    delete: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel photos destroy', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/fotos/{id}/trocar:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel photos replace', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/google:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel google', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/google/agendas:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel google calendars', responses: { '200': { description: OK } } }
+    put: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel google calendars choose', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/google/buscar:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel google search', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/google/concluir:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel google finish', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/google/conectar:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel google connect', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/google/local:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel google place', responses: { '200': { description: OK } } }
+    put: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel google place save', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/google/reivindicar:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel google claim', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/google/verificar:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel google verify', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/google/{purpose}:
+    delete: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel google disconnect', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/logo:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel logo', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/numeros:
+    get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel metrics', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/ordem/{what}:
+    put: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel reorder', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/pausar:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel pause', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/servicos:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel services store', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/servicos/{id}:
+    put: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel services update', responses: { '200': { description: OK } } }
+    delete: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel services destroy', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/servicos/{id}/foto:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel services photo', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/videos:
+    post: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel videos store', responses: { '200': { description: OK } } }
+  /mecanicos/painel/{workshop}/videos/{id}:
+    put: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel videos update', responses: { '200': { description: OK } } }
+    delete: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel videos destroy', responses: { '200': { description: OK } } }
+  /mecanicos/sitemap.xml:
+    get: { tags: [Mecânicos], summary: 'sitemap', responses: { '200': { description: OK } } }

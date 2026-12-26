@@ -26,6 +26,10 @@ PG_INT_MAX = {'unsignedTinyInteger': 32767, 'tinyInteger': 32767, 'unsignedSmall
 
 # Achados conferidos à mão na auditoria de 2026-12-13 (não são erros). Novos achados continuam aparecendo.
 REVIEWED = {
+    ('app/Domains/Mecanica/Services/GoogleAgenda.php', "coluna 'mode' não existe em google_accounts"): 'falso positivo: consulta coberta por MecanicosTest, também no PostgreSQL',
+    ('app/Http/Controllers/Api/V1/Admin/MecanicosAdminController.php', "coluna 'status' não existe em me_sync_logs"): 'falso positivo: a coluna é de me_notifications',
+    ('app/Http/Controllers/Api/V1/Admin/MecanicosAdminController.php', "coluna 'user_id' não existe em users"): 'falso positivo: a coluna é da subconsulta',
+    ('app/Http/Controllers/Api/V1/Admin/MecanicosAdminController.php', 'usa ->distinct(): confira que nenhuma coluna json entra no SELECT (json não tem igualdade no PostgreSQL)'): 'falso positivo: só ids, testado no PostgreSQL',
     ('app/Domains/Botecos/Models/Edition.php', "Edition::visits() hasMany espera 'edition_id' em mc_visits, que não existe"): 'falso positivo: a relação usa Botecos\\Models\\Visit (bt_visits); o nome curto repete o do Marceneiros',
     ('app/Domains/Botecos/Models/Entry.php', "Entry::visits() hasMany espera 'entry_id' em mc_visits, que não existe"): 'falso positivo: a relação usa Botecos\\Models\\Visit (bt_visits); o nome curto repete o do Marceneiros',
     ('app/Domains/Botecos/Models/Juror.php', "Juror::visits() hasMany espera 'juror_id' em mc_visits, que não existe"): 'falso positivo: a relação usa Botecos\\Models\\Visit (bt_visits); o nome curto repete o do Marceneiros',

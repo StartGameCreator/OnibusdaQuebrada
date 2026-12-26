@@ -215,6 +215,22 @@ return [
 
     'botecos_frontend_url' => env('BOTECOS_FRONTEND_URL', 'http://127.0.0.1:5192'),
 
+    'mecanicos_frontend_url' => env('MECANICOS_FRONTEND_URL', 'http://127.0.0.1:5193'),
+
+    // Mecânicos da Quebrada (ADR-102). Limites operacionais, sem valor comercial.
+    'mecanicos' => [
+        // Teto de consultas pagas por dia à Places API (busca no cadastro e nota do Google). 0 desliga.
+        'google_daily_limit' => (int) env('MECANICOS_GOOGLE_DAILY_LIMIT', 300),
+        // Perfil da Empresa no Google: ligar só depois de o Google aprovar o acesso às APIs
+        'business_profile_enabled' => (bool) env('MECANICOS_BUSINESS_PROFILE_ENABLED', false),
+        'max_workshops_per_owner' => 5,
+        'max_photos' => 40,
+        'max_videos' => 20,
+        'max_services' => 100,
+        'max_team' => 20,
+        'max_active_bookings' => 3,          // por telefone, na mesma oficina
+        'booking_retention_days' => 730,     // depois disso os dados do cliente são apagados do agendamento
+    ],
     // Botecos da Quebrada (ADR-100). Limites operacionais; preços de planos ficam em bt_plans.
     'botecos' => [
         'timezone' => env('BOTECOS_TIMEZONE', 'America/Sao_Paulo'),

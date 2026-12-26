@@ -9,6 +9,9 @@ use App\Domains\Gambiras\Services\GambiraListingService;
 use App\Domains\Marcenaria\Erp\AutomationService;
 use App\Domains\Marcenaria\Services\PlanService;
 use App\Domains\Marcenaria\Services\WhatsAppNotifier;
+use App\Domains\Mecanica\Services\BookingService as MechanicBookingService;
+use App\Domains\Mecanica\Services\GoogleAgenda;
+use App\Domains\Mecanica\Services\MeNotifier;
 use App\Domains\Messenger\Services\MessengerService;
 use App\Domains\News\Services\NewsWorkflow;
 use App\Domains\Notification\Models\AppNotification;
@@ -158,6 +161,11 @@ Schedule::call(fn (RideService $r) => $r->expireDue())->everyMinute()->name('mot
 Schedule::call(fn (DriverService $d) => $d->sweep())->everyFiveMinutes()->name('motorista:sweep-drivers')->withoutOverlapping();
 Schedule::command('cultura:news')->everyFifteenMinutes()->name('cultura:news')->withoutOverlapping();
 Schedule::command('cultura:news --prune')->dailyAt('04:50')->name('cultura:news-prune');
+
+// Mecânicos da Quebrada (ADR-102): espelho do Google Agenda, lembretes, pedidos sem resposta e retenção de dados
+Schedule::call(fn (GoogleAgenda $g) => $g->reconcile())->everyFiveMinutes()->name('mecanicos:google-sync')->withoutOverlapping();
+Schedule::call(fn (MechanicBookingService $b) => [$b->remind(), $b->expire()])->everyTenMinutes()->name('mecanicos:reminders')->withoutOverlapping();
+Schedule::call(fn (MechanicBookingService $b, MeNotifier $n) => [$b->purgeOld(), $n->prune()])->dailyAt('04:20')->name('mecanicos:retention');
 
 // Barbeiros da Quebrada (ADR-088): horário com sinal não pago libera a agenda; loja copia os produtos da Nuvemshop
 Schedule::call(fn (BookingService $b) => $b->expirePending())->everyFiveMinutes()->name('barbeiros:expire-pending')->withoutOverlapping();

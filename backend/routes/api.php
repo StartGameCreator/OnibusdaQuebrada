@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\Admin\GambirasModerationController;
 use App\Http\Controllers\Api\V1\Admin\GoogleSettingsController;
 use App\Http\Controllers\Api\V1\Admin\MarcenariaAdminController;
 use App\Http\Controllers\Api\V1\Admin\MarketingSettingsController;
+use App\Http\Controllers\Api\V1\Admin\MecanicosAdminController;
 use App\Http\Controllers\Api\V1\Admin\MeetingController;
 use App\Http\Controllers\Api\V1\Admin\MessengerModerationController;
 use App\Http\Controllers\Api\V1\Admin\ModerationSettingsController;
@@ -98,6 +99,10 @@ use App\Http\Controllers\Api\V1\Marceneiro\MarceneiroReportController;
 use App\Http\Controllers\Api\V1\Marceneiro\MarceneiroStockController;
 use App\Http\Controllers\Api\V1\Marceneiro\MarceneiroSupplyController;
 use App\Http\Controllers\Api\V1\Marceneiro\MarceneiroSupportController;
+use App\Http\Controllers\Api\V1\Mecanicos\MecanicosAgendaController;
+use App\Http\Controllers\Api\V1\Mecanicos\MecanicosBookingController;
+use App\Http\Controllers\Api\V1\Mecanicos\MecanicosController;
+use App\Http\Controllers\Api\V1\Mecanicos\MecanicosPanelController;
 use App\Http\Controllers\Api\V1\Messenger\MessengerController;
 use App\Http\Controllers\Api\V1\Motorista\MotoristaDriverController;
 use App\Http\Controllers\Api\V1\Motorista\MotoristaPublicController;
@@ -421,6 +426,40 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('mercadopago/callback', 'mpCallback')->middleware('throttle:30,1')->name('mp.callback');
     });
 
+    // ─── Mecânicos da Quebrada (ADR-102): oficinas, mapa, contatos, agendamento pelo site, prévia de link e sitemap ───
+    Route::prefix('mecanicos')->name('mecanicos.')->middleware('throttle:180,1,mecanicos')->group(function () {
+        Route::controller(MecanicosController::class)->group(function () {
+            Route::get('catalogo', 'catalog')->name('catalog');
+            Route::get('inicio', 'home')->name('home');
+            Route::get('cidades/{slug}', 'city')->where('slug', '[a-z0-9-]+')->name('cities.show');
+            Route::get('bairros', 'neighborhoods')->name('neighborhoods');
+            Route::get('mapa', 'map')->middleware('throttle:60,1,me-map')->name('map');
+            Route::get('oficinas', 'search')->middleware('throttle:90,1,me-workshops-index')->name('workshops.index');
+            Route::prefix('oficinas/{slug}')->where(['slug' => '[a-z0-9-]+'])->name('workshops.')->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::get('avaliacoes', 'reviews')->name('reviews');
+                Route::get('google', 'google')->middleware('throttle:20,1,me-google')->name('google');
+                Route::post('toque', 'touch')->middleware('throttle:60,1,me-touch')->name('touch');
+                Route::get('ir/{target}', 'go')->whereIn('target', ['whatsapp', 'rota', 'google', 'site', 'instagram', 'facebook', 'youtube'])->middleware('throttle:60,1,me-go')->name('go');
+            });
+            Route::get('og/oficina/{slug}', 'ogWorkshop')->where('slug', '[a-z0-9-]+')->name('og.workshop');
+            Route::get('og/cidade/{slug}', 'ogCity')->where('slug', '[a-z0-9-]+')->name('og.city');
+            Route::get('og/especialidade/{slug}', 'ogCategory')->where('slug', '[a-z0-9-]+')->name('og.category');
+            Route::get('sitemap.xml', 'sitemap')->name('sitemap');
+        });
+        Route::controller(MecanicosBookingController::class)->group(function () {
+            Route::get('oficinas/{slug}/horarios', 'availability')->where('slug', '[a-z0-9-]+')->middleware('throttle:60,1,me-bookings-availability')->name('bookings.availability');
+            Route::post('oficinas/{slug}/agendamentos', 'store')->where('slug', '[a-z0-9-]+')->middleware('throttle:20,60,me-bookings-store')->name('bookings.store');
+            Route::prefix('agendamentos/{token}')->where(['token' => '[0-9a-f]{64}'])->name('bookings.')->group(function () {
+                Route::get('/', 'track')->middleware('throttle:60,1,me-show')->name('show');
+                Route::get('horarios', 'trackAvailability')->middleware('throttle:60,1,me-times')->name('times');
+                Route::post('cancelar', 'cancel')->middleware('throttle:10,1,me-cancel')->name('cancel');
+                Route::post('remarcar', 'reschedule')->middleware('throttle:10,1,me-reschedule')->name('reschedule');
+                Route::delete('dados', 'erase')->middleware('throttle:10,1,me-erase')->name('erase');
+            });
+        });
+    });
+
     // ─── Botecos da Quebrada (ADR-100): guia público, concurso, certificados, prévia de link e sitemap ───
     Route::prefix('botecos')->name('botecos.')->middleware('throttle:180,1,botecos')->group(function () {
         Route::controller(BotecosController::class)->group(function () {
@@ -528,6 +567,79 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('meus-projetos-digitais/{orderId}/arquivos/{fileId}/link', 'link')->whereNumber('orderId')->whereUuid('fileId')->middleware('throttle:30,1')->name('digital.link');
         });
         // ERP (ADR-085): suporte da plataforma para a marcenaria
+        // ─── Mecânicos da Quebrada (ADR-102): conta do cliente e painel da oficina ───
+        Route::prefix('mecanicos')->name('mecanicos.')->group(function () {
+            Route::controller(MecanicosBookingController::class)->name('account.')->group(function () {
+                Route::get('minha-conta', 'account')->name('show');
+                Route::get('avisos', 'notices')->name('notices');
+                Route::post('avisos/lidos', 'readNotices')->name('notices.read');
+                Route::post('agendamentos/{token}/guardar', 'attach')->where('token', '[0-9a-f]{64}')->name('bookings.attach');
+                Route::put('oficinas/{slug}/minha-avaliacao', 'review')->where('slug', '[a-z0-9-]+')->middleware('throttle:10,1,me-reviews-save')->name('reviews.save');
+                Route::delete('oficinas/{slug}/minha-avaliacao', 'deleteReview')->where('slug', '[a-z0-9-]+')->name('reviews.destroy');
+                Route::post('oficinas/{slug}/denuncias', 'report')->where('slug', '[a-z0-9-]+')->middleware('throttle:10,60,me-reports-store')->name('reports.store');
+            });
+            Route::post('convites/{id}', [MecanicosPanelController::class, 'answerInvite'])->whereNumber('id')->name('invites.answer');
+            Route::prefix('painel')->name('panel.')->group(function () {
+                Route::get('/', [MecanicosPanelController::class, 'mine'])->name('mine');
+                Route::post('/', [MecanicosPanelController::class, 'create'])->middleware('throttle:10,60,me-store')->name('store');
+                Route::prefix('{workshop}')->whereNumber('workshop')->group(function () {
+                    Route::controller(MecanicosPanelController::class)->group(function () {
+                        Route::get('/', 'show')->name('show');
+                        Route::patch('/', 'update')->middleware('throttle:60,1,me-update')->name('update');
+                        Route::delete('/', 'destroy')->name('destroy');
+                        Route::post('enviar', 'submit')->name('submit');
+                        Route::post('pausar', 'pause')->name('pause');
+                        Route::post('logo', 'logo')->middleware('throttle:20,1,me-logo')->name('logo');
+                        Route::post('fotos', 'addPhoto')->middleware('throttle:60,1,me-photos-store')->name('photos.store');
+                        Route::patch('fotos/{id}', 'updatePhoto')->whereNumber('id')->name('photos.update');
+                        Route::post('fotos/{id}/trocar', 'replacePhoto')->whereNumber('id')->middleware('throttle:40,1,me-photos-replace')->name('photos.replace');
+                        Route::delete('fotos/{id}', 'deletePhoto')->whereNumber('id')->name('photos.destroy');
+                        Route::put('ordem/{what}', 'reorder')->whereIn('what', ['photos', 'videos', 'services'])->name('reorder');
+                        Route::post('videos', 'saveVideo')->middleware('throttle:30,1,me-videos-store')->name('videos.store');
+                        Route::put('videos/{id}', 'saveVideo')->whereNumber('id')->name('videos.update');
+                        Route::delete('videos/{id}', 'deleteVideo')->whereNumber('id')->name('videos.destroy');
+                        Route::post('servicos', 'saveService')->middleware('throttle:60,1,me-panel-services-store')->name('services.store');
+                        Route::put('servicos/{id}', 'saveService')->whereNumber('id')->name('services.update');
+                        Route::post('servicos/{id}/foto', 'servicePhoto')->whereNumber('id')->middleware('throttle:40,1,me-services-photo')->name('services.photo');
+                        Route::delete('servicos/{id}', 'deleteService')->whereNumber('id')->name('services.destroy');
+                        Route::get('equipe', 'team')->name('team');
+                        Route::post('equipe', 'invite')->middleware('throttle:20,60,me-team-invite')->name('team.invite');
+                        Route::delete('equipe/{id}', 'removeMember')->whereNumber('id')->name('team.destroy');
+                        Route::get('avaliacoes', 'reviews')->name('reviews');
+                        Route::put('avaliacoes/{id}/resposta', 'reply')->whereNumber('id')->name('reviews.reply');
+                        Route::get('numeros', 'metrics')->name('metrics');
+                        Route::get('google', 'google')->name('google');
+                        Route::get('google/buscar', 'googleSearch')->middleware('throttle:20,1,me-google-search')->name('google.search');
+                        Route::get('google/local', 'googlePlace')->middleware('throttle:20,1,me-google-place')->name('google.place');
+                        Route::put('google/local', 'setGooglePlace')->name('google.place.save');
+                        Route::post('google/reivindicar', 'claimGoogle')->name('google.claim');
+                        Route::post('google/conectar', 'connectGoogle')->middleware('throttle:10,1,me-google-connect')->name('google.connect');
+                        Route::post('google/concluir', 'finishGoogle')->middleware('throttle:10,1,me-google-finish')->name('google.finish');
+                        Route::get('google/agendas', 'calendars')->middleware('throttle:20,1,me-google-calendars')->name('google.calendars');
+                        Route::put('google/agendas', 'chooseCalendar')->middleware('throttle:20,1,me-google-calendars-choose')->name('google.calendars.choose');
+                        Route::post('google/verificar', 'verifyGoogle')->middleware('throttle:10,1,me-google-verify')->name('google.verify');
+                        Route::delete('google/{purpose}', 'disconnectGoogle')->whereIn('purpose', ['calendar', 'business'])->name('google.disconnect');
+                    });
+                    Route::controller(MecanicosAgendaController::class)->name('agenda.')->group(function () {
+                        Route::put('agenda/regras', 'rules')->name('rules');
+                        Route::post('agenda/recursos', 'saveResource')->name('resources.store');
+                        Route::put('agenda/recursos/{id}', 'saveResource')->whereNumber('id')->name('resources.update');
+                        Route::delete('agenda/recursos/{id}', 'deleteResource')->whereNumber('id')->name('resources.destroy');
+                        Route::get('agenda/bloqueios', 'blocks')->name('blocks');
+                        Route::post('agenda/bloqueios', 'addBlock')->name('blocks.store');
+                        Route::delete('agenda/bloqueios/{id}', 'deleteBlock')->whereNumber('id')->name('blocks.destroy');
+                        Route::post('agenda/sincronizar', 'sync')->middleware('throttle:10,1,me-sync')->name('sync');
+                        Route::get('agendamentos', 'index')->name('bookings');
+                        Route::get('agendamentos/horarios', 'availability')->name('bookings.times');
+                        Route::post('agendamentos', 'store')->middleware('throttle:60,1,me-panel-bookings-store')->name('bookings.store');
+                        Route::get('agendamentos/{id}', 'show')->whereNumber('id')->name('bookings.show');
+                        Route::post('agendamentos/{id}/remarcar', 'reschedule')->whereNumber('id')->name('bookings.reschedule');
+                        Route::post('agendamentos/{id}/google', 'resolveConflict')->whereNumber('id')->name('bookings.resolve');
+                        Route::post('agendamentos/{id}/{action}', 'act')->whereNumber('id')->whereIn('action', ['confirm', 'refuse', 'start', 'complete', 'cancel', 'no_show'])->name('bookings.act');
+                    });
+                });
+            });
+        });
         // ─── Botecos da Quebrada (ADR-100): painel do lojista e painel do jurado ───
         Route::prefix('botecos/painel')->name('botecos.panel.')->controller(BotecosPanelController::class)->group(function () {
             Route::get('/', 'mine')->name('mine');
@@ -1069,6 +1181,35 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::delete('equipe/{id}', 'memberRemove')->whereNumber('id')->name('members.destroy');
             Route::get('avaliacoes', 'reviews')->name('reviews');
             Route::post('avaliacoes/{id}/resposta', 'reviewReply')->whereNumber('id')->name('reviews.reply');
+        });
+        Route::prefix('admin/mecanicos')->name('admin.mecanicos.')->controller(MecanicosAdminController::class)->group(function () {
+            Route::get('/', 'overview')->name('overview');
+            Route::get('oficinas', 'workshops')->name('workshops');
+            Route::post('oficinas', 'createWorkshop')->middleware('throttle:30,1,me-workshops-store')->name('workshops.store');
+            Route::get('oficinas/{id}', 'workshop')->whereNumber('id')->name('workshops.show');
+            Route::delete('oficinas/{id}', 'deleteWorkshop')->whereNumber('id')->name('workshops.destroy');
+            Route::post('oficinas/{id}/decidir', 'decide')->whereNumber('id')->name('workshops.decide');
+            Route::post('oficinas/{id}/propriedade', 'ownership')->whereNumber('id')->name('workshops.ownership');
+            Route::post('oficinas/{id}/destaque', 'feature')->whereNumber('id')->name('workshops.feature');
+            Route::get('categorias', 'categories')->name('categories');
+            Route::post('categorias', 'saveCategory')->name('categories.store');
+            Route::put('categorias/ordem', 'orderCategories')->name('categories.order');
+            Route::put('categorias/{id}', 'saveCategory')->whereNumber('id')->name('categories.update');
+            Route::delete('categorias/{id}', 'deleteCategory')->whereNumber('id')->name('categories.destroy');
+            Route::get('cidades', 'cities')->name('cities');
+            Route::post('cidades', 'saveCity')->name('cities.store');
+            Route::put('cidades/{id}', 'saveCity')->whereNumber('id')->name('cities.update');
+            Route::get('conteudo/{type}', 'content')->whereIn('type', ['fotos', 'videos', 'servicos', 'avaliacoes'])->name('content');
+            Route::post('conteudo/{type}/{id}/ocultar', 'hide')->whereIn('type', ['fotos', 'videos', 'servicos', 'avaliacoes'])->whereNumber('id')->name('content.hide');
+            Route::get('denuncias', 'reports')->name('reports');
+            Route::post('denuncias/{id}', 'decideReport')->whereNumber('id')->name('reports.decide');
+            Route::get('agendamentos', 'bookings')->name('bookings');
+            Route::get('usuarios', 'people')->name('people');
+            Route::post('administradores', 'addAdmin')->middleware('throttle:30,1,me-admins-store')->name('admins.store');
+            Route::delete('administradores/{id}', 'removeAdmin')->whereNumber('id')->name('admins.destroy');
+            Route::get('integracoes', 'integrations')->name('integrations');
+            Route::get('relatorio.csv', 'report')->middleware('throttle:20,1,me-report')->name('report');
+            Route::get('auditoria', 'audit')->name('audit');
         });
         Route::prefix('admin/botecos')->name('admin.botecos.')->group(function () {
             Route::controller(BotecosAdminController::class)->group(function () {

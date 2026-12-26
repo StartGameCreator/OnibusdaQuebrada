@@ -31,6 +31,9 @@ use App\Domains\Identity\Models\User;
 use App\Domains\Marcenaria\Models\Supplier;
 use App\Domains\Marcenaria\Models\SupportTicket;
 use App\Domains\Marcenaria\Models\Workshop;
+use App\Domains\Mecanica\Models\Report as MechanicReport;
+use App\Domains\Mecanica\Models\Workshop as MechanicWorkshop;
+use App\Domains\Mecanica\Services\MeAccess;
 use App\Domains\Messenger\Models\MessengerReport;
 use App\Domains\News\Models\NewsArticle;
 use App\Domains\News\Models\NewsTip;
@@ -109,6 +112,13 @@ final class PendingWork
         }
         if (BtAccess::staff($u, 'contest')) {
             $out['boteco_entries'] = BotecoEntry::where('status', 'pending')->count();
+        }
+
+        if (MeAccess::staff($u, 'workshops')) {
+            $out['mechanic_workshops'] = MechanicWorkshop::whereIn('status', ['pending', 'reviewing'])->count();
+        }
+        if (MeAccess::staff($u, 'moderation')) {
+            $out['mechanic_reports'] = MechanicReport::where('status', 'open')->count();
         }
 
         // Redação, cultura, comercial e marcenaria

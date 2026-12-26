@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Auth;
 use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\AI\Models\AiCredential;
 use App\Domains\Identity\Models\User;
+use App\Domains\Mecanica\Services\GoogleAgenda;
 use App\Domains\Meetings\Models\GoogleAccount;
 use App\Http\Controllers\Controller;
 use App\Integrations\Gemini\GeminiException;
@@ -24,6 +25,10 @@ class GeminiOAuthController extends Controller
     public function __invoke(Request $request, GoogleOAuth $oauth, AuditLogger $audit): RedirectResponse
     {
         $st = Cache::pull('ai_oauth:'.(string) $request->query('state'));
+        // Oficinas do Mecânicos (ADR-102): conexão por oficina, concluída no painel dela
+        if (is_array($st) && str_starts_with((string) ($st['purpose'] ?? ''), 'me_')) {
+            return redirect()->away(app(GoogleAgenda::class)->receive($st, $request->string('code')->toString() ?: null, $request->filled('error')))->header('Referrer-Policy', 'no-referrer');
+        }
         $purpose = is_array($st) ? ($st['purpose'] ?? 'gemini') : 'gemini';
         $userId = is_array($st) ? ($st['user'] ?? null) : $st;
         $back = rtrim((string) config('onibus.frontend_url'), '/').($purpose === 'meet' ? '/admin/reunioes?google=' : '/admin/noticias?gemini=');

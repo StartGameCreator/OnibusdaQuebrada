@@ -33,6 +33,8 @@ final class AdServer
         'marceneiro_fornecedores' => ['card', 'offer'],
         // Botecos da Quebrada (botecos.daquebrada.app.br, ADR-100)
         'botecos_banner' => ['banner', 'card', 'offer'],
+        // Mecânicos da Quebrada (mecanicos.daquebrada.app.br, ADR-102)
+        'mecanicos_banner' => ['banner', 'card', 'offer'],
     ];
 
     /** @return array|null {type: 'own', ...} | {type: 'adsense', ...} | null */

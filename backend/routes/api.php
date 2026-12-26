@@ -48,6 +48,7 @@ use App\Http\Controllers\Api\V1\Admin\TransitLineController;
 use App\Http\Controllers\Api\V1\Admin\TvAdminController;
 use App\Http\Controllers\Api\V1\Admin\TvGridController;
 use App\Http\Controllers\Api\V1\Admin\TvSetupController;
+use App\Http\Controllers\Api\V1\Admin\TvUploadController;
 use App\Http\Controllers\Api\V1\Admin\VehicleController;
 use App\Http\Controllers\Api\V1\Advertising\AdsController;
 use App\Http\Controllers\Api\V1\Advertising\AdvertiserController;
@@ -482,6 +483,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('assistir/{token}', 'beat')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:1200,1,tv-beat')->name('beat');
         Route::post('visitas', 'visit')->middleware('throttle:300,1,tv-visit')->name('visit');
         Route::post('denuncias', 'report')->middleware('throttle:6,60,tv-report')->name('reports.store');
+        Route::post('envios/aviso', 'uploadNotice')->middleware('throttle:300,1,tv-notice')->name('uploads.notice');
         Route::get('og/programa/{slug}/{episode?}', 'ogProgram')->where(['slug' => '[a-z0-9-]+', 'episode' => '[a-z0-9-]+'])->name('og.program');
         Route::get('og/canal/{slug}', 'ogChannel')->where('slug', '[a-z0-9-]+')->name('og.channel');
         Route::get('sitemap.xml', 'sitemap')->name('sitemap');
@@ -1241,6 +1243,14 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 Route::delete('pessoas/{id}', 'destroyPerson')->whereNumber('id')->name('people.destroy');
                 Route::post('imagens/{type}/{id}', 'image')->whereIn('type', array_keys(TvImages::TYPES))->whereNumber('id')->middleware('throttle:60,1,tv-images')->name('images.store');
                 Route::delete('imagens/{type}/{id}', 'image')->whereIn('type', array_keys(TvImages::TYPES))->whereNumber('id')->name('images.destroy');
+            });
+            Route::controller(TvUploadController::class)->group(function () {
+                Route::get('envios', 'index')->name('uploads');
+                Route::post('envios', 'store')->middleware('throttle:30,60,tv-upload')->name('uploads.store');
+                Route::get('envios/{id}', 'show')->whereNumber('id')->middleware('throttle:60,1,tv-upload-show')->name('uploads.show');
+                Route::delete('envios/{id}', 'destroy')->whereNumber('id')->name('uploads.destroy');
+                Route::get('servico-de-video', 'keys')->name('video-service');
+                Route::put('servico-de-video', 'saveKeys')->middleware('throttle:20,1,tv-video-service')->name('video-service.update');
             });
             Route::controller(TvGridController::class)->group(function () {
                 Route::get('grade', 'index')->name('grid');

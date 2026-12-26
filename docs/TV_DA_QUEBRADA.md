@@ -44,10 +44,24 @@ A cada minuto o servidor confere a fonte (`tv:signal`). Três falhas seguidas ti
 | YouTube (vídeo ou ao vivo) | cola-se o link; guarda-se só o código do vídeo. O player oficial, no modo sem cookies, só carrega depois do toque em Assistir |
 | MP4 | link `https` de um domínio liberado em Configurações |
 | HLS (`.m3u8`) | link `https` de um domínio liberado; troca de qualidade quando a lista oferece |
+| Arquivo enviado pelo painel | botão Enviar arquivo de vídeo, no cadastro. O arquivo vai direto para o Bunny Stream, que devolve uma lista HLS |
 
-- **O servidor nunca guarda nem retransmite vídeo.** O arquivo vai direto da fonte para quem assiste. Por isso não há envio de MP4 pelo painel: o arquivo fica em um serviço de vídeo ou armazenamento próprio.
+- **O servidor nunca guarda nem retransmite vídeo.** O arquivo vai direto da fonte para quem assiste.
 - HLS e MP4 em outro domínio: a fonte precisa permitir acesso de outros sites (CORS).
 - Ninguém cola HTML ou código. Só endereço, conferido no servidor.
+
+## Enviar arquivo de vídeo
+
+Fica desligado até existir uma conta no serviço. Para ligar:
+
+1. Criar a conta em bunny.net e, em **Stream**, uma biblioteca de vídeo. Escolher a região de armazenamento e deixar ligadas só as qualidades usadas (360p, 720p e 1080p bastam), porque cada uma ocupa espaço.
+2. Na biblioteca, abrir **API** e copiar Video Library ID, CDN Hostname, API Key e Read-Only API Key para `/admin/tv`, aba Configurações.
+3. No mesmo lugar do Bunny, colar em **Webhook** o endereço que o painel mostra.
+4. Em **Security**, não ligar bloqueio por domínio nem autenticação por token: a Roku não informa domínio e o vídeo não tocaria.
+
+Depois disso, o botão aparece no cadastro do programa e do episódio. A tela precisa ficar aberta até o envio terminar; se a internet cair por alguns instantes, ele continua de onde parou. O vídeo pode ser salvo na hora e publicado quando ficar pronto. Vídeo sem uso se apaga em Vídeos enviados.
+
+**Preço do Bunny Stream, lido em 26/12/2026** (confirmar em bunny.net antes de contratar): US$ 0,01 por GB guardado ao mês, US$ 0,045 por GB assistido na América do Sul (ou US$ 0,005 na rede de volume), conversão padrão sem custo e mínimo de US$ 1 ao mês.
 
 ## Direito de exibição
 
@@ -79,4 +93,5 @@ Passos em `docs/CHECKLIST_VPS.md`. Resumo: `TV_FRONTEND_URL`, migração 000086,
 
 - Player e transmissão reais do YouTube, e a conferência com a chave da API: no ambiente de programação o YouTube é bloqueado e foi usado um player simulado.
 - Fonte HLS e MP4 reais de terceiros, televisores e controles remotos físicos, iPhone e iPad de verdade.
-- Envio de arquivo de vídeo pelo painel, aplicativo próprio para TV, comentários e cobrança: não fazem parte desta etapa.
+- Envio de arquivo com uma conta real do serviço de vídeo.
+- Comentários e cobrança: não fazem parte desta etapa. O app para Roku está em `docs/TV_ROKU.md`.

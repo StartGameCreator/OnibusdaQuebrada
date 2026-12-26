@@ -12,9 +12,11 @@ use App\Domains\Tv\Models\TvMedia;
 use App\Domains\Tv\Models\TvProgram;
 use App\Domains\Tv\Models\TvReport;
 use App\Domains\Tv\Models\TvStream;
+use App\Domains\Tv\Models\TvUpload;
 use App\Domains\Tv\Services\ProgramService;
 use App\Domains\Tv\Services\ScheduleService;
 use App\Domains\Tv\Services\TvPrivacy;
+use App\Domains\Tv\Services\UploadService;
 use App\Domains\Tv\Support\TvSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -511,6 +513,170 @@ class TvTest extends TestCase
         $this->getJson(self::A.'/auditoria')->assertOk()->assertJsonPath('data.0.action', 'member_removed');
         $this->getJson(self::A.'/blocos')->assertOk();
         $this->getJson(self::A.'/pessoas')->assertOk();
+    }
+
+    public function test_aplicativo_de_televisao_so_recebe_o_que_toca_nele(): void
+    {
+        $yt = $this->published(['title' => 'Só no YouTube']);
+        $file = $this->published(['title' => 'Em arquivo']);
+        $file->episodes()->first()->media->update(['provider' => 'mp4', 'ref' => 'https://videos.exemplo.com.br/a.mp4']);
+        TvBanner::create(['title' => 'Destaque do YouTube', 'image_path' => 'tv/x.webp', 'program_id' => $yt->id, 'active' => true, 'position' => 1]);
+        TvBanner::create(['title' => 'Destaque em arquivo', 'image_path' => 'tv/y.webp', 'program_id' => $file->id, 'active' => true, 'position' => 2]);
+        ProgramService::forgetCache();
+        $q = '?aparelho=roku';
+
+        $titles = fn (string $url) => collect($this->getJson(self::P.$url)->assertOk()->json('data.programs'))->pluck('title')->sort()->values()->all();
+        $this->assertSame(['Em arquivo', 'Só no YouTube'], $titles('/canais/cultura'));
+        $this->assertSame(['Em arquivo'], $titles('/canais/cultura'.$q));
+
+        // Site e televisão não dividem o cache do início
+        $hero = fn (string $x) => collect($this->getJson(self::P.'/inicio'.$x)->assertOk()->json('data.blocks'))->firstWhere('type', 'hero')['banners'];
+        $this->assertCount(2, $hero(''));
+        $this->assertSame(['Destaque em arquivo'], array_column($hero($q), 'title'));
+        $this->assertCount(2, $hero(''));
+
+        $this->getJson(self::P."/programas/{$yt->slug}{$q}")->assertNotFound();
+        $this->getJson(self::P."/programas/{$yt->slug}")->assertOk();
+        $e = $yt->episodes()->value('id');
+        $this->postJson(self::P."/assistir{$q}", ['episode' => $e])->assertNotFound();
+        $this->postJson(self::P.'/assistir', ['episode' => $e])->assertOk();
+        $this->postJson(self::P."/assistir{$q}", ['episode' => $file->episodes()->value('id')])->assertOk()->assertJsonPath('data.provider', 'mp4');
+
+        // A grade mostra tudo com a hora da emissora, mas só abre o que toca
+        Sanctum::actingAs($this->boss);
+        foreach ([[$yt, '20:00'], [$file, '21:00']] as [$p, $h]) {
+            $this->postJson(self::A.'/grade', ['program_id' => $p->id, 'starts_at' => "2027-01-04T{$h}", 'minutes' => 30])->assertCreated();
+        }
+        $g = $this->getJson(self::P."/programacao{$q}&de=2027-01-04")->assertOk()->json('data');
+        $this->assertSame([['20:00', null], ['21:00', $file->slug]], array_map(fn ($x) => [$x['time'], $x['program']], $g));
+
+        TvStream::create(['title' => 'Live no YouTube', 'provider' => 'youtube', 'ref' => 'aaaaaaaaaaa', 'status' => 'live', 'signal' => 'ok', 'starts_at' => now(), 'live_at' => now(), 'rating' => 'L', 'owner_name' => 'TV', 'rights' => 'own']);
+        ProgramService::forgetCache();
+        $this->assertCount(1, $this->getJson(self::P.'/agora')->json('data.live'));
+        $this->assertCount(0, $this->getJson(self::P."/agora{$q}")->json('data.live'));
+    }
+
+    private function videoService(): void
+    {
+        config(['services.bunny_stream' => ['library_id' => '77', 'api_key' => 'chave-da-biblioteca', 'read_key' => 'chave-de-leitura', 'cdn_host' => 'vz-abc.b-cdn.net']]);
+    }
+
+    /** Serviço de vídeo simulado: $video é o que a consulta devolve; null = não existe mais. */
+    private function fakeVideo(?array &$video): void
+    {
+        Http::fake(function ($q) use (&$video) {
+            $this->assertStringStartsWith('https://video.bunnycdn.com/library/77/videos', $q->url());
+            $this->assertSame(['chave-da-biblioteca'], $q->header('AccessKey'));
+
+            return match ($q->method()) {
+                'POST' => Http::response(['guid' => self::GUID]), 'DELETE' => Http::response(['success' => true]), default => $video === null ? Http::response([], 404) : Http::response($video)
+            };
+        });
+    }
+
+    private const GUID = '0a1b2c3d-1111-2222-3333-444455556666';
+
+    public function test_envio_de_arquivo_vai_ao_servico_e_so_publica_pronto(): void
+    {
+        // Sem as chaves, o envio fica desligado
+        Sanctum::actingAs($this->boss);
+        $this->getJson(self::A)->assertJsonPath('data.upload', null);
+        $this->postJson(self::A.'/envios', ['name' => 'show.mp4', 'size' => 1000])->assertForbidden();
+
+        $this->videoService();
+        $video = ['status' => 0, 'encodeProgress' => 0, 'length' => 0];
+        $this->fakeVideo($video);
+        $this->getJson(self::A)->assertJsonPath('data.upload.max_gb', 10);
+        $this->postJson(self::A.'/envios', ['name' => 'planilha.xlsx', 'size' => 1000])->assertStatus(422)->assertJsonPath('error', 'invalid_file');
+        $this->postJson(self::A.'/envios', ['name' => 'show.mp4', 'size' => 11 * 1024 ** 3])->assertStatus(422)->assertJsonPath('error', 'file_too_big');
+
+        $r = $this->postJson(self::A.'/envios', ['name' => 'Show na praça.MP4', 'size' => 5000])->assertCreated();
+        $id = $r->json('data.id');
+        $url = 'https://vz-abc.b-cdn.net/'.self::GUID.'/playlist.m3u8';
+        $r->assertJsonPath('data.title', 'Show na praça')->assertJsonPath('data.url', $url)->assertJsonPath('ticket.endpoint', 'https://video.bunnycdn.com/tusupload');
+        $h = $r->json('ticket.headers');
+        $exp = now()->addDay()->getTimestamp();
+        $this->assertSame(['AuthorizationSignature' => hash('sha256', '77chave-da-biblioteca'.$exp.self::GUID), 'AuthorizationExpire' => (string) $exp, 'LibraryId' => '77', 'VideoId' => self::GUID], $h);
+        $this->assertStringNotContainsString('chave-da-biblioteca', $r->getContent());
+
+        // Endereço do serviço que não foi enviado por aqui não entra
+        $this->postJson(self::A.'/programas', $this->fields(['video_url' => str_replace('0a1b', 'ffff', $url)]))->assertStatus(422)->assertJsonPath('error', 'unknown_upload');
+        $p = $this->postJson(self::A.'/programas', $this->fields(['video_url' => $url, 'duration' => null]))->assertCreated()->json('data.id');
+        TvProgram::find($p)->update(['cover_path' => 'tv/capa.webp']);
+        $publish = fn () => $this->postJson(self::A."/programas/{$p}/acao", ['action' => 'publish']);
+        $this->assertStringContainsString('terminar de ser preparado', $publish()->assertStatus(422)->json('message'));
+
+        $video = ['status' => 3, 'encodeProgress' => 40, 'length' => 0];
+        $this->getJson(self::A."/envios/{$id}")->assertOk()->assertJsonPath('data.status', 'processing')->assertJsonPath('data.progress', 40);
+        $video = ['status' => 4, 'encodeProgress' => 100, 'length' => 754, 'storageSize' => 9000];
+        $this->getJson(self::A."/envios/{$id}")->assertJsonPath('data.status', 'ready')->assertJsonPath('data.duration', 754);
+        $this->assertSame(754, TvMedia::where('ref', $url)->value('duration_seconds'));
+        $publish()->assertOk()->assertJsonPath('data.status', 'published');
+        $this->postJson(self::P.'/assistir?aparelho=roku', ['episode' => TvProgram::find($p)->episodes()->value('id')])->assertOk()->assertJsonPath('data.provider', 'hls')->assertJsonPath('data.ref', $url);
+
+        // Em uso não apaga; depois de tirar do programa, sai do serviço também
+        $this->getJson(self::A.'/envios')->assertJsonPath('data.0.used_in', 'Show da Quebrada')->assertJsonPath('meta.stored_bytes', 9000);
+        $this->deleteJson(self::A."/envios/{$id}")->assertStatus(409);
+        $this->deleteJson(self::A."/programas/{$p}")->assertSuccessful();
+        $this->deleteJson(self::A."/envios/{$id}")->assertNoContent();
+        Http::assertSent(fn ($q) => $q->method() === 'DELETE' && str_ends_with($q->url(), self::GUID));
+        $this->assertDatabaseCount('tv_uploads', 0);
+    }
+
+    public function test_aviso_do_servico_de_video_so_com_assinatura_e_varredura(): void
+    {
+        $this->videoService();
+        $video = ['status' => 2, 'encodeProgress' => 10];
+        $this->fakeVideo($video);
+        Sanctum::actingAs($this->boss);
+        $id = $this->postJson(self::A.'/envios', ['name' => 'a.mov', 'size' => 10])->assertCreated()->json('data.id');
+        $body = json_encode(['VideoLibraryId' => 77, 'VideoGuid' => self::GUID, 'Status' => 3]);
+        $send = fn (string $b, string $sig, string $v = 'v1') => $this->call('POST', self::P.'/envios/aviso', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_BUNNYSTREAM_SIGNATURE' => $sig, 'HTTP_X_BUNNYSTREAM_SIGNATURE_VERSION' => $v, 'HTTP_X_BUNNYSTREAM_SIGNATURE_ALGORITHM' => 'hmac-sha256'], $b);
+        $sig = hash_hmac('sha256', $body, 'chave-de-leitura');
+        $send($body, 'errada')->assertUnauthorized();
+        $send($body.' ', $sig)->assertUnauthorized();
+        $send($body, $sig, 'v2')->assertUnauthorized();
+        // O aviso diz "pronto", mas vale o que o serviço responde
+        $send($body, $sig)->assertNoContent();
+        $this->assertDatabaseHas('tv_uploads', ['id' => $id, 'status' => 'processing']);
+        $video = ['status' => 4, 'length' => 30];
+        app(UploadService::class)->sweep();
+        $this->assertDatabaseHas('tv_uploads', ['id' => $id, 'status' => 'ready', 'progress' => 100]);
+
+        // Envio abandonado há dois dias é apagado do serviço
+        TvUpload::whereKey($id)->update(['status' => 'uploading', 'created_at' => now()->subDays(3)]);
+        $video = ['status' => 0];
+        app(UploadService::class)->sweep();
+        $this->assertDatabaseHas('tv_uploads', ['id' => $id, 'status' => 'failed']);
+        Http::assertSent(fn ($q) => $q->method() === 'DELETE');
+    }
+
+    public function test_envio_por_colaborador_e_chaves_do_servico(): void
+    {
+        $this->videoService();
+        $video = ['status' => 0];
+        $this->fakeVideo($video);
+        Sanctum::actingAs($this->boss);
+        $mine = $this->postJson(self::A.'/envios', ['name' => 'a.mp4', 'size' => 10])->json('data.id');
+        Sanctum::actingAs($this->collab);
+        $this->getJson(self::A)->assertJsonPath('data.upload', null);
+        $this->postJson(self::A.'/envios', ['name' => 'b.mp4', 'size' => 10])->assertForbidden();
+        $this->getJson(self::A."/envios/{$mine}")->assertNotFound();
+        $this->deleteJson(self::A."/envios/{$mine}")->assertNotFound();
+        $this->getJson(self::A.'/envios')->assertOk()->assertJsonPath('meta.total', 0);
+        TvSettings::save(['contributors_upload' => true]);
+        $this->getJson(self::A)->assertJsonPath('data.upload.max_gb', 10);
+
+        Sanctum::actingAs($this->editor);
+        $this->getJson(self::A.'/servico-de-video')->assertForbidden();
+        $this->putJson(self::A.'/servico-de-video', ['values' => []])->assertForbidden();
+        Sanctum::actingAs($this->boss);
+        $this->putJson(self::A.'/servico-de-video', ['values' => ['tv_bunny_library_id' => 'abc']])->assertStatus(422);
+        $r = $this->putJson(self::A.'/servico-de-video', ['values' => ['tv_bunny_library_id' => '123', 'tv_bunny_cdn_host' => 'https://VZ-novo.b-cdn.net/', 'tv_bunny_api_key' => '11111111-2222-3333-4444-5555-secreta9']])->assertOk();
+        $this->assertStringNotContainsString('5555-secreta9', $r->getContent());
+        $this->assertSame('vz-novo.b-cdn.net', config('services.bunny_stream.cdn_host'));
+        $this->assertStringEndsWith('/api/v1/tv/envios/aviso', $r->json('data.notice_url'));
+        $this->putJson(self::A.'/servico-de-video', ['values' => [], 'clear' => ['tv_bunny_library_id', 'tv_bunny_cdn_host', 'tv_bunny_api_key']])->assertOk();
     }
 
     public function test_previa_de_link_e_sitemap(): void

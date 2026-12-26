@@ -2,6 +2,10 @@
 
 Atualizado em 26/12/2026.
 
+> **26/12/2026 — envio de vídeo pelo painel da TV (ADR-105):** botão Enviar arquivo no cadastro do programa e do episódio, lista de vídeos enviados e chaves do serviço em `/admin/tv`. Usa o Bunny Stream, que entrega o vídeo ao site e à Roku. **Desligado até criar a conta e preencher as chaves; não testado com o serviço real.** Publicar: `php artisan migrate` (000087) e build do `frontend`.
+
+> **26/12/2026 — app da TV para Roku (ADR-104):** `tv-roku/` com início, canais, programas, programação, pesquisa, ao vivo e player, lendo o mesmo painel da TV. Só mostra vídeo em MP4 ou HLS. Testado em simulador, **não testado em aparelho real**. Publicar primeiro a API na VPS (sem migração). Guia em `docs/TV_ROKU.md`.
+
 > **26/12/2026 — TV da Quebrada (ADR-103):** site novo em `tv-web/` com canais, programas, programação, transmissões ao vivo, player para YouTube, MP4 e HLS e navegação por controle remoto; painel em `/admin/tv`. YouTube real e fontes de terceiros **não testados**. Falta publicar: `php artisan migrate` (000086), papéis, `TV_FRONTEND_URL` e domínio. Guia em `docs/TV_DA_QUEBRADA.md`.
 
 > **26/12/2026 — produção atualizada:** todos os sites estão no ar com o commit `cc6d1fe`, incluindo Botecos (com as páginas das cidades) e Mecânicos, que entrou também no mosaico de todos os sites e da Lojas da Quebrada. A montagem real do servidor (Caddy do ERP na frente, Nginx na 8095), o jeito de publicar e a lista do que foi publicado estão no novo `docs/PRODUCAO_VPS.md`. Falta ligar o backup diário automático.
@@ -239,6 +243,7 @@ Ver `docs/PENDENCIAS.md`.
 - **Marceneiros — lacunas da auditoria do ERP** (ADR-085, migração 000069): importação de produtos por Excel (.xlsx) com leitor próprio (sem biblioteca, com trava contra XXE), superadmin com uso por empresa, log de segurança e suporte, e chamados de suporte da marcenaria para a plataforma. Leitor testado aqui (95 casos ok no total); `ErpSupportTest` escrito para o servidor.
 - **WhatsApp CRM com IA** (ADR-086, `whatsapp-crm/` em Python + painel `/atendimento`): até 4 atendentes num número, robô com dados reais (ônibus, pedidos do Marceneiros com telefone conferido, Jornal, dúvidas frequentes), IA opcional só para entender, fila com distribuição, funil, notas, indicadores e auditoria. Conexão por QR code (não oficial, risco de bloqueio). 13 testes Python verdes e painel testado no navegador com o simulador; **conexão real com o WhatsApp não testada** aqui.
 - **Mecânicos da Quebrada** (ADR-102, `mecanicos-web/` em mecanicos.daquebrada.app.br): oficinas no mapa, avaliações, agendamento e painéis. Pronto no código; falta publicar e ligar as chaves do Google.
+- **TV da Quebrada na Roku** (ADR-104, `tv-roku/`): app para televisores Roku. Pronto no código; falta aparelho real, vídeos em MP4 ou HLS e envio à loja.
 - **TV da Quebrada** (ADR-103, `tv-web/` em tv.daquebrada.app.br): canais, programas, grade, ao vivo e painel. Pronto no código; falta publicar e testar com o YouTube real.
 - **Botecos da Quebrada** (ADR-100, `botecos-web/` em botecos.daquebrada.app.br): guia gastronômico e concurso com jurados. Pronto no código; falta publicar.
 - **Barbeiros da Quebrada** (ADR-088, `barbeiros-web/` em barbeiros.daquebrada.app.br): marketplace de barbearias com busca por perto, agendamento com o barbeiro, fila pelo celular, sinal pelo Mercado Pago da própria barbearia (desligado até testar em sandbox), avaliações e feed de cortes; painel com agenda, fila, caixa e comissão, clientes e campanhas com aceite; loja de produtos masculinos pela Nuvemshop; superadmin com moderação. Motores testados aqui e site percorrido com API simulada; `BarbeirosTest` (8) escrito para o servidor; **Mercado Pago e Nuvemshop não testados com credenciais reais**.

@@ -20,8 +20,10 @@ use App\Integrations\Payments\UnconfiguredPaymentGateway;
 use App\Integrations\Push\NullPushSender;
 use App\Integrations\Push\PushSender;
 use App\Integrations\Push\WebPushSender;
+use App\Integrations\Tv\BunnyVideoHost;
 use App\Integrations\Tv\HttpStreamProbe;
 use App\Integrations\Tv\StreamProbe;
+use App\Integrations\Tv\VideoHost;
 use App\Integrations\WhatsApp\MetaCloudWhatsApp;
 use App\Integrations\WhatsApp\UnconfiguredWhatsApp;
 use App\Integrations\WhatsApp\WhatsAppGateway;
@@ -45,6 +47,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(ServerEventsClient::class, HttpServerEventsClient::class);
         $this->app->bind(StreamProbe::class, HttpStreamProbe::class);
+        $this->app->bind(VideoHost::class, BunnyVideoHost::class);
 
         $this->app->singleton(LivePositionStore::class, function () {
             return config('onibus.tracking.live_store') === 'memory'

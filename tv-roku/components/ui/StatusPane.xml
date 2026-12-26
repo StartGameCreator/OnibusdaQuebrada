@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="StatusPane" extends="Group">
+  <interface>
+    <field id="mode" type="string" />
+    <field id="message" type="string" />
+    <field id="action" type="string" />
+    <field id="pressed" type="boolean" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/lib/util.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/config.brs" />
+  <script type="text/brightscript" uri="pkg:/components/ui/StatusPane.brs" />
+  <children>
+    <BusySpinner id="spinner" visible="false" translation="[912,560]" />
+    <Label id="text" translation="[360,500]" width="1200" horizAlign="center" wrap="true" maxLines="4" />
+    <ButtonBar id="buttons" visible="false" />
+  </children>
+</component>

@@ -300,6 +300,7 @@ Medidas em milímetros (inteiros), dinheiro em centavos, percentuais em pontos-b
 
 ### Migração 000086 (TV da Quebrada, ADR-103)
 - Conteúdo: `tv_categories` (canais, com `parent_id` nulo, e categorias; os seis canais pedidos entram na migração), `tv_people`, `tv_media` (provedor youtube/mp4/hls + referência, duração, responsável, base do direito e prazo; nunca o arquivo), `tv_programs` (`status` draft/review/rejected/published/unpublished, `publish_at`, classificação, destaque, patrocinador), `tv_program_people`, `tv_seasons`, `tv_episodes`. Programa avulso é um programa com um episódio.
+- `tv_uploads` (000087): vídeo enviado pelo painel ao serviço externo: código no serviço, título, tamanhos, duração, situação (`uploading`, `processing`, `ready`, `failed`) e quem enviou. O arquivo nunca fica no nosso servidor.
 - Exibição: `tv_slots` (grade em UTC, sem sobreposição) e `tv_streams` (ao vivo: `status`, `signal`, `fails`, `checked_at`).
 - Site: `tv_banners`, `tv_blocks` (fileiras do início) e `tv_settings`.
 - Pessoas e números: `tv_history` e `tv_watchlist` (só de quem entrou com a conta), `tv_metrics` e `tv_visits` (somas por dia e aparelho) e `tv_reports` (texto e contato criptografados).

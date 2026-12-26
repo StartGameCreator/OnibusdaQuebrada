@@ -2,6 +2,7 @@
 
 namespace App\Domains\Tv\Models;
 
+use App\Domains\Tv\Support\TvApp;
 use App\Domains\Tv\Support\TvSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -51,6 +52,6 @@ class TvEpisode extends Model
     /** Vídeo que o público pode abrir: no ar, com mídia e dentro do prazo do direito de exibição. */
     public function scopePlayable(Builder $q): Builder
     {
-        return $q->live()->whereHas('media', fn ($m) => $m->where(fn ($x) => $x->whereNull('rights_until')->orWhere('rights_until', '>=', TvSettings::today())));
+        return $q->live()->whereHas('media', fn ($m) => $m->where(fn ($x) => $x->whereNull('rights_until')->orWhere('rights_until', '>=', TvSettings::today()))->when(TvApp::active(), fn ($x) => $x->whereIn('provider', TvApp::PROVIDERS)));
     }
 }

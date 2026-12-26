@@ -13,7 +13,7 @@ export const sub = 'rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950'
 export interface Cat { id: number; name: string; slug: string; active: boolean; children?: Cat[] }
 export interface Lists { status: Record<string, string>; stream_status: Record<string, string>; ratings: Record<string, string>; rights: Record<string, string>; icons: string[]; blocks: Record<string, string>; reasons: Record<string, string>; channels: Cat[] }
 export interface Top { title: string; slug: string | null; channel: string | null; plays: number; views: number; completes: number; average_seconds: number | null }
-export interface Overview { perms: string[]; sees_all: boolean; cards: Record<string, number>; top: Top[] | null; require_approval: boolean; media_hosts: string[]; timezone: string; today: string; lists: Lists }
+export interface Overview { perms: string[]; sees_all: boolean; cards: Record<string, number>; top: Top[] | null; require_approval: boolean; media_hosts: string[]; upload: { types: string[]; max_gb: number } | null; timezone: string; today: string; lists: Lists }
 export interface Meta { total: number; page: number; last: number }
 
 /** "2027-01-04T20:00" (já no fuso da TV) → "04/01/2027 20:00" */

@@ -28,6 +28,7 @@ class ProgramService
     {
         foreach (['home', 'catalog', 'sitemap', 'now'] as $k) {
             Cache::forget("tv:{$k}");
+            Cache::forget("tv:{$k}:app");
         }
     }
 
@@ -99,6 +100,9 @@ class ProgramService
     {
         if (($y = VideoEmbed::parse($url)) && $y['provider'] === 'youtube') {
             return $y;
+        }
+        if (! $live && ($s = app(UploadService::class)->source($url))) {
+            return $s;
         }
         try {
             $s = Source::file($url, TvSettings::get('media_hosts'));
@@ -215,7 +219,7 @@ class ProgramService
         $m = $e->media;
 
         return array_values(array_filter([! $m ? 'o vídeo' : null, $m && ! $m->owner_name ? 'o responsável pelo conteúdo' : null, $m && ! $m->rights ? 'a autorização de exibição' : null,
-            $m && $m->provider !== 'youtube' && ! $e->cover_path && ! $e->program->cover_path ? 'a capa' : null, $m?->rights_until && $m->rights_until->format('Y-m-d') < TvSettings::today() ? 'um direito de exibição que não esteja vencido' : null]));
+            $m ? app(UploadService::class)->pending($m) : null, $m && $m->provider !== 'youtube' && ! $e->cover_path && ! $e->program->cover_path ? 'a capa' : null, $m?->rights_until && $m->rights_until->format('Y-m-d') < TvSettings::today() ? 'um direito de exibição que não esteja vencido' : null]));
     }
 
     /** @return string[] */

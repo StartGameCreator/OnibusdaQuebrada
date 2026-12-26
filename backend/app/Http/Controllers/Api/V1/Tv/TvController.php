@@ -17,6 +17,8 @@ use App\Domains\Tv\Services\AudienceService;
 use App\Domains\Tv\Services\ScheduleService;
 use App\Domains\Tv\Services\TvImages;
 use App\Domains\Tv\Services\TvView;
+use App\Domains\Tv\Services\UploadService;
+use App\Domains\Tv\Support\TvApp;
 use App\Domains\Tv\Support\TvCatalog;
 use App\Domains\Tv\Support\TvSettings;
 use App\Http\Controllers\Controller;
@@ -70,14 +72,16 @@ class TvController extends Controller
     /** GET /tv/inicio — blocos na ordem do painel; fileira sem conteúdo não é enviada. */
     public function home(): JsonResponse
     {
-        return response()->json(['data' => Cache::remember('tv:home', 60, function () {
+        return response()->json(['data' => Cache::remember(TvApp::cacheKey('home'), 60, function () {
             $cards = fn ($q, int $n) => $q->limit($n)->get()->map(fn ($p) => TvView::card($p));
             $out = [];
             foreach (TvBlock::with('category')->where('active', true)->orderBy('position')->orderBy('id')->get() as $b) {
                 $row = ['type' => $b->type, 'title' => $b->title];
                 if ($b->type === 'hero') {
                     $row['banners'] = TvBanner::showing()->with(['program' => fn ($q) => $q->live()->playable()->with('category:id,slug,name')])->orderBy('position')->orderBy('id')->limit(8)->get()
-                        ->map(fn ($x) => ['title' => $x->title, 'subtitle' => $x->subtitle, 'image' => TvImages::url($x->image_path), 'program' => $x->program?->slug, 'category' => TvView::category($x->program?->category), 'rating' => $x->program?->rating]);
+                        ->map(fn ($x) => ['title' => $x->title, 'subtitle' => $x->subtitle, 'image' => TvImages::url($x->image_path), 'program' => $x->program?->slug, 'category' => TvView::category($x->program?->category), 'rating' => $x->program?->rating])
+                        // Na televisão, destaque que não leva a um vídeo que toca ali não aparece
+                        ->filter(fn ($x) => $x['program'] || ! TvApp::active())->values();
                 } elseif ($b->type !== 'live') {
                     $q = TvView::programs();
                     if ($b->type === 'popular') {
@@ -110,12 +114,12 @@ class TvController extends Controller
     /** GET /tv/agora — o que está ao vivo de verdade, o que a grade marca para agora e o que vem depois. */
     public function now(): JsonResponse
     {
-        $data = Cache::remember('tv:now', 15, function () {
+        $data = Cache::remember(TvApp::cacheKey('now'), 15, function () {
             $slot = TvSlot::with(TvView::slotWith())->where('cancelled', false)->where('starts_at', '<=', now())->where('ends_at', '>', now())->orderBy('starts_at')->first();
             $next = TvSlot::with(TvView::slotWith())->where('cancelled', false)->where('starts_at', '>', now())->orderBy('starts_at')->limit(3)->get();
-            $soon = TvStream::with('category:id,slug,name', 'program')->where('status', 'scheduled')->where('starts_at', '>', now()->subHours(6))->orderBy('starts_at')->limit(3)->get();
+            $soon = TvStream::with('category:id,slug,name', 'program')->where('status', 'scheduled')->where('starts_at', '>', now()->subHours(6))->when(TvApp::active(), fn ($q) => $q->whereIn('provider', TvApp::PROVIDERS))->orderBy('starts_at')->limit(3)->get();
 
-            return self::plain(['live' => TvStream::onAir()->with('category:id,slug,name', 'program')->orderByDesc('live_at')->get()->map(fn ($s) => TvView::stream($s)), 'on_air' => $slot ? TvView::slot($slot) : null,
+            return self::plain(['live' => TvStream::onAir()->when(TvApp::active(), fn ($q) => $q->whereIn('provider', TvApp::PROVIDERS))->with('category:id,slug,name', 'program')->orderByDesc('live_at')->get()->map(fn ($s) => TvView::stream($s)), 'on_air' => $slot ? TvView::slot($slot) : null,
                 'next' => $next->map(fn ($x) => TvView::slot($x)), 'next_live' => $soon->map(fn ($s) => TvView::stream($s))]);
         });
 
@@ -209,7 +213,7 @@ class TvController extends Controller
                 $offset = Guide::offset(now()->timestamp, $x->starts_at->timestamp, $x->ends_at->timestamp, $e->media->duration_seconds);
             }
         } else {
-            $s = TvStream::onAir()->find($d['stream']);
+            $s = TvStream::onAir()->when(TvApp::active(), fn ($q) => $q->whereIn('provider', TvApp::PROVIDERS))->find($d['stream']);
         }
         $src = $e?->media ?? $s;
         if (! $src) {
@@ -336,5 +340,14 @@ class TvController extends Controller
         });
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8', 'Cache-Control' => 'public, max-age=900']);
+    }
+
+    /** POST /tv/envios/aviso — aviso assinado do serviço de vídeo; a situação é sempre conferida lá. */
+    public function uploadNotice(Request $r, UploadService $uploads): Response
+    {
+        $h = fn (string $k) => $r->header("X-BunnyStream-Signature{$k}", '');
+        abort_unless($uploads->notice($r->getContent(), ['signature' => $h(''), 'version' => $h('-Version'), 'algorithm' => $h('-Algorithm')]), 401);
+
+        return response()->noContent();
     }
 }

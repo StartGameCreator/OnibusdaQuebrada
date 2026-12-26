@@ -15,6 +15,7 @@ use App\Domains\Tv\Services\ProgramService;
 use App\Domains\Tv\Services\TvAccess;
 use App\Domains\Tv\Services\TvImages;
 use App\Domains\Tv\Services\TvView;
+use App\Domains\Tv\Services\UploadService;
 use App\Domains\Tv\Support\TvCatalog;
 use App\Domains\Tv\Support\TvSettings;
 use App\Http\Controllers\Controller;
@@ -57,7 +58,7 @@ class TvAdminController extends Controller
             $top = array_slice($rep['programs']->all(), 0, 10);
         }
 
-        return response()->json(['data' => ['perms' => $perms, 'sees_all' => $all, 'cards' => $cards, 'top' => $top, 'require_approval' => TvSettings::get('require_approval'), 'media_hosts' => TvSettings::get('media_hosts'), 'timezone' => TvSettings::tz(), 'today' => TvSettings::today(),
+        return response()->json(['data' => ['perms' => $perms, 'sees_all' => $all, 'cards' => $cards, 'top' => $top, 'require_approval' => TvSettings::get('require_approval'), 'media_hosts' => TvSettings::get('media_hosts'), 'upload' => app(UploadService::class)->allowed($u) ? ['types' => UploadService::TYPES, 'max_gb' => TvSettings::get('upload_max_gb')] : null, 'timezone' => TvSettings::tz(), 'today' => TvSettings::today(),
             'lists' => ['status' => TvCatalog::STATUS, 'stream_status' => TvCatalog::STREAM_STATUS, 'ratings' => TvCatalog::RATINGS, 'rights' => TvCatalog::RIGHTS, 'icons' => TvCatalog::ICONS, 'blocks' => TvCatalog::BLOCKS, 'reasons' => TvCatalog::REPORT_REASONS,
                 'channels' => TvCategory::with(['children' => fn ($q) => $q->orderBy('position')])->whereNull('parent_id')->orderBy('position')->get()->map(fn ($c) => $c->only('id', 'name', 'slug', 'active') + ['children' => $c->children->map(fn ($x) => $x->only('id', 'name', 'slug', 'active'))])]]]);
     }

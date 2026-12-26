@@ -1,0 +1,14 @@
+{
+  "name": "tv-roku",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App da TV da Quebrada para televisores e aparelhos Roku (ADR-104)",
+  "scripts": {
+    "check": "bsc --project bsconfig.json --create-package=false --copy-to-staging=false",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "brighterscript": "0.73.10",
+    "jszip": "^3.10.2"
+  }
+}

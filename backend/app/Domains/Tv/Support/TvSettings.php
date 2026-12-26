@@ -18,6 +18,8 @@ final class TvSettings
         'editors_publish' => true,       // editor publica o que cadastra
         'editors_approve' => false,      // editor também aprova o que o colaborador envia
         'media_hosts' => [],             // domínios liberados para MP4 e HLS
+        'contributors_upload' => false,  // colaborador envia arquivo ao serviço de vídeo (gera custo)
+        'upload_max_gb' => 10,           // tamanho máximo por arquivo
     ];
 
     public static function all(): array

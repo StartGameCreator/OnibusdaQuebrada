@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="SearchScreen" extends="Group">
+  <interface>
+    <field id="params" type="assocarray" />
+    <field id="go" type="assocarray" alwaysNotify="true" />
+    <field id="shown" type="boolean" alwaysNotify="true" />
+    <field id="ready" type="boolean" alwaysNotify="true" />
+    <function name="takeFocus" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/lib/util.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/config.brs" />
+  <script type="text/brightscript" uri="pkg:/components/screens/SearchScreen.brs" />
+  <children>
+    <Label id="title" translation="[80,150]" text="Pesquisar" />
+    <DynamicMiniKeyboard id="keyboard" translation="[80,250]" />
+    <Label id="hint" translation="[760,262]" width="1080" wrap="true" maxLines="3" />
+    <MarkupGrid id="grid" translation="[760,250]" itemComponentName="CardItem" numColumns="3" numRows="3" itemSize="[340,262]" itemSpacing="[30,20]" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+    <Timer id="wait" duration="0.6" />
+  </children>
+</component>

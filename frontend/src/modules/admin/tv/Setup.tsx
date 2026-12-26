@@ -5,6 +5,7 @@ import { api } from '@/services/api'
 import { ErrorState, Loading } from '@/components/States'
 import { box, danger, Field, input, plain, primary } from '@/modules/admin/botecos'
 import { A, at, CategorySelect, DeleteButton, ImageField, line, Order, ProgramPicker, send, soft, sub, useAct, type Overview } from './shared'
+import { VideoService } from './Uploads'
 
 const Check = ({ label, on, set }: { label: string; on: boolean; set: (v: boolean) => void }) => <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /> {label}</label>
 const Buttons = ({ busy, onCancel }: { busy: boolean; onCancel: () => void }) => <div className="flex gap-2 sm:col-span-2"><button disabled={busy} className={primary}>{busy ? 'Salvando…' : 'Salvar'}</button><button type="button" onClick={onCancel} className={plain}>Cancelar</button></div>
@@ -245,18 +246,18 @@ export function Team() {
 
 // ------------------------------------------------------------------ configurações
 
-interface Conf { slogan: string; timezone: string; require_approval: boolean; editors_publish: boolean; editors_approve: boolean; media_hosts: string[]; youtube_check: boolean }
+interface Conf { slogan: string; timezone: string; require_approval: boolean; editors_publish: boolean; editors_approve: boolean; contributors_upload: boolean; upload_max_gb: number; media_hosts: string[]; youtube_check: boolean }
 const ZONES: [string, string][] = [['America/Sao_Paulo', 'Brasília'], ['America/Noronha', 'Fernando de Noronha'], ['America/Manaus', 'Manaus'], ['America/Cuiaba', 'Cuiabá'], ['America/Campo_Grande', 'Campo Grande'], ['America/Porto_Velho', 'Porto Velho'], ['America/Boa_Vista', 'Boa Vista'], ['America/Rio_Branco', 'Rio Branco']]
 
 export function Settings() {
   const r = useQuery({ queryKey: ['tv-admin', 'configuracoes'], queryFn: () => api<{ data: Conf }>(`${A}/configuracoes`) })
   if (r.isLoading) return <Loading />
   if (r.error) return <ErrorState error={r.error} />
-  return <SettingsForm c={r.data!.data} />
+  return <div className="space-y-4"><SettingsForm c={r.data!.data} /><VideoService /></div>
 }
 function SettingsForm({ c }: { c: Conf }) {
   const [f, setF] = useState({ ...c, hosts: c.media_hosts.join('\n') })
-  const m = useAct(() => send('configuracoes', 'PUT', { slogan: f.slogan, timezone: f.timezone, require_approval: f.require_approval, editors_publish: f.editors_publish, editors_approve: f.editors_approve, media_hosts: f.hosts.split(/[\s,]+/).filter(Boolean) }))
+  const m = useAct(() => send('configuracoes', 'PUT', { slogan: f.slogan, timezone: f.timezone, require_approval: f.require_approval, editors_publish: f.editors_publish, editors_approve: f.editors_approve, contributors_upload: f.contributors_upload, upload_max_gb: Number(f.upload_max_gb), media_hosts: f.hosts.split(/[\s,]+/).filter(Boolean) }))
   const Rule = ({ children }: { children: ReactNode }) => <div className="space-y-1">{children}</div>
   return (
     <form onSubmit={(e) => { e.preventDefault(); m.mutate(undefined) }} className={`${box} max-w-3xl space-y-4`}>
@@ -265,6 +266,8 @@ function SettingsForm({ c }: { c: Conf }) {
       <Rule><Check label="Colaborador precisa de aprovação para publicar" on={f.require_approval} set={(v) => setF({ ...f, require_approval: v })} /></Rule>
       <Rule><Check label="Editor pode publicar os programas da equipe" on={f.editors_publish} set={(v) => setF({ ...f, editors_publish: v })} /></Rule>
       <Rule><Check label="Editor também aprova o que o colaborador envia" on={f.editors_approve} set={(v) => setF({ ...f, editors_approve: v })} /><p className={soft}>Desligado, só o superadministrador aprova.</p></Rule>
+      <Rule><Check label="Colaborador pode enviar arquivo de vídeo" on={f.contributors_upload} set={(v) => setF({ ...f, contributors_upload: v })} /><p className={soft}>Cada vídeo enviado gera custo no serviço de vídeo.</p></Rule>
+      <Field label="Tamanho máximo de cada arquivo, em GB" className="max-w-xs"><input type="number" required min={1} max={100} value={f.upload_max_gb} onChange={(e) => setF({ ...f, upload_max_gb: Number(e.target.value) })} className={input} /></Field>
       <Field label="Domínios liberados para arquivos MP4 e listas HLS" hint="Um por linha, como videos.exemplo.com.br. Vale para os subdomínios. O vídeo vai direto dessa fonte para quem assiste, sem passar pelo nosso servidor, e ela precisa permitir acesso de outros sites (CORS) para HLS. YouTube já é aceito."><textarea rows={4} value={f.hosts} onChange={(e) => setF({ ...f, hosts: e.target.value })} className={input} /></Field>
       <p className="text-sm">Conferência automática de sinal do YouTube: <b>{c.youtube_check ? 'ligada' : 'desligada'}</b>.{!c.youtube_check && ' Precisa da chave da API do YouTube no servidor (YOUTUBE_API_KEY).'}</p>
       {m.error && <ErrorState error={m.error} />}

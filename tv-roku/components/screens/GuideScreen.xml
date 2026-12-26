@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="GuideScreen" extends="Group">
+  <interface>
+    <field id="params" type="assocarray" />
+    <field id="go" type="assocarray" alwaysNotify="true" />
+    <field id="shown" type="boolean" alwaysNotify="true" />
+    <field id="ready" type="boolean" alwaysNotify="true" />
+    <function name="takeFocus" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/lib/util.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/config.brs" />
+  <script type="text/brightscript" uri="pkg:/components/screens/GuideScreen.brs" />
+  <children>
+    <Label id="title" translation="[80,150]" text="Programação da TV" />
+    <ButtonBar id="days" translation="[80,240]" />
+    <MarkupList id="list" translation="[80,340]" itemComponentName="GuideItem" itemSize="[1760,148]" itemSpacing="[0,14]" numRows="4" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+    <StatusPane id="status" />
+  </children>
+</component>

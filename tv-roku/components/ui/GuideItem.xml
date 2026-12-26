@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="GuideItem" extends="Group">
+  <interface>
+    <field id="itemContent" type="node" />
+    <field id="width" type="float" />
+    <field id="height" type="float" />
+    <field id="itemHasFocus" type="boolean" />
+    <field id="listHasFocus" type="boolean" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/lib/util.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/config.brs" />
+  <script type="text/brightscript" uri="pkg:/components/ui/GuideItem.brs" />
+  <children>
+    <Rectangle id="back" color="0x18181DFF" />
+    <Label id="time" translation="[32,0]" width="150" vertAlign="center" />
+    <Rectangle id="coverBack" color="0x24242BFF" translation="[200,16]" width="206" height="116" />
+    <Poster id="cover" translation="[200,16]" width="206" height="116" loadDisplayMode="scaleToZoom" />
+    <Rectangle id="badgeBack" visible="false" />
+    <Label id="badge" />
+    <Label id="title" />
+    <Label id="sub" />
+    <Label id="action" horizAlign="right" vertAlign="center" />
+    <Poster id="ring" uri="pkg:/images/ring.9.png" visible="false" />
+  </children>
+</component>

@@ -225,7 +225,7 @@ Builds: `VITE_API_URL=https://api.daquebrada.app.br/api/v1` e `VITE_REVERB_HOST=
 
 Atualizado em 26/12/2026.
 
-> **26/12/2026 — produção atualizada:** todos os sites estão no ar com o commit `cc6d1fe`, incluindo Botecos (com as páginas das cidades) e Mecânicos, que entrou também no mosaico de todos os sites e da Lojas da Quebrada. A montagem real do servidor (Caddy do ERP na frente, Nginx na 8095), o jeito de publicar e a lista do que foi publicado estão no novo `docs/PRODUCAO_VPS.md`. Falta ligar o backup diário automático.
+> **26/12/2026 — produção atualizada:** todos os sites estão no ar com o commit `cc6d1fe`, incluindo Botecos (com as páginas das cidades) e Mecânicos, que entrou também no mosaico de todos os sites e da Lojas da Quebrada. A montagem real do servidor (Caddy do ERP na frente, Nginx na 8095), o jeito de publicar e a lista do que foi publicado estão no novo `docs/PRODUCAO_VPS.md`. O backup diário automático foi ligado (banco, arquivos privados e WhatsApp CRM, 14 dias) e a restauração foi testada; falta a cópia para outro servidor.
 
 > **26/12/2026 — Mecânicos da Quebrada (ADR-102):** site novo em `mecanicos-web/` com mapa de oficinas, filtros, avaliações, vídeos, WhatsApp e agendamento, painel da oficina e painel da equipe em `/admin/mecanicos`. Google Agenda, busca no Google e verificação pelo Perfil da Empresa prontos no código e **não testados com credenciais reais**. Precisa de `php artisan migrate` (000085), certificado e chaves. Guia em `docs/MECANICOS_DA_QUEBRADA.md`.
 
@@ -1228,8 +1228,10 @@ Para voltar: copiar o `index.container.html` do backup para dentro do container 
 ### 7. Backups
 
 - **A cada publicação**: dump do banco e mídia do WhatsApp CRM em `/var/backups/onibus-da-quebrada/` (cerca de 160 MB em 26/12). Não há limpeza automática dessa pasta.
-- **Backup diário automático: ainda não ligado.** O `daquebrada-backup.timer` descrito em `infrastructure/backup/README.md` não está instalado no servidor. Só existe o backup próprio do AzuraCast (`azuracast-backup.timer`). Ver `docs/PENDENCIAS.md`.
-- Nenhuma cópia sai da VPS ainda (`BACKUP_RCLONE_REMOTE` vazio).
+- **Backup diário automático: ligado em 26/12/2026.** `daquebrada-backup.timer` às 03:40 UTC (00:40 em Brasília), guarda 14 dias em `/var/backups/daquebrada` (pasta 700, só root): `banco-*.dump` (com `.sha256` e conferido por `pg_restore --list`), `arquivos-*.tar.gz` (arquivos privados do Laravel) e `wacrm-*.tgz` (sessão e mídia criptografada do WhatsApp CRM, pelo complemento `/etc/systemd/system/daquebrada-backup.service.d/wacrm.conf`, cópia em `infrastructure/backup/wacrm.conf`).
+- **Restauração testada em 26/12/2026**: o dump restaurado num banco separado trouxe as 416 tabelas, as 85 migrações e os usuários iguais aos de produção; o banco de teste foi apagado em seguida.
+- O AzuraCast tem o backup próprio (`azuracast-backup.timer`).
+- **Nenhuma cópia sai da VPS ainda.** Quando houver outro servidor (o Jones vai contratar um na Hostinger), configurar um remoto do rclone por SFTP e `BACKUP_RCLONE_REMOTE` em `/etc/daquebrada/backup.env`. Sem isso, a perda da VPS leva os backups junto.
 
 <!-- fonte: docs/CHECKLIST_VPS.md -->
 ## Checklist da VPS — credenciais e ajustes finais
@@ -1307,7 +1309,7 @@ VITE_REVERB_SCHEME=https
 - [ ] `php artisan storage:link`
 - [x] `php artisan horizon:install` (se ainda não publicado)
 - [x] Cron do agendador ativo (o Supervisor roda `onibus-scheduler`) — confere com `php artisan schedule:list` (deve listar `marceneiro:expire-plans`, `marceneiro:whatsapp-outbox`, `barbeiros:expire-pending` e `barbeiros:loja-sync`)
-- [ ] **Ainda não ligado no servidor (26/12):** backup diário: seguir `infrastructure/backup/README.md` (`/etc/daquebrada/backup.env` + `systemctl enable --now daquebrada-backup.timer`) e **testar uma restauração**
+- [x] Backup diário (ligado e restauração testada em 26/12/2026): seguir `infrastructure/backup/README.md` (`/etc/daquebrada/backup.env` + `systemctl enable --now daquebrada-backup.timer`) e **testar uma restauração**
 - [ ] ⚪ Cópia do backup para fora da VPS: `BACKUP_RCLONE_REMOTE`
 
 ### 6. Bateria de testes no servidor 🔴
@@ -1419,6 +1421,16 @@ sudo systemctl start daquebrada-backup.service && journalctl -u daquebrada-backu
 Opcional — `/etc/daquebrada/backup.env`: `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_RCLONE_REMOTE` (cópia fora da VPS com rclone; **recomendado**: backup só na mesma máquina não protege contra perda do servidor).
 
 Restaurar: `pg_restore --clean --no-owner -d onibus_da_quebrada banco-AAAAMMDD-HHMMSS.dump` (teste a restauração em outro banco antes de precisar dela).
+
+WhatsApp CRM (sessão e mídia criptografada em `/var/lib/wacrm`): instale o complemento `wacrm.conf` desta pasta, que acrescenta um `wacrm-*.tgz` a cada backup:
+
+```bash
+sudo mkdir -p /etc/systemd/system/daquebrada-backup.service.d
+sudo cp infrastructure/backup/wacrm.conf /etc/systemd/system/daquebrada-backup.service.d/
+sudo systemctl daemon-reload
+```
+
+A chave da mídia (`WACRM_DATA_KEY`) não vai no backup: guarde uma cópia dela fora do servidor, senão a mídia restaurada não abre.
 
 O health agent pode vigiar o timer: inclua `daquebrada-backup` na variável `TIMERS` de `health-agent.env`.
 
@@ -4511,7 +4523,7 @@ Ambiente: PHP 8.3.6 com `vendor/` instalado, `php artisan route:list`, reflexão
 
 | Item | Situação | O que falta |
 |---|---|---|
-| Produção (VPS) | Todos os sites no ar desde 26/12/2026 (commit `cc6d1fe`), atrás do Caddy do ERP | **Ligar o backup diário** (`daquebrada-backup.timer`, `infrastructure/backup/README.md`) e testar uma restauração: hoje só há o dump feito a cada publicação; cópia para fora da VPS (`BACKUP_RCLONE_REMOTE`); limpeza dos dumps antigos em `/var/backups/onibus-da-quebrada` |
+| Produção (VPS) | Todos os sites no ar desde 26/12/2026 (commit `cc6d1fe`), atrás do Caddy do ERP | Backup diário ligado e restauração testada em 26/12/2026. Falta a **cópia para fora da VPS** (`BACKUP_RCLONE_REMOTE`, outro servidor a contratar na Hostinger) e a limpeza dos dumps das publicações em `/var/backups/onibus-da-quebrada` |
 | Botecos, expansão regional (ADR-101) | Páginas das quatro cidades, concurso por município, coordenadores e indicadores prontos e testados; **no ar desde 25/12/2026** | Escolher os coordenadores (cada um entra uma vez com o Google e a equipe dá o acesso); conferir a lista de bairros de cada cidade; dizer no regulamento oficial se há prêmio por município |
 | Mecânicos da Quebrada (ADR-102) | API, site, painel da oficina e painel da equipe prontos; testes verdes no SQLite e no PostgreSQL; **no ar desde 26/12/2026** | Conferir se as quatro cidades aparecem (senão `MecanicosRegionSeeder`); dar o papel de administrador; oficina de teste de ponta a ponta; **não testados com credenciais reais**: Places API, mapa do Google, Google Agenda (precisa da verificação do aplicativo) e Perfil da Empresa (precisa da aprovação do Google); servidor de e-mail; provedor oficial para WhatsApp automático; provedor de tiles se não usar o mapa do Google |
 | Botecos da Quebrada (ADR-100) | API, site, painel do lojista, área do jurado e painel da equipe prontos; testes verdes no SQLite e fluxo percorrido no navegador com PostgreSQL; **no ar desde 25/12/2026** | Dar o papel de administrador; provedor de tiles do mapa; login real pelo Google e uma visita de teste com celular de verdade; texto oficial do regulamento e conferência da marca do concurso (parecida com "Comida di Buteco") com advogado; cobrança dos planos (hoje à mão) |

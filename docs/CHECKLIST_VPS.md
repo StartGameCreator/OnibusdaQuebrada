@@ -73,7 +73,7 @@ VITE_REVERB_SCHEME=https
 - [ ] `php artisan storage:link`
 - [x] `php artisan horizon:install` (se ainda não publicado)
 - [x] Cron do agendador ativo (o Supervisor roda `onibus-scheduler`) — confere com `php artisan schedule:list` (deve listar `marceneiro:expire-plans`, `marceneiro:whatsapp-outbox`, `barbeiros:expire-pending` e `barbeiros:loja-sync`)
-- [ ] **Ainda não ligado no servidor (26/12):** backup diário: seguir `infrastructure/backup/README.md` (`/etc/daquebrada/backup.env` + `systemctl enable --now daquebrada-backup.timer`) e **testar uma restauração**
+- [x] Backup diário (ligado e restauração testada em 26/12/2026): seguir `infrastructure/backup/README.md` (`/etc/daquebrada/backup.env` + `systemctl enable --now daquebrada-backup.timer`) e **testar uma restauração**
 - [ ] ⚪ Cópia do backup para fora da VPS: `BACKUP_RCLONE_REMOTE`
 
 ## 6. Bateria de testes no servidor 🔴

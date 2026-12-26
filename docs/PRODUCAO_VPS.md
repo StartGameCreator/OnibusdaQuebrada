@@ -90,5 +90,7 @@ Para voltar: copiar o `index.container.html` do backup para dentro do container 
 ## 7. Backups
 
 - **A cada publicação**: dump do banco e mídia do WhatsApp CRM em `/var/backups/onibus-da-quebrada/` (cerca de 160 MB em 26/12). Não há limpeza automática dessa pasta.
-- **Backup diário automático: ainda não ligado.** O `daquebrada-backup.timer` descrito em `infrastructure/backup/README.md` não está instalado no servidor. Só existe o backup próprio do AzuraCast (`azuracast-backup.timer`). Ver `docs/PENDENCIAS.md`.
-- Nenhuma cópia sai da VPS ainda (`BACKUP_RCLONE_REMOTE` vazio).
+- **Backup diário automático: ligado em 26/12/2026.** `daquebrada-backup.timer` às 03:40 UTC (00:40 em Brasília), guarda 14 dias em `/var/backups/daquebrada` (pasta 700, só root): `banco-*.dump` (com `.sha256` e conferido por `pg_restore --list`), `arquivos-*.tar.gz` (arquivos privados do Laravel) e `wacrm-*.tgz` (sessão e mídia criptografada do WhatsApp CRM, pelo complemento `/etc/systemd/system/daquebrada-backup.service.d/wacrm.conf`, cópia em `infrastructure/backup/wacrm.conf`).
+- **Restauração testada em 26/12/2026**: o dump restaurado num banco separado trouxe as 416 tabelas, as 85 migrações e os usuários iguais aos de produção; o banco de teste foi apagado em seguida.
+- O AzuraCast tem o backup próprio (`azuracast-backup.timer`).
+- **Nenhuma cópia sai da VPS ainda.** Quando houver outro servidor (o Jones vai contratar um na Hostinger), configurar um remoto do rclone por SFTP e `BACKUP_RCLONE_REMOTE` em `/etc/daquebrada/backup.env`. Sem isso, a perda da VPS leva os backups junto.

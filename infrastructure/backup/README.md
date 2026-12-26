@@ -12,4 +12,14 @@ Opcional — `/etc/daquebrada/backup.env`: `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BA
 
 Restaurar: `pg_restore --clean --no-owner -d onibus_da_quebrada banco-AAAAMMDD-HHMMSS.dump` (teste a restauração em outro banco antes de precisar dela).
 
+WhatsApp CRM (sessão e mídia criptografada em `/var/lib/wacrm`): instale o complemento `wacrm.conf` desta pasta, que acrescenta um `wacrm-*.tgz` a cada backup:
+
+```bash
+sudo mkdir -p /etc/systemd/system/daquebrada-backup.service.d
+sudo cp infrastructure/backup/wacrm.conf /etc/systemd/system/daquebrada-backup.service.d/
+sudo systemctl daemon-reload
+```
+
+A chave da mídia (`WACRM_DATA_KEY`) não vai no backup: guarde uma cópia dela fora do servidor, senão a mídia restaurada não abre.
+
 O health agent pode vigiar o timer: inclua `daquebrada-backup` na variável `TIMERS` de `health-agent.env`.

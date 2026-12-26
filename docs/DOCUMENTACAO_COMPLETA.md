@@ -27,9 +27,10 @@ O ecossistema **Daquebrada** é um conjunto de sites e apps para a periferia do 
 | botecos.daquebrada.app.br | `botecos-web/` | Botecos da Quebrada (guia gastronômico e concurso Comida de Boteco) |
 | mecanicos.daquebrada.app.br | `mecanicos-web/` | Mecânicos da Quebrada (oficinas no mapa, avaliações e agendamento) |
 | tv.daquebrada.app.br | `tv-web/` | TV da Quebrada (programas, grade e transmissões ao vivo) |
+| — | `tv-roku/` | App da TV da Quebrada para televisores Roku |
 | — | `mobile/` | App nativo do Ônibus (Capacitor) |
 
-**Números**: 86 migrações de banco, 103 decisões de arquitetura registradas (ADRs), 1471 operações de API documentadas.
+**Números**: 86 migrações de banco, 104 decisões de arquitetura registradas (ADRs), 1471 operações de API documentadas.
 
 **Situação**: todo o código está escrito; **nada foi implantado na VPS ainda**. Dependências (Composer/npm do backend) não foram instaladas no ambiente de desenvolvimento usado, então a bateria de testes do Laravel roda pela primeira vez no servidor. Já conferido fora do servidor: sintaxe de todo o PHP, motores do Marceneiros (`php scripts/marcenaria-selftest.php`), auditoria do banco (`scripts/audit-db.py`), imports (`scripts/audit-imports.mjs`) e build/tipos dos sites.
 
@@ -87,6 +88,7 @@ O ecossistema **Daquebrada** é um conjunto de sites e apps para a periferia do 
   - [Botecos da Quebrada](#botecos-da-quebrada) <small>`docs/BOTECOS_DA_QUEBRADA.md`</small>
   - [Mecânicos da Quebrada](#mecânicos-da-quebrada) <small>`docs/MECANICOS_DA_QUEBRADA.md`</small>
   - [TV da Quebrada](#tv-da-quebrada) <small>`docs/TV_DA_QUEBRADA.md`</small>
+  - [TV da Quebrada na Roku](#tv-da-quebrada-na-roku) <small>`docs/TV_ROKU.md`</small>
 - [Parte 8 — Marceneiros da Quebrada](#parte-8-marceneiros-da-quebrada)
   - [Marceneiros da Quebrada](#marceneiros-da-quebrada) <small>`docs/MARCENEIROS_DA_QUEBRADA.md`</small>
   - [ERP/PDV Marceneiros da Quebrada — arquitetura e plano de integração](#erppdv-marceneiros-da-quebrada-arquitetura-e-plano-de-integração) <small>`docs/ERP_PDV_ARQUITETURA.md`</small>
@@ -226,6 +228,8 @@ Builds: `VITE_API_URL=https://api.daquebrada.app.br/api/v1` e `VITE_REVERB_HOST=
 ## PROJECT_STATUS — Ônibus da Quebrada
 
 Atualizado em 26/12/2026.
+
+> **26/12/2026 — app da TV para Roku (ADR-104):** `tv-roku/` com início, canais, programas, programação, pesquisa, ao vivo e player, lendo o mesmo painel da TV. Só mostra vídeo em MP4 ou HLS. Testado em simulador, **não testado em aparelho real**. Publicar primeiro a API na VPS (sem migração). Guia em `docs/TV_ROKU.md`.
 
 > **26/12/2026 — TV da Quebrada (ADR-103):** site novo em `tv-web/` com canais, programas, programação, transmissões ao vivo, player para YouTube, MP4 e HLS e navegação por controle remoto; painel em `/admin/tv`. YouTube real e fontes de terceiros **não testados**. Falta publicar: `php artisan migrate` (000086), papéis, `TV_FRONTEND_URL` e domínio. Guia em `docs/TV_DA_QUEBRADA.md`.
 
@@ -464,6 +468,7 @@ Ver `docs/PENDENCIAS.md`.
 - **Marceneiros — lacunas da auditoria do ERP** (ADR-085, migração 000069): importação de produtos por Excel (.xlsx) com leitor próprio (sem biblioteca, com trava contra XXE), superadmin com uso por empresa, log de segurança e suporte, e chamados de suporte da marcenaria para a plataforma. Leitor testado aqui (95 casos ok no total); `ErpSupportTest` escrito para o servidor.
 - **WhatsApp CRM com IA** (ADR-086, `whatsapp-crm/` em Python + painel `/atendimento`): até 4 atendentes num número, robô com dados reais (ônibus, pedidos do Marceneiros com telefone conferido, Jornal, dúvidas frequentes), IA opcional só para entender, fila com distribuição, funil, notas, indicadores e auditoria. Conexão por QR code (não oficial, risco de bloqueio). 13 testes Python verdes e painel testado no navegador com o simulador; **conexão real com o WhatsApp não testada** aqui.
 - **Mecânicos da Quebrada** (ADR-102, `mecanicos-web/` em mecanicos.daquebrada.app.br): oficinas no mapa, avaliações, agendamento e painéis. Pronto no código; falta publicar e ligar as chaves do Google.
+- **TV da Quebrada na Roku** (ADR-104, `tv-roku/`): app para televisores Roku. Pronto no código; falta aparelho real, vídeos em MP4 ou HLS e envio à loja.
 - **TV da Quebrada** (ADR-103, `tv-web/` em tv.daquebrada.app.br): canais, programas, grade, ao vivo e painel. Pronto no código; falta publicar e testar com o YouTube real.
 - **Botecos da Quebrada** (ADR-100, `botecos-web/` em botecos.daquebrada.app.br): guia gastronômico e concurso com jurados. Pronto no código; falta publicar.
 - **Barbeiros da Quebrada** (ADR-088, `barbeiros-web/` em barbeiros.daquebrada.app.br): marketplace de barbearias com busca por perto, agendamento com o barbeiro, fila pelo celular, sinal pelo Mercado Pago da própria barbearia (desligado até testar em sandbox), avaliações e feed de cortes; painel com agenda, fila, caixa e comissão, clientes e campanhas com aceite; loja de produtos masculinos pela Nuvemshop; superadmin com moderação. Motores testados aqui e site percorrido com API simulada; `BarbeirosTest` (8) escrito para o servidor; **Mercado Pago e Nuvemshop não testados com credenciais reais**.
@@ -489,7 +494,7 @@ Estas regras valem para qualquer agente ou pessoa que trabalhe neste repositóri
 - Código de negócio vive em `backend/app/Domains/<Domínio>/{Models,Services,Events,Enums,Support}`.
 - Integrações externas vivem em `backend/app/Integrations/<Provedor>` e são acessadas por interfaces.
 - Controllers HTTP ficam em `backend/app/Http/Controllers/Api/V1/{Public,Auth,Operational,Admin,Network,Advertising}` e são finos.
-- Frontend organizado por módulo em `frontend/src/modules/<módulo>`. O site da rádio fica em `radio-web/`, o portal de notícias em `news-web/` e o portal de imóveis em `imoveis-web/`, os classificados em `gambiras-web/`, o portal de veículos em `carangos-web/`, a rede da cultura em `cultura-web/` o marketplace de serviços em `profissionais-web/`, os cursos em vídeo em `cursos-web/`, as coberturas de festas em `eventos-web/` o portal de política em `politica-web/` o guia gastronômico em `botecos-web/` as oficinas mecânicas em `mecanicos-web/` a TV em `tv-web/` (visual próprio de televisão) e o app de corridas em `motorista-web/` (mesma API e mesmo design; o Eventos em versão noturna; o Política é o portal de notícias com `?portal=politica` e filtros do IBGE). As pastas `messenger/` e o arquivo `ecosystem.ts` são idênticos nos doze frontends; a pasta `src/marketing/` é idêntica nos 18 sites web; `LessonContent.tsx` é idêntico em cursos-web, eventos-web e no admin. Veículos e imóveis não entram no Gambiras; peças e acessórios não entram no Carangos. No Carangos, a placa completa nunca é pública (só o final) e nenhuma taxa de juros ou preço de referência é inventado: FIPE só vem da integração configurada, e o simulador usa a taxa informada por quem simula. `news-web/src/components/Markdown.tsx` e `frontend/src/modules/news/Markdown.tsx` devem ficar idênticos.
+- Frontend organizado por módulo em `frontend/src/modules/<módulo>`. O site da rádio fica em `radio-web/`, o portal de notícias em `news-web/` e o portal de imóveis em `imoveis-web/`, os classificados em `gambiras-web/`, o portal de veículos em `carangos-web/`, a rede da cultura em `cultura-web/` o marketplace de serviços em `profissionais-web/`, os cursos em vídeo em `cursos-web/`, as coberturas de festas em `eventos-web/` o portal de política em `politica-web/` o guia gastronômico em `botecos-web/` as oficinas mecânicas em `mecanicos-web/` a TV em `tv-web/` (visual próprio de televisão), o app da TV para Roku em `tv-roku/` e o app de corridas em `motorista-web/` (mesma API e mesmo design; o Eventos em versão noturna; o Política é o portal de notícias com `?portal=politica` e filtros do IBGE). As pastas `messenger/` e o arquivo `ecosystem.ts` são idênticos nos doze frontends; a pasta `src/marketing/` é idêntica nos 18 sites web; `LessonContent.tsx` é idêntico em cursos-web, eventos-web e no admin. Veículos e imóveis não entram no Gambiras; peças e acessórios não entram no Carangos. No Carangos, a placa completa nunca é pública (só o final) e nenhuma taxa de juros ou preço de referência é inventado: FIPE só vem da integração configurada, e o simulador usa a taxa informada por quem simula. `news-web/src/components/Markdown.tsx` e `frontend/src/modules/news/Markdown.tsx` devem ficar idênticos.
 - O AzuraCast é um sistema externo em containers próprios: integrar só pela API (`app/Integrations/AzuraCast`), nunca editar o banco dele.
 
 ### Regras invioláveis
@@ -532,6 +537,7 @@ Estas regras valem para qualquer agente ou pessoa que trabalhe neste repositóri
 28. **Botecos da Quebrada** (`botecos-web/`, ADR-100, tabelas `bt_*`): ficha de jurado enviada nunca muda, só é anulada com motivo (HMAC encadeado, `EvaluationService::verify`); nota individual e comentário de jurado nunca saem na API pública nem no painel do lojista; jurado não avalia estabelecimento próprio; conta nova de nota, desempate ou horário vai para `Engine/Scoring` ou `Engine/Hours` com caso feito à mão em `tests/Botecos/engine_cases.php` (`php scripts/botecos-selftest.php`). WhatsApp só por redirecionamento do servidor; responsável, e-mail e razão social só para o dono e a equipe; posição do visitante não é guardada e a do jurado vira só distância. Link do Google Meu Negócio não dá acesso à conta. Destaque pago sempre "Patrocinado"; preço de plano só no banco, sem cobrança simulada. Permissão da equipe em `BtCatalog::PERMS`. Região (ADR-101): cidade atendida só em `bt_cities`, pelo painel, nunca fixa no código; todo estabelecimento tem município e bairro; tela nova de primeiro nível no `botecos-web` entra em `BtRegion::RESERVED` e na lista do nginx; critérios, pesos e desempate são da edição, iguais em todos os municípios; coordenador municipal passa por `BtAccess::scope`/`handles`, só na própria cidade, e nunca vê nota nem muda regra, resultado ou prêmio.
 29. **Mecânicos da Quebrada** (`mecanicos-web/`, ADR-102, tabelas `me_*`): toda rota do painel passa por `MeAccess::workshop()` com a permissão (`MeCatalog::MEMBER_PERMS`) e filtra pela oficina; permissão da equipe em `MeCatalog::PERMS`. Horário só pelo motor `Engine/Slots`, dentro de transação com trava na oficina; o banco é a fonte da verdade, falha do Google nunca derruba nem confirma agendamento, e mudança feita no Google vira conflito para a pessoa decidir. Do Google só se guarda o Place ID; nota do Google só ao vivo, só com o mapa do Google, nunca somada à interna nem posta no schema.org. "Propriedade comercial verificada" só pela API do Perfil da Empresa ou por documento conferido pela equipe com o motivo registrado; escolher o lugar na busca nunca verifica. Tokens OAuth criptografados e por oficina. WhatsApp só por redirecionamento do servidor; dados do cliente do agendamento só para a oficina. Vídeo só YouTube pelo código. Aviso só é "enviado" quando o provedor aceita. Conta nova de horário, nota ou distância vai para `app/Domains/Mecanica/Engine` com caso feito à mão em `tests/Mecanica/engine_cases.php` (`php scripts/mecanicos-selftest.php`).
 30. **TV da Quebrada** (`tv-web/`, ADR-103, tabelas `tv_*`): "Ao vivo" só para transmissão ligada e com sinal na fonte (`TvStream`, conferida por `tv:signal`); programa gravado na grade é "No ar agora", e nunca simular live. O servidor não guarda nem retransmite vídeo: só provedor + referência pelo `Engine/Source`; MP4 e HLS só de domínio liberado pelo superadministrador; nunca HTML colado. Player do YouTube só depois do toque. Publicar exige responsável e base do direito de exibição; autorização vencida tira do ar. Permissão da equipe em `TvCatalog::PERMS`, publicação e aprovação só por `TvAccess`; transmissões, canais, banners, início, equipe e configurações só do superadministrador. Audiência só em somas do dia, sem IP nem pessoa. Tela nova de primeiro nível no `tv-web` entra em `TvCatalog::RESERVED` e na lista do nginx. Tudo funciona pelas setas (`app/remote.ts`), com foco visível. Conta nova de grade, fonte ou audiência vai para `Engine/` com caso em `tests/Tv/engine_cases.php` (`php scripts/tv-selftest.php`).
+31. **App da TV para Roku** (`tv-roku/`, ADR-104): só lê a API pública da TV, sempre por `api()` com `?aparelho=roku`; o que toca no app é decidido no servidor (`TvApp`), só MP4 e HLS. Nunca tentar tocar nem abrir o YouTube no app (regra da Roku) nem mostrar cartão que não toca. Sem login, sem dado pessoal enviado; histórico e lista só no aparelho. Mesma regra de "Ao vivo" e "No ar agora" da regra 30. Pacote até 4 MB; `npm run check` verde; subir `build_version` a cada envio. Exigência nova da Roku se confere em developer.roku.com, com a data no `docs/TV_ROKU.md`. Senha de assinatura e do aparelho nunca no repositório.
 
 # Parte 3 — Arquitetura e decisões (ADRs)
 
@@ -667,6 +673,7 @@ flowchart LR
 - **ADR-087** Site central `daquebrada.app.br` (`hub-web/`) com login central. Site institucional em páginas (Início, Sobre, Serviços por área, Uma conta para tudo, Minha conta), com visual suave (fundo creme, amarelo só de destaque, mesma marca), cada página leva à seguinte; notícias e rádio ao vivo pelas APIs públicas só na área Informação. Login: Google com `?app=hub`; a ida para outro site já conectado usa `POST /auth/handoff {app}`, que gera o mesmo código de uso único do login (lista fechada `GoogleAuthController::FRONTS`, sem URL vinda do navegador, sem `hub`/app nativo, auditado `identity.handoff`) e manda para `/auth/retorno` do site, que já existia em todos — nenhum site foi alterado. `POST /auth/logout-all` encerra todos os tokens (auditado). A lista de destinos do login passou a ser uma constante (`FRONTS`), com o mesmo comportamento de antes. Nginx com `www` → raiz e CSP restrita à API.
 - **ADR-088** Barbeiros da Quebrada (`barbeiros.daquebrada.app.br`, `barbeiros-web/`, domínio `App\Domains\Barbearia`, tabelas `bb_*`, migração 000070). Marketplace de barbearias com agendamento (motor puro de horários livres em minutos do dia, fuso America/Sao_Paulo, reserva com `lockForUpdate` no barbeiro), fila pelo celular por token de 24 caracteres, caixa com comissão (desconto rateado, comissão arredondada para baixo) e fechamento do dia, clientes e campanhas só dentro do site e só para quem aceitou ofertas (`bb_follows.offers`, limite 4 a cada 30 dias), avaliações e feed de cortes (selo verificado por atendimento concluído; 3 denúncias escondem). Sinal pelo Mercado Pago com OAuth de cada barbearia (Checkout Pro com o token dela, taxa da plataforma zero, aprovação só por webhook assinado + consulta de `/v1/payments/{id}`), desligado por `BARBEARIA_CHECKOUT_ENABLED=false`. Loja de produtos masculinos por app Nuvemshop da plataforma (`read_products`, API 2025-03, cópia em `bb_store_products` a cada 30 min, compra feita na Nuvemshop pelo `canonical_url`; a Storefront API foi descartada por depender de liberação manual). Superadmin em `/admin/barbeiros` sem acesso a agenda, caixa ou clientes das barbearias.
 - **ADR-102** Mecânicos da Quebrada (`mecanicos.daquebrada.app.br`, `mecanicos-web/`, domínio `App\Domains\Mecanica`, tabelas `me_*`, migração 000085, papel `mechanic_admin`). Um frontend com site e painel da oficina; a equipe usa o `/admin` único. Agenda com o banco como fonte da verdade: motor puro `Engine/Slots`, trava da oficina na transação e chave de repetição no pedido; o Google Agenda entra como leitura de ocupado e cópia dos eventos, com fila de reenvio e conflito decidido pela pessoa. O login do Google da pessoa continua separado da autorização da agenda da oficina: mesmo cliente OAuth e mesmo endereço de retorno, com consentimento próprio, estado de uso único e conclusão feita por quem começou. Escopos mínimos `calendar.events.owned` e `calendar.calendarlist.readonly`. Do Places só fica o Place ID, porque os termos não deixam guardar o resto; a nota do Google só aparece com o mapa do Google pelo mesmo motivo, e sem a chave de navegador o mapa é MapLibre com OpenStreetMap. Verificação de propriedade só pelo Perfil da Empresa (desligada até o Google aprovar o acesso) ou por documento conferido pela equipe. Acompanhamento sem conta por link com HMAC. Descartado: iframe do Google Maps com a nota, raspagem de avaliações e mensagem automática de WhatsApp sem provedor oficial.
+- **ADR-104** App da TV para Roku (`tv-roku/`, BrightScript e SceneGraph, sem biblioteca de terceiros no pacote). Usa a mesma API pública da TV com `?aparelho=roku`: `Support\TvApp` filtra tudo (início, canais, busca, grade, ao vivo) para o que toca no app, só MP4 e HLS, com cache separado, porque a Roku não oferece player do YouTube e proíbe abrir outro app. A API passou a mandar `time` pronto no fuso da TV, pois o aparelho não converte fuso de outra região, e `playable` na transmissão. Descartados: Direct Publisher (encerrado pela Roku), plataformas prontas pagas e um app que só espelha o site (a Roku não tem navegador). Histórico e lista ficam no aparelho; não há login no app.
 - **ADR-103** TV da Quebrada (`tv.daquebrada.app.br`, `tv-web/`, domínio `App\Domains\Tv`, tabelas `tv_*`, migração 000086, papéis `tv_editor` e `tv_contributor`). O servidor guarda só o endereço do vídeo (provedor + referência, conferidos por `Engine\Source`) e nunca hospeda nem retransmite: YouTube pelo player oficial sem cookies, carregado só depois do toque; MP4 e HLS só em `https` e de domínio liberado pelo superadministrador (`media_hosts`). "Ao vivo" exige transmissão ligada e sinal na fonte, conferido a cada minuto por `StreamProbe` (interface; YouTube Data API ou lista HLS); três falhas tiram o selo. A grade de gravados diz "No ar agora", nunca "Ao vivo". Horários em UTC no banco e fuso da emissora em `tv_settings`. Publicar exige responsável e base do direito de exibição, com prazo opcional que tira do ar. Audiência por somas do dia, com token de reprodução e tempo medido pelo servidor, sem IP nem pessoa. Canais ficam no primeiro nível do endereço: `TvCatalog::RESERVED` guarda os nomes das telas, repetidos no Nginx. As rotas públicas da TV saem do limite geral da API (120 por minuto por IP), porque nas operadoras de celular muita gente usa o mesmo IP, e têm limites próprios. A CSP do site aceita `https:` em `media-src` e `connect-src`, já que os domínios de vídeo são do painel; em troca, `script-src` só acrescenta `www.youtube.com`. Navegação por setas própria (`app/remote.ts`), sem biblioteca. Rejeitado: envio de arquivo de vídeo para a VPS, simular transmissão e plugin de TV.
 - **ADR-089** Integrações de marketing (`/admin/marketing`, só superadmin). Google (GA4, Measurement Protocol, Tag Manager, Google Ads, AdSense, arquivo do Search Console), Microsoft (Clarity, UET, BingSiteAuth.xml), Meta (Pixel, token da API de Conversões, código de teste), TikTok (Pixel, Events API, código de teste), Pinterest, LinkedIn e X. Valores na mesma `integration_settings` (criptografados, grupo `marketing` em `IntegrationSettings::KEYS`), aplicados ao `config('marketing.*')` por cima do .env; catálogo em `App\Domains\Marketing\Support\MarketingCatalog`. Os sites recebem só IDs públicos por `GET /marketing/tags/{site}`, separados em `analytics` e `marketing`; o componente `src/marketing/` (idêntico em todos os sites) só carrega cada categoria depois do consentimento, guardado no cookie `dq_consent` do domínio `.daquebrada.app.br` (vale para todos os sites), nunca nas rotas excluídas (painéis, telas operacionais, login, links com token) e manda as páginas sem query string. Verificação de propriedade: arquivo HTML do Google e `BingSiteAuth.xml` servidos pelo nginx de cada site via API; meta tags não, porque os robôs não executam o JavaScript dos sites (DNS TXT é o caminho recomendado). Tokens de servidor só são usados, por ora, no "Testar conexão" (evento único com código de teste e `external_id` fixo, `App\Integrations\Marketing\HttpServerEventsClient`); eventos de conversão pelo servidor ficam pendentes. O aviso único substitui o antigo `ConsentBanner` do app do Ônibus (o AdSense continua só com consentimento de publicidade).
 - **ADR-101** Expansão regional do Botecos (migração 000084). Estado → município → bairro → estabelecimento, usando os municípios do IBGE e os bairros já existentes; `bt_cities` só diz onde o Botecos atua, com o endereço da página, e cidade nova entra pelo painel. Cidade e bairro são obrigatórios para enviar o cadastro; bairro digitado fora da lista entra na lista oficial quando a equipe aprova. Página da cidade em `/{slug}`, com os nomes das telas reservados (`BtRegion::RESERVED`, repetidos no nginx). Edição sem cidade marcada vale para todas as ligadas. A ficha, os pesos e o desempate são da edição, nunca do município, para a nota ser comparável; a classificação por município é um recorte da mesma conta, congelado com o resultado. Coordenador municipal é o papel `boteco_coordinator` ligado ao município em `role_user.municipality_id`, sem tabela nova: cuida de cadastros, visitas, reportagens e eventos da própria cidade, e não vê notas nem mexe em regra, resultado ou prêmio. Reportagens e eventos reaproveitam Notícias (editoria Gastronomia) e Eventos, com a revisão de cada um; as pautas dos leitores, que têm contato, ficam só com a redação. Visualizações das páginas são contadas no servidor por dia (`bt_page_views`), sem dado do visitante. Descartado: um subdomínio por cidade.
@@ -1355,6 +1362,7 @@ VITE_REVERB_SCHEME=https
 - [ ] Dar os papéis em `/admin/tv`, aba Equipe
 - [ ] Publicar o primeiro programa com vídeo do YouTube, assistir no computador, no celular e em uma televisão, e mandar o link no WhatsApp para ver a prévia
 - [ ] Fazer uma live de teste não listada, ligar e encerrar pelo painel
+- [ ] App Roku (ADR-104): publicar a API com `?aparelho=roku` (sem migração), limpar o cache da aplicação e abrir `https://api.daquebrada.app.br/api/v1/tv/inicio?aparelho=roku`. O app não fica na VPS
 
 #### Mecânicos da Quebrada (ADR-102), nesta ordem
 - [x] Conferir que `mecanicos.daquebrada.app.br` já resolve para o IP da VPS (o DNS foi registrado) e ampliar o certificado (no servidor: domínio acrescentado na linha do Caddyfile, 26/12)
@@ -3261,7 +3269,90 @@ Passos em `docs/CHECKLIST_VPS.md`. Resumo: `TV_FRONTEND_URL`, migração 000086,
 
 - Player e transmissão reais do YouTube, e a conferência com a chave da API: no ambiente de programação o YouTube é bloqueado e foi usado um player simulado.
 - Fonte HLS e MP4 reais de terceiros, televisores e controles remotos físicos, iPhone e iPad de verdade.
-- Envio de arquivo de vídeo pelo painel, aplicativo próprio para TV, comentários e cobrança: não fazem parte desta etapa.
+- Envio de arquivo de vídeo pelo painel, comentários e cobrança: não fazem parte desta etapa. O app para Roku está em `docs/TV_ROKU.md`.
+
+<!-- fonte: docs/TV_ROKU.md -->
+## TV da Quebrada na Roku
+
+App para televisores e aparelhos Roku (`tv-roku/`, ADR-104). Lê os mesmos programas, canais, grade e transmissões do painel `/admin/tv`: publicou no painel, aparece na televisão. Não precisa atualizar o app para trocar conteúdo.
+
+### O que aparece no app
+
+A Roku não tem player do YouTube para outros apps e proíbe mandar a pessoa para o app do YouTube. Por isso o app só mostra vídeo em **MP4 ou HLS**. Programa que só tem YouTube continua no site e não aparece no app, em vez de aparecer e não tocar.
+
+| Tela | O que faz |
+|---|---|
+| Início | o cartão em foco aparece grande no alto; embaixo, "Na TV agora", as fileiras do painel, Continuar assistindo e Minha lista |
+| Canal | programas do canal, com filtro por categoria |
+| Programa | Assistir ou Continuar, Ver do começo, Pôr na minha lista, temporadas e parecidos |
+| Programação | hoje e os próximos seis dias |
+| Pesquisar | teclado da Roku, que também aceita voz |
+| Vídeo | controles da própria Roku, volta ao ponto onde parou, emenda no próximo episódio |
+
+- "Ao vivo" e "No ar agora" seguem a mesma regra do site: ao vivo só com transmissão ligada e com sinal.
+- Programa de 18 anos pede confirmação antes de tocar.
+- O app não pede cadastro. Histórico e lista ficam só no aparelho, com botão para apagar em Sobre. A audiência entra na mesma conta do site, sem saber quem assistiu.
+
+### Instalar na sua TV para testar
+
+1. No controle da Roku: **Início 3 vezes, Cima 2 vezes, Direita, Esquerda, Direita, Esquerda, Direita**.
+2. Anote o endereço da tela, ative o modo desenvolvedor, aceite os termos e crie uma senha. A TV reinicia.
+3. No computador ou celular **no mesmo Wi-Fi**, abra o endereço no navegador. Usuário `rokudev`, senha a que você criou.
+4. Em Upload, escolha `tv-da-quebrada.zip` e toque em Install. O app abre sozinho.
+
+Só cabe um app de teste por aparelho; instalar de novo troca o anterior.
+
+#### O que conferir na TV
+
+- [ ] Abrir, andar por todas as telas e voltar; Voltar no início fecha o app
+- [ ] Vídeo gravado: pausar, avançar, sair e continuar de onde parou
+- [ ] Vídeo HLS e uma transmissão ao vivo de verdade
+- [ ] Série: passar sozinho para o próximo episódio
+- [ ] Pesquisa por voz
+- [ ] Tirar a internet no meio do vídeo e na abertura
+- [ ] Link direto com o app aberto (Deep Linking Tester da Roku); no simulador só foi testado na abertura
+- [ ] Aparelho Roku simples, com pouca memória
+
+### Publicar
+
+**Beta** (sem análise da Roku): no painel do desenvolvedor, criar um app Beta e enviar o pacote. Vale 120 dias, com até 20 pessoas convidadas por e-mail. Serve para testar em casa de outras pessoas.
+
+**Loja**: app público, com a análise automática e a certificação da Roku. Antes de enviar é preciso ter:
+
+- programas com MP4 ou HLS no ar, com direito de exibição;
+- **miniaturas de avanço (trick play) nos vídeos com mais de 15 minutos**: exigência da Roku, ainda não feita. Depende do serviço de vídeo escolhido;
+- política de privacidade em `tv.daquebrada.app.br/privacidade` no ar;
+- a lista acima conferida em um aparelho real.
+
+O pacote assinado é gerado no próprio aparelho Roku (Packager). **Guarde a senha da assinatura**: sem ela não dá para atualizar o app.
+
+#### Textos e imagens da loja
+
+- **Nome:** TV da Quebrada
+- **Descrição curta (até 300):** A televisão da nossa comunidade: shows, notícias locais, cultura, lazer, turismo, gastronomia e moda da região, com programas gravados e transmissões ao vivo.
+- **Descrição longa:** A TV da Quebrada reúne o que acontece perto de você: shows e bandas locais, noticiário da região, passeios, bares e restaurantes, moda e a cultura feita aqui. Escolha um canal, veja a programação do dia, continue de onde parou e monte a sua lista. É grátis e não pede cadastro.
+- **Imagens:** pôster de 540x405 (o mesmo desenho de `images/icon_fhd.png`) e até seis telas de 1920x1080, tiradas da televisão com conteúdo real.
+
+### Links diretos (pesquisa e voz da Roku)
+
+| `mediaType` | `contentId` | Resultado |
+|---|---|---|
+| `movie`, `episode`, `shortFormVideo`, `tvSpecial` | número do episódio | toca o vídeo |
+| `series` | endereço do programa (`jornal-da-quebrada`) | toca o episódio certo para a pessoa |
+| `season` | endereço do programa | abre a página do programa |
+| `live`, `liveFeed` | número da transmissão | toca, se estiver no ar |
+
+Endereço que não existe leva ao início.
+
+### Para programar
+
+- `npm ci`, `npm run check` (compilador BrighterScript) e `npm run build` (gera `dist/tv-da-quebrada.zip`; falha acima de 4 MB). `TV_API_URL=http://IP:8000/api/v1 npm run build` aponta para outra API. A CI roda os três.
+- Toda chamada passa por `api()` em `components/lib/api.brs`, que envia `?aparelho=roku`. No servidor, `TvApp` filtra o que toca no app e separa o cache.
+- Tela nova: componente em `components/screens` com `params`, `go`, `ready`, `shown` e `takeFocus`, aberta por `MainScene`.
+- Antes de cada envio, subir `build_version` no `manifest`.
+- Ícones e telas de abertura: `python3 scripts/images.py`. Fonte Inter, licença em `fonts/LICENCA-Inter.txt`.
+
+Fontes consultadas em 26/12/2026: developer.roku.com (certificação, manifesto, links diretos, publicação e preparo do aparelho).
 
 # Parte 8 — Marceneiros da Quebrada
 
@@ -4472,6 +4563,13 @@ Os testes Python cobrem:
 
 Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (MySQL ausente) · **Sem `vendor/` e sem `node_modules/`** (decisão do responsável).
 
+### 26/12/2026 — App da TV para Roku (ADR-104)
+
+- Backend: nenhuma rota nova; `?aparelho=roku` filtra o conteúdo nas rotas públicas da TV. 21 testes de API da TV no SQLite e no PostgreSQL 16; backend inteiro com 581 testes; `audit-imports` e `audit-tenant` sem achado; `audit-db` sem achado do módulo.
+- App: compilador sem erros; pacote de 0,3 MB (limite de 4 MB). Simulador de Roku no navegador: todas as telas, MP4, HLS ao vivo, continuar, próximo episódio, 18 anos, lista, pesquisa, links diretos válidos e inválidos na abertura, sem internet e saída pelo botão Voltar.
+- Corrigido na conferência: foco invisível na grade e na programação; dois avisos de carregando juntos; ponto do vídeo perdido ao abrir outro link; canais que não voltavam ao menu depois de abrir sem internet; início remontado sem necessidade ao voltar.
+- Não testado: aparelho Roku físico, voz, link direto com o app aberto, memória baixa, análise e certificação da Roku.
+
 ### 26/12/2026 — TV da Quebrada (ADR-103)
 
 - Rotas: 76 rotas `api.v1[.admin].tv.*`, todas com controller. `audit-imports`, `audit-db` e `audit-tenant` sem achado do módulo.
@@ -4633,6 +4731,7 @@ Ambiente: PHP 8.3.6 com `vendor/` instalado, `php artisan route:list`, reflexão
 |---|---|---|
 | Produção (VPS) | Todos os sites no ar desde 26/12/2026 (commit `cc6d1fe`), atrás do Caddy do ERP | **Ligar o backup diário** (`daquebrada-backup.timer`, `infrastructure/backup/README.md`) e testar uma restauração: hoje só há o dump feito a cada publicação; cópia para fora da VPS (`BACKUP_RCLONE_REMOTE`); limpeza dos dumps antigos em `/var/backups/onibus-da-quebrada` |
 | Botecos, expansão regional (ADR-101) | Páginas das quatro cidades, concurso por município, coordenadores e indicadores prontos e testados; **no ar desde 25/12/2026** | Escolher os coordenadores (cada um entra uma vez com o Google e a equipe dá o acesso); conferir a lista de bairros de cada cidade; dizer no regulamento oficial se há prêmio por município |
+| TV da Quebrada na Roku (ADR-104) | App pronto e percorrido em simulador, com MP4, HLS e ao vivo de teste; API com teste no SQLite e no PostgreSQL | **Publicar a API na VPS** antes de instalar; testar em **aparelho Roku real** (`docs/TV_ROKU.md`); vídeos em MP4 ou HLS (só YouTube não aparece no app); **miniaturas de avanço** para vídeos com mais de 15 min, exigidas na certificação; link direto com o app aberto; envio à loja |
 | TV da Quebrada (ADR-103) | API, site e painel prontos; testes verdes no SQLite e no PostgreSQL | **Publicar na VPS** (`docs/CHECKLIST_VPS.md`); cadastrar os primeiros programas; dar os papéis; **não testados com serviço real**: player e live do YouTube, conferência de sinal com `YOUTUBE_API_KEY` (YouTube Data API v3), fontes MP4 e HLS de terceiros, televisores e controles físicos. Envio de arquivo de vídeo pelo painel não foi incluído: precisa de armazenamento próprio para vídeo, com custo |
 | Mecânicos da Quebrada (ADR-102) | API, site, painel da oficina e painel da equipe prontos; testes verdes no SQLite e no PostgreSQL; **no ar desde 26/12/2026** | Conferir se as quatro cidades aparecem (senão `MecanicosRegionSeeder`); dar o papel de administrador; oficina de teste de ponta a ponta; **não testados com credenciais reais**: Places API, mapa do Google, Google Agenda (precisa da verificação do aplicativo) e Perfil da Empresa (precisa da aprovação do Google); servidor de e-mail; provedor oficial para WhatsApp automático; provedor de tiles se não usar o mapa do Google |
 | Botecos da Quebrada (ADR-100) | API, site, painel do lojista, área do jurado e painel da equipe prontos; testes verdes no SQLite e fluxo percorrido no navegador com PostgreSQL; **no ar desde 25/12/2026** | Dar o papel de administrador; provedor de tiles do mapa; login real pelo Google e uma visita de teste com celular de verdade; texto oficial do regulamento e conferência da marca do concurso (parecida com "Comida di Buteco") com advogado; cobrança dos planos (hoje à mão) |

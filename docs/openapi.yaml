@@ -2919,25 +2919,25 @@ paths:
   /admin/tv/transmissoes/{id}/acao:
     post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv streams act', responses: { '200': { description: OK } } }
   /tv/agora:
-    get: { tags: [TV], summary: 'tv now', responses: { '200': { description: OK } } }
+    get: { tags: [TV], parameters: [{ name: aparelho, in: query, description: 'roku: só o que toca no app da televisão (MP4 e HLS)', schema: { type: string, enum: [roku] } }], summary: 'tv now', responses: { '200': { description: OK } } }
   /tv/ao-vivo/{id}:
-    get: { tags: [TV], summary: 'tv streams show', responses: { '200': { description: OK } } }
+    get: { tags: [TV], parameters: [{ name: aparelho, in: query, description: 'roku: só o que toca no app da televisão (MP4 e HLS)', schema: { type: string, enum: [roku] } }], summary: 'tv streams show', responses: { '200': { description: OK } } }
   /tv/assistir:
-    post: { tags: [TV], summary: 'tv play', responses: { '200': { description: OK } } }
+    post: { tags: [TV], parameters: [{ name: aparelho, in: query, description: 'roku: só o que toca no app da televisão (MP4 e HLS)', schema: { type: string, enum: [roku] } }], summary: 'tv play', responses: { '200': { description: OK } } }
   /tv/assistir/{token}:
     post: { tags: [TV], summary: 'tv beat', responses: { '200': { description: OK } } }
   /tv/busca:
-    get: { tags: [TV], summary: 'tv search', responses: { '200': { description: OK } } }
+    get: { tags: [TV], parameters: [{ name: aparelho, in: query, description: 'roku: só o que toca no app da televisão (MP4 e HLS)', schema: { type: string, enum: [roku] } }], summary: 'tv search', responses: { '200': { description: OK } } }
   /tv/canais/{slug}:
-    get: { tags: [TV], summary: 'tv channels show', responses: { '200': { description: OK } } }
+    get: { tags: [TV], parameters: [{ name: aparelho, in: query, description: 'roku: só o que toca no app da televisão (MP4 e HLS)', schema: { type: string, enum: [roku] } }], summary: 'tv channels show', responses: { '200': { description: OK } } }
   /tv/cartoes:
-    get: { tags: [TV], summary: 'tv cards', responses: { '200': { description: OK } } }
+    get: { tags: [TV], parameters: [{ name: aparelho, in: query, description: 'roku: só o que toca no app da televisão (MP4 e HLS)', schema: { type: string, enum: [roku] } }], summary: 'tv cards', responses: { '200': { description: OK } } }
   /tv/catalogo:
-    get: { tags: [TV], summary: 'tv catalog', responses: { '200': { description: OK } } }
+    get: { tags: [TV], parameters: [{ name: aparelho, in: query, description: 'roku: só o que toca no app da televisão (MP4 e HLS)', schema: { type: string, enum: [roku] } }], summary: 'tv catalog', responses: { '200': { description: OK } } }
   /tv/denuncias:
     post: { tags: [TV], summary: 'tv reports store', responses: { '200': { description: OK } } }
   /tv/inicio:
-    get: { tags: [TV], summary: 'tv home', responses: { '200': { description: OK } } }
+    get: { tags: [TV], parameters: [{ name: aparelho, in: query, description: 'roku: só o que toca no app da televisão (MP4 e HLS)', schema: { type: string, enum: [roku] } }], summary: 'tv home', responses: { '200': { description: OK } } }
   /tv/minha-tv:
     get: { tags: [TV], security: [{ bearer: [] }], summary: 'tv mine show', responses: { '200': { description: OK } } }
   /tv/minha-tv/historico:
@@ -2952,9 +2952,9 @@ paths:
   /tv/og/programa/{slug}/{episode}:
     get: { tags: [TV], summary: 'tv og program', responses: { '200': { description: OK } } }
   /tv/programacao:
-    get: { tags: [TV], summary: 'tv guide', responses: { '200': { description: OK } } }
+    get: { tags: [TV], parameters: [{ name: aparelho, in: query, description: 'roku: só o que toca no app da televisão (MP4 e HLS)', schema: { type: string, enum: [roku] } }], summary: 'tv guide', responses: { '200': { description: OK } } }
   /tv/programas/{slug}:
-    get: { tags: [TV], summary: 'tv programs show', responses: { '200': { description: OK } } }
+    get: { tags: [TV], parameters: [{ name: aparelho, in: query, description: 'roku: só o que toca no app da televisão (MP4 e HLS)', schema: { type: string, enum: [roku] } }], summary: 'tv programs show', responses: { '200': { description: OK } } }
   /tv/sitemap.xml:
     get: { tags: [TV], summary: 'tv sitemap', responses: { '200': { description: OK } } }
   /tv/visitas:

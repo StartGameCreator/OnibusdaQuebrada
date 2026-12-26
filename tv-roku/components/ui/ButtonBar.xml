@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ButtonBar" extends="Group">
+  <interface>
+    <field id="items" type="array" />
+    <field id="selected" type="string" />
+    <field id="focusIndex" type="integer" value="0" />
+    <field id="room" type="float" value="1760" />
+    <field id="fontSize" type="integer" value="28" />
+    <field id="bare" type="boolean" value="false" />
+    <field id="chosen" type="assocarray" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/lib/util.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/config.brs" />
+  <script type="text/brightscript" uri="pkg:/components/ui/ButtonBar.brs" />
+  <children>
+    <Group id="row" />
+  </children>
+</component>

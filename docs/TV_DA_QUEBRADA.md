@@ -79,4 +79,4 @@ Passos em `docs/CHECKLIST_VPS.md`. Resumo: `TV_FRONTEND_URL`, migração 000086,
 
 - Player e transmissão reais do YouTube, e a conferência com a chave da API: no ambiente de programação o YouTube é bloqueado e foi usado um player simulado.
 - Fonte HLS e MP4 reais de terceiros, televisores e controles remotos físicos, iPhone e iPad de verdade.
-- Envio de arquivo de vídeo pelo painel, aplicativo próprio para TV, comentários e cobrança: não fazem parte desta etapa.
+- Envio de arquivo de vídeo pelo painel, comentários e cobrança: não fazem parte desta etapa. O app para Roku está em `docs/TV_ROKU.md`.

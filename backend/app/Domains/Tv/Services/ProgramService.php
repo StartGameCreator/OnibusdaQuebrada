@@ -28,6 +28,7 @@ class ProgramService
     {
         foreach (['home', 'catalog', 'sitemap', 'now'] as $k) {
             Cache::forget("tv:{$k}");
+            Cache::forget("tv:{$k}:app");
         }
     }
 

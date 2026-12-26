@@ -8,8 +8,11 @@ use App\Domains\Tv\Models\TvEpisode;
 use App\Domains\Tv\Models\TvProgram;
 use App\Domains\Tv\Models\TvSlot;
 use App\Domains\Tv\Models\TvStream;
+use App\Domains\Tv\Support\TvApp;
 use App\Domains\Tv\Support\TvCatalog;
+use App\Domains\Tv\Support\TvSettings;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 /** O que a API pública mostra. Endereço do vídeo, direitos e quem cadastrou ficam de fora. */
 final class TvView
@@ -61,13 +64,19 @@ final class TvView
         return ['id' => $e->id, 'slug' => $e->slug, 'title' => $e->title, 'description' => $e->description, 'number' => $e->number, 'season' => $e->season?->number, 'cover' => self::episodeImage($e), 'duration' => $e->media?->duration_seconds, 'published_at' => $e->publish_at?->toIso8601String()];
     }
 
+    /** Hora no fuso da emissora: a televisão pode estar com outro relógio. */
+    private static function time(Carbon $d): string
+    {
+        return $d->copy()->setTimezone(TvSettings::tz())->format('H:i');
+    }
+
     public static function stream(TvStream $s): array
     {
         $on = $s->isOnAir();
         // Marcado como ao vivo, mas sem sinal: o público vê que está sem sinal, nunca "ao vivo"
         $status = $s->status === 'live' && ! $on ? 'no_signal' : $s->status;
 
-        return ['id' => $s->id, 'title' => $s->title, 'description' => $s->description, 'status' => $status, 'status_label' => $status === 'no_signal' ? 'Sem sinal no momento' : TvCatalog::STREAM_STATUS[$status], 'live' => $on, 'rating' => $s->rating,
+        return ['id' => $s->id, 'title' => $s->title, 'description' => $s->description, 'status' => $status, 'status_label' => $status === 'no_signal' ? 'Sem sinal no momento' : TvCatalog::STREAM_STATUS[$status], 'live' => $on, 'playable' => $on && TvApp::plays($s->provider), 'time' => self::time($s->starts_at), 'rating' => $s->rating,
             'category' => self::category($s->category), 'program' => $s->program?->isLive() ? $s->program->only('slug', 'title') : null, 'starts_at' => $s->starts_at->toIso8601String(), 'ends_at' => $s->ends_at?->toIso8601String(),
             'cover' => TvImages::url($s->cover_path) ?? ($s->provider === 'youtube' ? 'https://i.ytimg.com/vi/'.rawurlencode($s->ref).'/hqdefault.jpg' : null)];
     }
@@ -81,7 +90,7 @@ final class TvView
         $status = Guide::status($now, $x->starts_at->timestamp, $x->ends_at->timestamp, $x->cancelled);
         $cat = $x->category ?? $x->program?->category;
 
-        return ['id' => $x->id, 'starts_at' => $x->starts_at->toIso8601String(), 'ends_at' => $x->ends_at->toIso8601String(), 'title' => $x->title ?: ($x->program?->title ?? 'Programação'), 'episode' => $e?->title !== $x->program?->title ? $e?->title : null,
+        return ['id' => $x->id, 'starts_at' => $x->starts_at->toIso8601String(), 'ends_at' => $x->ends_at->toIso8601String(), 'time' => self::time($x->starts_at), 'title' => $x->title ?: ($x->program?->title ?? 'Programação'), 'episode' => $e?->title !== $x->program?->title ? $e?->title : null,
             'description' => $x->description ?: ($x->program?->subtitle ?? mb_substr((string) $x->program?->description, 0, 200)), 'category' => self::category($cat), 'rating' => $x->program?->rating, 'status' => $status,
             'cover' => $x->program ? (TvImages::url($x->program->cover_path) ?? self::episodeImage($e ?? $eps->first())) : null, 'program' => $eps->isNotEmpty() ? $p->slug : null, 'episode_slug' => $e?->slug,
             // Acompanhar junto com a grade: só quando há vídeo e ele ainda não terminou

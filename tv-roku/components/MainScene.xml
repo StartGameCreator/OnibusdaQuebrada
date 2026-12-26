@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+  <interface>
+    <field id="deepLink" type="assocarray" alwaysNotify="true" />
+    <field id="memoryWarning" type="boolean" alwaysNotify="true" />
+    <field id="exitApp" type="boolean" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/lib/util.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/config.brs" />
+  <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+  <children>
+    <Rectangle color="0x0C0C0FFF" width="1920" height="1080" />
+    <Group id="screens" />
+    <Group id="top">
+      <Poster id="topShade" uri="pkg:/images/topshade.png" width="1920" height="150" />
+      <Poster uri="pkg:/images/logo.png" translation="[80,34]" width="288" height="64" />
+      <ButtonBar id="nav" translation="[384,38]" room="1476" fontSize="24" bare="true" />
+    </Group>
+    <Timer id="again" duration="15" />
+  </children>
+</component>

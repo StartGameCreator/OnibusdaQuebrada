@@ -513,6 +513,47 @@ class TvTest extends TestCase
         $this->getJson(self::A.'/pessoas')->assertOk();
     }
 
+    public function test_aplicativo_de_televisao_so_recebe_o_que_toca_nele(): void
+    {
+        $yt = $this->published(['title' => 'Só no YouTube']);
+        $file = $this->published(['title' => 'Em arquivo']);
+        $file->episodes()->first()->media->update(['provider' => 'mp4', 'ref' => 'https://videos.exemplo.com.br/a.mp4']);
+        TvBanner::create(['title' => 'Destaque do YouTube', 'image_path' => 'tv/x.webp', 'program_id' => $yt->id, 'active' => true, 'position' => 1]);
+        TvBanner::create(['title' => 'Destaque em arquivo', 'image_path' => 'tv/y.webp', 'program_id' => $file->id, 'active' => true, 'position' => 2]);
+        ProgramService::forgetCache();
+        $q = '?aparelho=roku';
+
+        $titles = fn (string $url) => collect($this->getJson(self::P.$url)->assertOk()->json('data.programs'))->pluck('title')->sort()->values()->all();
+        $this->assertSame(['Em arquivo', 'Só no YouTube'], $titles('/canais/cultura'));
+        $this->assertSame(['Em arquivo'], $titles('/canais/cultura'.$q));
+
+        // Site e televisão não dividem o cache do início
+        $hero = fn (string $x) => collect($this->getJson(self::P.'/inicio'.$x)->assertOk()->json('data.blocks'))->firstWhere('type', 'hero')['banners'];
+        $this->assertCount(2, $hero(''));
+        $this->assertSame(['Destaque em arquivo'], array_column($hero($q), 'title'));
+        $this->assertCount(2, $hero(''));
+
+        $this->getJson(self::P."/programas/{$yt->slug}{$q}")->assertNotFound();
+        $this->getJson(self::P."/programas/{$yt->slug}")->assertOk();
+        $e = $yt->episodes()->value('id');
+        $this->postJson(self::P."/assistir{$q}", ['episode' => $e])->assertNotFound();
+        $this->postJson(self::P.'/assistir', ['episode' => $e])->assertOk();
+        $this->postJson(self::P."/assistir{$q}", ['episode' => $file->episodes()->value('id')])->assertOk()->assertJsonPath('data.provider', 'mp4');
+
+        // A grade mostra tudo com a hora da emissora, mas só abre o que toca
+        Sanctum::actingAs($this->boss);
+        foreach ([[$yt, '20:00'], [$file, '21:00']] as [$p, $h]) {
+            $this->postJson(self::A.'/grade', ['program_id' => $p->id, 'starts_at' => "2027-01-04T{$h}", 'minutes' => 30])->assertCreated();
+        }
+        $g = $this->getJson(self::P."/programacao{$q}&de=2027-01-04")->assertOk()->json('data');
+        $this->assertSame([['20:00', null], ['21:00', $file->slug]], array_map(fn ($x) => [$x['time'], $x['program']], $g));
+
+        TvStream::create(['title' => 'Live no YouTube', 'provider' => 'youtube', 'ref' => 'aaaaaaaaaaa', 'status' => 'live', 'signal' => 'ok', 'starts_at' => now(), 'live_at' => now(), 'rating' => 'L', 'owner_name' => 'TV', 'rights' => 'own']);
+        ProgramService::forgetCache();
+        $this->assertCount(1, $this->getJson(self::P.'/agora')->json('data.live'));
+        $this->assertCount(0, $this->getJson(self::P."/agora{$q}")->json('data.live'));
+    }
+
     public function test_previa_de_link_e_sitemap(): void
     {
         $p = $this->published(['title' => 'Show <b>da</b> "Rua"']);

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="HomeScreen" extends="Group">
+  <interface>
+    <field id="params" type="assocarray" />
+    <field id="go" type="assocarray" alwaysNotify="true" />
+    <field id="shown" type="boolean" alwaysNotify="true" />
+    <field id="ready" type="boolean" alwaysNotify="true" />
+    <function name="takeFocus" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/lib/util.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/config.brs" />
+  <script type="text/brightscript" uri="pkg:/components/screens/HomeScreen.brs" />
+  <children>
+    <Poster id="backdrop" translation="[640,0]" width="1280" height="720" loadDisplayMode="scaleToZoom" loadWidth="1280" loadHeight="720" />
+    <Poster id="shade" uri="pkg:/images/shade.png" width="1920" height="1080" />
+    <Label id="kicker" translation="[80,170]" />
+    <Label id="title" translation="[80,214]" width="1000" wrap="true" maxLines="2" />
+    <Label id="meta" />
+    <Label id="about" width="900" wrap="true" maxLines="2" />
+    <RowList id="rows" translation="[80,590]" itemComponentName="CardItem" numRows="3" itemSize="[1840,302]" rowItemSize="[[400,302]]" rowItemSpacing="[[28,0]]" itemSpacing="[0,72]" rowHeights="[302]" showRowLabel="[true]" rowLabelOffset="[[0,14]]" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="fixedFocus" drawFocusFeedback="false" focusXOffset="[0]" />
+    <StatusPane id="status" />
+  </children>
+</component>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="GridScreen" extends="Group">
+  <interface>
+    <field id="params" type="assocarray" />
+    <field id="go" type="assocarray" alwaysNotify="true" />
+    <field id="shown" type="boolean" alwaysNotify="true" />
+    <field id="ready" type="boolean" alwaysNotify="true" />
+    <function name="takeFocus" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/lib/util.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/config.brs" />
+  <script type="text/brightscript" uri="pkg:/components/screens/GridScreen.brs" />
+  <children>
+    <Label id="title" translation="[80,150]" />
+    <Label id="about" translation="[80,226]" width="1500" maxLines="1" />
+    <ButtonBar id="filters" translation="[80,284]" />
+    <MarkupGrid id="grid" itemComponentName="CardItem" numColumns="4" numRows="3" itemSize="[416,302]" itemSpacing="[32,28]" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+    <StatusPane id="status" />
+  </children>
+</component>

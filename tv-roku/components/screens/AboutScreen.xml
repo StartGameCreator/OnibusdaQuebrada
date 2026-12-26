@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="AboutScreen" extends="Group">
+  <interface>
+    <field id="params" type="assocarray" />
+    <field id="go" type="assocarray" alwaysNotify="true" />
+    <field id="shown" type="boolean" alwaysNotify="true" />
+    <field id="ready" type="boolean" alwaysNotify="true" />
+    <function name="takeFocus" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/lib/util.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/api.brs" />
+  <script type="text/brightscript" uri="pkg:/components/lib/config.brs" />
+  <script type="text/brightscript" uri="pkg:/components/screens/AboutScreen.brs" />
+  <children>
+    <Label id="title" translation="[80,150]" text="Sobre a TV da Quebrada" />
+    <Label id="body" translation="[80,250]" width="1300" wrap="true" lineSpacing="10" />
+    <ButtonBar id="buttons" translation="[80,820]" />
+    <Label id="note" translation="[80,910]" />
+  </children>
+</component>

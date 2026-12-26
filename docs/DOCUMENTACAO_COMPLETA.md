@@ -229,6 +229,8 @@ Builds: `VITE_API_URL=https://api.daquebrada.app.br/api/v1` e `VITE_REVERB_HOST=
 
 Atualizado em 26/12/2026.
 
+> **26/12/2026 — menu do Ônibus todo em mosaico:** no menu lateral do Ônibus, as funções do app (Início, Mapa ao vivo, Linhas e horários e as outras) também aparecem em ícones, 4 por fila, como o ecossistema. A página aberta fica em amarelo. Publicar: build de `frontend`.
+
 > **26/12/2026 — página de apresentação do ecossistema (ADR-106):** `daquebrada.app.br/conheca`, com link no menu do site central e no botão principal do início. 11 espaços de vídeo do YouTube, preenchidos em `/admin/apresentacao`; espaço vazio não aparece. **Vídeos ainda não gravados; player real do YouTube não testado** (rede bloqueada no ambiente). Publicar: API (sem migração), `route:cache`, build de `hub-web` e `frontend`, e a linha `/conheca` no Nginx.
 
 > **26/12/2026 — envio de vídeo pelo painel da TV (ADR-105):** botão Enviar arquivo no cadastro do programa e do episódio, lista de vídeos enviados e chaves do serviço em `/admin/tv`. Usa o Bunny Stream, que entrega o vídeo ao site e à Roku. **Desligado até criar a conta e preencher as chaves; não testado com o serviço real.** Publicar: `php artisan migrate` (000087) e build do `frontend`.

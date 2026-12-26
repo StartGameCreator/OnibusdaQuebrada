@@ -20,8 +20,8 @@ const appLinks = [
 ]
 
 /**
- * Menu lateral do Ônibus da Quebrada (desliza da esquerda para a direita): funções do app e o
- * ecossistema Daquebrada, com o Lojas da Quebrada (marketplace oficial) em destaque.
+ * Menu lateral do Ônibus da Quebrada (desliza da esquerda para a direita): funções do app e
+ * ecossistema Daquebrada, os dois em mosaico (4 por fila), com o Lojas da Quebrada (marketplace oficial) em destaque.
  * Acessível: foco preso, Esc fecha, foco volta ao botão que abriu, sem animação para quem
  * prefere menos movimento.
  */
@@ -52,7 +52,8 @@ export function EcosystemDrawer({ open, onClose }: { open: boolean; onClose: () 
     }
   }, [open, onClose])
 
-  const item = 'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors'
+  // Mesmo tamanho dos botões do EcosystemGrid, com o nome em até duas linhas
+  const tile = 'flex aspect-square flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1 text-center text-[10px] font-semibold leading-tight transition-colors sm:text-[11px]'
   const heading = 'px-3 pb-1 pt-4 text-[11px] font-extrabold uppercase tracking-widest text-neutral-500'
 
   return (
@@ -90,11 +91,20 @@ export function EcosystemDrawer({ open, onClose }: { open: boolean; onClose: () 
 
         <nav aria-label="Ônibus da Quebrada" className="px-2">
           <p className={heading}>Ônibus da Quebrada</p>
-          {appLinks.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} onClick={onClose} className={({ isActive }) => `${item} ${isActive ? 'bg-brand text-ink' : 'hover:bg-black/5 dark:hover:bg-white/10'}`}>
-              <Icon size={18} /> {label}
-            </NavLink>
-          ))}
+          <ul className="grid grid-cols-4 gap-2">
+            {appLinks.map(({ to, label, icon: Icon, end }) => (
+              <li key={to}>
+                <NavLink to={to} end={end} onClick={onClose} className={({ isActive }) => `${tile} ${isActive ? 'bg-brand text-ink' : 'bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:text-neutral-200 dark:hover:bg-white/10 dark:hover:text-brand'}`}>
+                  {({ isActive }) => (
+                    <>
+                      <Icon size={22} aria-hidden className={isActive ? undefined : 'dark:text-brand'} />
+                      <span className="w-full">{label}</span>
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
         </nav>
 
         <nav aria-label="Ecossistema Daquebrada" className="mt-3 bg-ink px-2 pb-3 text-paper">

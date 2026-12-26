@@ -6,6 +6,7 @@ import { AccountPage } from '@/pages/AccountPage'
 import { AuthCallbackPage } from '@/pages/AuthCallbackPage'
 import { ConnectPage } from '@/pages/ConnectPage'
 import { AboutPage } from '@/pages/AboutPage'
+import { PresentationPage } from '@/pages/PresentationPage'
 import { CategoryPage, ServicesPage } from '@/pages/ServicesPages'
 import { OneAccountPage } from '@/pages/OneAccountPage'
 
@@ -36,6 +37,7 @@ export const router = createBrowserRouter([
     element: <Shell />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: 'conheca', element: <PresentationPage /> },
       { path: 'sobre', element: <AboutPage /> },
       { path: 'servicos', element: <ServicesPage /> },
       { path: 'servicos/:area', element: <CategoryPage /> },

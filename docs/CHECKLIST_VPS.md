@@ -97,6 +97,13 @@ VITE_REVERB_SCHEME=https
 
 ## 8. Pagamentos 🟡
 
+### Página de apresentação (ADR-106), nesta ordem
+
+- [ ] API: código novo e `php artisan route:cache` (sem migração e sem variável nova).
+- [ ] Nginx, no bloco de `daquebrada.app.br`: `location = /conheca { expires -1; try_files /conheca.html /index.html; }` e, na CSP, `frame-src https://www.youtube-nocookie.com;`. Depois `nginx -t` e `reload`.
+- [ ] Build de `hub-web` e de `frontend`.
+- [ ] Conferir `https://daquebrada.app.br/conheca`, a prévia do link no WhatsApp e, com o primeiro vídeo colado no painel, o player.
+
 ### TV da Quebrada (ADR-103), nesta ordem
 - [ ] Conferir que `tv.daquebrada.app.br` resolve para o IP da VPS (o DNS foi criado em 26/12) e acrescentar o domínio na linha do Caddyfile (ou `certbot … --expand`)
 - [ ] `TV_FRONTEND_URL=https://tv.daquebrada.app.br` no `backend/.env` e `VITE_API_URL` no `tv-web/.env.production`

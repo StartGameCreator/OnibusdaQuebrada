@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\V1\Admin\NewsAdminController;
 use App\Http\Controllers\Api\V1\Admin\NewsAiController;
 use App\Http\Controllers\Api\V1\Admin\OccurrenceModerationController;
 use App\Http\Controllers\Api\V1\Admin\PendingWorkController;
+use App\Http\Controllers\Api\V1\Admin\PresentationVideosController;
 use App\Http\Controllers\Api\V1\Admin\ProsAdminController;
 use App\Http\Controllers\Api\V1\Admin\RadioAudienceController;
 use App\Http\Controllers\Api\V1\Admin\RadioAzuraCastController;
@@ -138,6 +139,7 @@ use App\Http\Controllers\Api\V1\Public\MarketingPublicController;
 use App\Http\Controllers\Api\V1\Public\OccurrenceController;
 use App\Http\Controllers\Api\V1\Public\OnboardController;
 use App\Http\Controllers\Api\V1\Public\PassengerAlertController;
+use App\Http\Controllers\Api\V1\Public\PresentationController;
 use App\Http\Controllers\Api\V1\Public\PublicConfigController;
 use App\Http\Controllers\Api\V1\Public\StopWaitController;
 use App\Http\Controllers\Api\V1\Public\TerminalController;
@@ -166,6 +168,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('config', PublicConfigController::class)->name('config');
     // Logo do site central, editada no painel
     Route::get('brand', BrandController::class)->middleware('throttle:120,1')->name('brand.show');
+    // Vídeos da página de apresentação do site central (ADR-106)
+    Route::get('presentation', PresentationController::class)->middleware('throttle:120,1')->name('presentation.show');
     // Integrações de marketing (ADR-089): IDs públicos por site e arquivos de verificação (Search Console, Bing)
     Route::get('marketing/tags/{site}', [MarketingPublicController::class, 'tags'])->where('site', '[a-z]+')->middleware('throttle:120,1')->name('marketing.tags.show');
     Route::get('marketing/verification/{file}', [MarketingPublicController::class, 'verification'])->where('file', '[A-Za-z0-9.]+')->middleware('throttle:60,1')->name('marketing.verification.show');
@@ -2017,6 +2021,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('brand', [BrandSettingsController::class, 'show'])->name('brand.show');
             Route::post('brand', [BrandSettingsController::class, 'update'])->middleware('throttle:20,1')->name('brand.update');
             Route::delete('brand/logo', [BrandSettingsController::class, 'destroyLogo'])->middleware('throttle:20,1')->name('brand.logo.destroy');
+            // Vídeos da página de apresentação do site central (superadmin, ADR-106)
+            Route::get('apresentacao', [PresentationVideosController::class, 'show'])->name('presentation.show');
+            Route::put('apresentacao', [PresentationVideosController::class, 'update'])->middleware('throttle:60,1')->name('presentation.update');
             // Integrações de marketing: Google, Microsoft, Meta, TikTok e outras redes (superadmin, ADR-089)
             Route::get('marketing', [MarketingSettingsController::class, 'show'])->name('marketing.show');
             Route::put('marketing', [MarketingSettingsController::class, 'update'])->middleware('throttle:20,1')->name('marketing.update');

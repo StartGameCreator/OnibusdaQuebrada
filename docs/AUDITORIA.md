@@ -2,6 +2,14 @@
 
 Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (MySQL ausente) · **Sem `vendor/` e sem `node_modules/`** (decisão do responsável).
 
+## 26/12/2026 — Página de apresentação do ecossistema (ADR-106)
+
+- 3 rotas novas (1 pública e 2 do painel), com controller e 3 testes no SQLite; 28 testes do painel; `audit-imports` sem achado.
+- Navegador, com miniatura e player simulados: página com e sem vídeos em 1366, 390 e 320 px, abas pelo teclado, player só depois do toque, título e endereço da página, e o painel colando, recusando e salvando links.
+- Segurança: só superadministrador; só vídeo do YouTube, guardado como código; troca registrada na auditoria.
+- Nginx: bloco do site central rodado localmente; `/conheca` responde com título próprio e CSP com `frame-src` do YouTube. Achado antigo, não alterado: em `/index.html` o `add_header` do cache apaga a CSP e os outros cabeçalhos herdados nas demais páginas do site central.
+- Não testado: player real do YouTube, prévia real no WhatsApp e servidor de produção.
+
 ## 26/12/2026 — Envio de vídeo da TV (ADR-105)
 
 - 7 rotas novas (6 do painel e o aviso público assinado), todas com controller e teste; 24 testes de API da TV no SQLite e no PostgreSQL 16.

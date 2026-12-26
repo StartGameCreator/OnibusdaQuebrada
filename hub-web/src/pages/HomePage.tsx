@@ -20,7 +20,7 @@ export function HomePage() {
             Somos uma rede de serviços digitais para quem vive nas periferias do DF e Entorno: mobilidade, informação, trabalho, comércio e cultura, com uma conta só.
           </p>
           <div className="fade-up mt-9 flex flex-wrap gap-3" style={{ animationDelay: '180ms' }}>
-            <Link to="/sobre" className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3.5 font-semibold text-paper transition hover:bg-neutral-800">Conheça a Daquebrada <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+            <Link to="/conheca" className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3.5 font-semibold text-paper transition hover:bg-neutral-800">Conheça a Daquebrada <ArrowRight className="h-4 w-4" aria-hidden /></Link>
             <Link to="/servicos" className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white px-6 py-3.5 font-semibold transition hover:border-ink/40">Ver os serviços</Link>
           </div>
         </div>

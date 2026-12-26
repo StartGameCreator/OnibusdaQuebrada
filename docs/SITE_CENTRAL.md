@@ -12,6 +12,7 @@ O visual é institucional: fundo creme, bastante espaço, letras grandes e o ama
 | Endereço | O que mostra |
 |---|---|
 | `/` | Apresentação da empresa com a ilustração das 6 áreas em volta da marca, um resumo de **Quem somos** (link para Sobre), as **6 áreas** (cada uma leva à sua página) e o convite para a conta única. |
+| `/conheca` | Apresentação do ecossistema (ADR-106): vídeo de abertura, um dia na quebrada, as 6 áreas em abas com vídeo, por onde começar, como criar a conta, histórias de quem usa, compromissos e perguntas. |
 | `/sobre` | Missão, como a Daquebrada chegou aqui (começou pelo ônibus e cresceu ouvindo a comunidade) e os valores: feito para a quebrada, informação de verdade, dados da pessoa protegidos, economia local primeiro. Os textos não trazem números nem datas, porque nada disso foi informado. |
 | `/servicos` | As 6 áreas em cartões, cada uma com um título, um texto e os serviços que tem, mais o Lojas da Quebrada (marketplace oficial). |
 | `/servicos/:area` | Os serviços da área: o que é cada um, o que dá para fazer e o botão **Acessar**, que vira **Entrar conectado** para quem fez login. Na área Informação aparecem também as últimas matérias e o que está tocando na rádio. No fim, links para as outras áreas. |
@@ -19,6 +20,14 @@ O visual é institucional: fundo creme, bastante espaço, letras grandes e o ama
 | `/conta` | Minha conta: abrir cada serviço já conectado, ver os aparelhos e sites conectados e sair de tudo. |
 
 O cadastro de serviços fica em `hub-web/src/services/catalog.ts`, com os mesmos endereços do `ecosystem.ts` dos outros sites. O rodapé mostra todos os sites com ícone, a partir do mesmo cadastro. Serviço novo no ecossistema: acrescente aqui e na lista fechada do backend (`GoogleAuthController::FRONTS`).
+
+## Vídeos da apresentação (ADR-106)
+
+Em **Admin → Sistema e ajustes → Vídeos da apresentação** (`/admin/apresentacao`, só superadministrador) há 11 espaços: abertura, as 6 áreas, a conta e 3 histórias. Cole o link do YouTube e salve; a página muda na hora. Vídeo "não listado" funciona; "privado" ou com a incorporação desligada, não. O espaço sem vídeo não aparece para o público, e a parte de histórias só existe quando há pelo menos uma.
+
+Regras do texto e dos vídeos: nada de número de usuários sem fonte, promessa de ganho ou depoimento encenado. História só com pessoa real e autorização dela.
+
+O build gera também `dist/conheca.html`, com título e descrição próprios para a prévia do link; o Nginx serve esse arquivo em `/conheca`.
 
 ## Login central — como funciona
 

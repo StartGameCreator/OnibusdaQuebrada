@@ -14,6 +14,7 @@ export function Footer() {
           <nav aria-label="Institucional">
             <p className="eyebrow">Institucional</p>
             <ul className="mt-3 space-y-2 text-sm">
+              <li><Link to="/conheca" className="hover:underline">Conheça a Daquebrada</Link></li>
               <li><Link to="/sobre" className="hover:underline">Sobre nós</Link></li>
               <li><Link to="/servicos" className="hover:underline">Serviços</Link></li>
               <li><Link to="/conta-unica" className="hover:underline">Uma conta para tudo</Link></li>

@@ -15,6 +15,7 @@ export function Avatar({ name, url, size = 36 }: { name: string; url: string | n
 
 const LINKS = [
   { to: '/', label: 'Início', end: true },
+  { to: '/conheca', label: 'Conheça' },
   { to: '/sobre', label: 'Sobre nós' },
   { to: '/servicos', label: 'Serviços' },
   { to: '/conta-unica', label: 'Uma conta para tudo' },

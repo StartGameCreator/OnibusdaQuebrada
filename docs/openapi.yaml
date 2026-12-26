@@ -1768,6 +1768,11 @@ paths:
     delete: { tags: [Auth], summary: 'Desconecta o sistema externo', security: [{ bearer: [] }], responses: { '204': { description: Desconectado } } }
   /brand:
     get: { tags: [Public], summary: 'Logo atual do site central (logo_url nulo = padrão) e se mostra o nome', responses: { '200': { description: OK } } }
+  /presentation:
+    get: { tags: [Public], summary: 'Vídeos do YouTube da página de apresentação, por espaço (só os preenchidos)', responses: { '200': { description: OK } } }
+  /admin/apresentacao:
+    get: { tags: [Admin], summary: 'Superadmin: espaços de vídeo da apresentação', security: [{ bearer: [] }], responses: { '200': { description: OK } } }
+    put: { tags: [Admin], summary: 'Superadmin: grava ou tira (url nula) o vídeo de um espaço (slot, url, caption)', security: [{ bearer: [] }], responses: { '200': { description: OK }, '422': { description: Link que não é do YouTube } } }
   /admin/brand:
     get: { tags: [Admin], summary: 'Superadmin: logo do site central', security: [{ bearer: [] }], responses: { '200': { description: OK } } }
     post: { tags: [Admin], summary: 'Superadmin: troca a logo (multipart logo PNG/JPG/WebP até 5 MB) e/ou show_name', security: [{ bearer: [] }], responses: { '200': { description: OK }, '422': { description: Imagem inválida } } }

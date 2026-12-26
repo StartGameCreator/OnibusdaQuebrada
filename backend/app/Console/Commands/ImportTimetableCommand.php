@@ -12,9 +12,9 @@ class ImportTimetableCommand extends Command
     use PrintsTimetableResult;
 
     protected $signature = 'onibus:import-horarios
-        {path? : arquivo .json (padrão: database/data/horarios-entorno.json)}';
+        {path? : arquivo .json (padrão: database/data/horarios-entorno.json; COOPTRO: database/data/horarios-cooptro.json)}';
 
-    protected $description = 'Importa empresas, linhas, tarifas e horários oficiais da ANTT para o Entorno (sem trajeto)';
+    protected $description = 'Importa empresas, linhas, tarifas e horários oficiais da ANTT ou da AGR-GO para o Entorno (sem trajeto)';
 
     public function handle(TimetableImporter $importer): int
     {

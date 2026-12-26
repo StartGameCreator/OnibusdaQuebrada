@@ -98,6 +98,18 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
 
+  delivery-web:
+    name: Delivery Food da Quebrada
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: delivery-web }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+
   tv-web:
     name: TV da Quebrada
     runs-on: ubuntu-latest

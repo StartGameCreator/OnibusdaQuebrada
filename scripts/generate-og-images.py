@@ -194,6 +194,21 @@ def mark_tv(d, ox, oy, s):
     rr(d, ox, oy, s, 18, 53, 28, 4, 2, BLACK)
 
 
+def mark_delivery(d, ox, oy, s):
+    """Sacola em movimento (mesma geometria do favicon do Delivery Food, em 64 unidades)."""
+    rr(d, ox, oy, s, 0, 0, 64, 64, 16, YELLOW)
+    w = round(4.5 * s)
+    d.arc([ox + 25.75 * s, oy + 10.25 * s, ox + 45.25 * s, oy + 29.75 * s], 180, 360, fill=BLACK, width=w)
+    for x in (25.75, 40.75):
+        d.rectangle([ox + x * s, oy + 20 * s, ox + (x + 4.5) * s, oy + 28 * s], fill=BLACK)
+    rr(d, ox, oy, s, 19, 24, 33, 30, 6, BLACK)
+    for x, y, larg in ((6, 29, 9), (10, 37, 5), (6, 45, 9)):
+        rr(d, ox, oy, s, x, y, larg, 4.5, 2.25, BLACK)
+    d.arc([ox + 25.5 * s, oy + 24 * s, ox + 45.5 * s, oy + 44 * s], 0, 180, fill=YELLOW, width=round(4 * s))
+    for x in (27.5, 43.5):
+        d.ellipse([ox + (x - 2) * s, oy + 32 * s, ox + (x + 2) * s, oy + 36 * s], fill=YELLOW)
+
+
 SITES = [
     ("frontend", mark_onibus, "Ônibus", "Ônibus em tempo real no DF e Entorno", "onibus.daquebrada.app.br"),
     ("radio-web", mark_radio, "Rádio", "Música, salves e resenha ao vivo", "radio.daquebrada.app.br"),
@@ -210,6 +225,7 @@ SITES = [
     ("marceneiro-web", mark_marceneiro, "Marceneiros", "Do desenho ao móvel montado, perto de você", "marceneiro.daquebrada.app.br"),
     ("botecos-web", mark_botecos, "Botecos", "Bares, restaurantes e lanches perto de você", "botecos.daquebrada.app.br"),
     ("mecanicos-web", mark_mecanicos, "Mecânicos", "Oficinas no mapa, avaliações e hora marcada", "mecanicos.daquebrada.app.br"),
+    ("delivery-web", mark_delivery, "Delivery Food", "Comida e mercado do bairro na sua porta", "deliveryfood.daquebrada.app.br"),
     ("tv-web", mark_tv, "TV", "A televisão da nossa comunidade", "tv.daquebrada.app.br"),
 ]
 

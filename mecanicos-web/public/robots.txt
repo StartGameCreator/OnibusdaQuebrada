@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /painel
+Disallow: /agendamento/
+Disallow: /meus-agendamentos
+Disallow: /auth/
+
+Sitemap: https://mecanicos.daquebrada.app.br/sitemap.xml

@@ -1,0 +1,37 @@
+{
+  "name": "Mecânicos da Quebrada",
+  "short_name": "Mecânicos",
+  "description": "Ache oficinas mecânicas no mapa, veja fotos, serviços e avaliações de clientes, fale no WhatsApp e agende o serviço online.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F2F2F2",
+  "theme_color": "#FFD500",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Meus agendamentos",
+      "url": "/meus-agendamentos"
+    },
+    {
+      "name": "Painel da oficina",
+      "url": "/painel"
+    }
+  ]
+}

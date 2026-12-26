@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+/* Identidade do ecossistema Daquebrada: a mesma do Gambiras, Profissionais, Carangos e demais sites. */
+@theme {
+  --color-brand: #FFD500;
+  --color-brand-strong: #E6C000;
+  --color-ink: #171717;
+  --color-paper: #FFFFFF;
+  --color-mist: #F2F2F2;
+  --color-ok: #0A7D1B;
+  --color-alert: #DC2626;
+  --color-line: #E5E5E5;
+  --color-muted: #525252;
+  --font-sans: "Segoe UI Variable", "Segoe UI", Inter, system-ui, -apple-system, Roboto, sans-serif;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-mist text-ink antialiased; font-family: var(--font-sans); }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+  ::selection { background: var(--color-brand); color: var(--color-ink); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}
+
+@utility display { @apply font-black tracking-tight; line-height: 1.1; text-wrap-style: balance; }
+@utility btn { @apply inline-flex min-h-12 whitespace-nowrap items-center justify-center gap-2 rounded-xl px-5 font-bold transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-brand text-ink hover:bg-brand-strong; }
+@utility btn-dark { @apply btn bg-ink text-paper hover:bg-neutral-800; }
+@utility btn-zap { @apply btn bg-ok text-white hover:bg-[#086616]; }
+@utility btn-line { @apply btn border-2 border-current/25 hover:border-current/60; }
+@utility btn-sm { @apply min-h-10 px-3.5 text-sm; }
+@utility surface { @apply rounded-2xl bg-white ring-1 ring-black/5; }
+@utility field { @apply min-h-12 w-full rounded-xl border border-black/10 bg-white px-4 py-2.5 text-base text-ink outline-none transition focus:border-ink; }
+@utility chip { @apply inline-flex min-h-10 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-black/10 bg-white px-4 text-sm font-semibold transition hover:border-ink; }
+@utility chip-active { @apply border-ink bg-ink text-paper; }
+@utility wrap { @apply mx-auto w-full max-w-7xl px-4; }
+
+.no-bar { scrollbar-width: none; }
+.no-bar::-webkit-scrollbar { display: none; }
+.maplibregl-popup-content { border-radius: 14px !important; padding: 0 !important; overflow: hidden; font-family: var(--font-sans); }
+.maplibregl-popup-close-button { font-size: 20px; padding: 2px 8px !important; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+}

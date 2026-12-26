@@ -66,7 +66,7 @@ const exportsOf = (file) => {
 }
 let importCount = 0
 let tsCount = 0
-for (const app of ['frontend', 'radio-web', 'news-web', 'imoveis-web', 'gambiras-web', 'carangos-web', 'cultura-web', 'profissionais-web', 'cursos-web', 'eventos-web', 'politica-web', 'motorista-web', 'marceneiro-web', 'botecos-web', 'mecanicos-web']) {
+for (const app of ['frontend', 'radio-web', 'news-web', 'imoveis-web', 'gambiras-web', 'carangos-web', 'cultura-web', 'profissionais-web', 'cursos-web', 'eventos-web', 'politica-web', 'motorista-web', 'marceneiro-web', 'botecos-web', 'mecanicos-web', 'tv-web']) {
   const FRONT = join(ROOT, app)
   if (!existsSync(FRONT)) continue
   const SRC = join(FRONT, 'src')

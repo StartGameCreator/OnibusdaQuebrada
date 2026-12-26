@@ -2,6 +2,16 @@
 
 Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (MySQL ausente) · **Sem `vendor/` e sem `node_modules/`** (decisão do responsável).
 
+## 26/12/2026 — TV da Quebrada (ADR-103)
+
+- Rotas: 76 rotas `api.v1[.admin].tv.*`, todas com controller. `audit-imports`, `audit-db` e `audit-tenant` sem achado do módulo.
+- Testes: 34 do módulo (20 de API, também no PostgreSQL 16, e 14 dos motores); backend inteiro com 580 testes; 28 do painel; os 18 sites compilam, incluindo o central.
+- Navegador (computador, celular, 320 px, 1920 e 4K): início com e sem conteúdo, canal, programa, episódios, programação, pesquisa, Minha TV, MP4, HLS com troca de qualidade, transmissão HLS, controle por setas, tela cheia, volta para o mesmo cartão, 18 anos, pedido de remoção; no painel: criar, enviar capa, publicar, pôr na grade, repetir o dia, criar canal e mudar a ordem do início.
+- Corrigido na conferência: o limite geral da API (120 por minuto por IP) valia também para a TV e derrubaria quem assiste pela rede de celular; rolagem lateral no celular; foco perdido ao carregar o vídeo e em tela cheia; fileira que voltava ao começo; ícones pequenos em 4K; aba do painel fora da vista; mensagem de limite em inglês.
+- Segurança: só endereço de vídeo conferido no servidor, sem HTML; sonda de sinal só em domínio liberado; texto e contato de denúncia criptografados; colaborador só vê e muda o próprio conteúdo.
+- Nginx: `nginx -t` e uso local do bloco (redirecionamento, noindex, sitemap, prévia para robôs) e CSP conferida no navegador com MP4, HLS e YouTube simulado, sem bloqueio.
+- Não testado: YouTube real (rede bloqueada no ambiente), `YOUTUBE_API_KEY`, fontes de terceiros, televisor, controle remoto e iPhone físicos e servidor de produção.
+
 ## 26/12/2026 — Mecânicos da Quebrada (ADR-102)
 
 - Rotas: 109 rotas `api.v1[.admin].mecanicos.*`, todas com controller. `audit-imports`, `audit-db` e `audit-tenant` (que passou a conferir também as oficinas, 423 métodos) sem achado do módulo.

@@ -11,7 +11,7 @@ Legenda: 🔴 obrigatório para subir · 🟡 necessário para a função citada
 
 ## 1. Servidor e DNS 🔴
 
-- [x] DNS (registro A) apontando para o IP da VPS: a raiz `daquebrada.app.br` e `www` (site central, ADR-087), `api`, `onibus`, `radio`, `noticias`, `imoveis`, `gambiras`, `carangos`, `cultura`, `profissionais`, `cursos`, `eventos`, `politica`, `motorista`, `marceneiro`, `barbeiros`, `botecos`, `mecanicos` (`.daquebrada.app.br`)
+- [x] DNS (registro A) apontando para o IP da VPS: a raiz `daquebrada.app.br` e `www` (site central, ADR-087), `api`, `onibus`, `radio`, `noticias`, `imoveis`, `gambiras`, `carangos`, `cultura`, `profissionais`, `cursos`, `eventos`, `politica`, `motorista`, `marceneiro`, `barbeiros`, `botecos`, `mecanicos`, `tv` (`.daquebrada.app.br`)
 - [x] Pacotes: PHP (no servidor, 8.4 + `pgsql`, `redis`, `gd`/`imagick`, `intl`, `zip`), PostgreSQL 17, Redis, Nginx, Supervisor, Composer
 - [x] Banco: criar usuário e base `onibus_da_quebrada` com senha forte
 - [x] Nginx: `infrastructure/nginx/production.conf` (+ `infrastructure/azuracast/nginx-radio.conf` para a rádio) — **no servidor, adaptado para a porta 8095 atrás do Caddy** (`docs/PRODUCAO_VPS.md`, seção 2)
@@ -63,7 +63,7 @@ VITE_REVERB_HOST=api.daquebrada.app.br
 VITE_REVERB_PORT=443
 VITE_REVERB_SCHEME=https
 ```
-- [ ] frontend · radio-web · news-web · imoveis-web · gambiras-web · carangos-web · cultura-web · profissionais-web · cursos-web · eventos-web · politica-web · motorista-web · marceneiro-web · **barbeiros-web** · **botecos-web** · **mecanicos-web** · hub-web
+- [ ] frontend · radio-web · news-web · imoveis-web · gambiras-web · carangos-web · cultura-web · profissionais-web · cursos-web · eventos-web · politica-web · motorista-web · marceneiro-web · **barbeiros-web** · **botecos-web** · **mecanicos-web** · **tv-web** · hub-web
 - [ ] `motorista-app/.env` (`EXPO_PUBLIC_*`) se for gerar o app
 
 ## 5. Primeira implantação 🔴
@@ -96,6 +96,18 @@ VITE_REVERB_SCHEME=https
 - [ ] Download de projeto digital pelo link assinado (confere `APP_URL` https)
 
 ## 8. Pagamentos 🟡
+
+### TV da Quebrada (ADR-103), nesta ordem
+- [ ] Conferir que `tv.daquebrada.app.br` resolve para o IP da VPS (o DNS foi criado em 26/12) e acrescentar o domínio na linha do Caddyfile (ou `certbot … --expand`)
+- [ ] `TV_FRONTEND_URL=https://tv.daquebrada.app.br` no `backend/.env` e `VITE_API_URL` no `tv-web/.env.production`
+- [ ] `php artisan migrate --force` (000086), `php artisan db:seed --class=RolesAndPermissionsSeeder --force` e `php artisan db:seed --class=AdvertisingSeeder --force`
+- [ ] Refazer os caches (`config`, `route`) e reiniciar o agendador, que confere o sinal das transmissões a cada minuto (`tv:signal`)
+- [ ] Build do `tv-web` e, só depois, dos outros sites (o link já aparece neles); bloco da TV do `production.conf`, `nginx -t` e recarregar
+- [ ] 🟡 `YOUTUBE_API_KEY`: no Google Cloud, ativar **YouTube Data API v3** e criar uma chave restrita a essa API e ao IP da VPS. Sem ela, a TV funciona, mas o fim de uma live no YouTube depende da equipe ou do horário de término
+- [ ] 🟡 Domínios de MP4 e HLS em `/admin/tv`, aba Configurações (só se for usar fonte própria)
+- [ ] Dar os papéis em `/admin/tv`, aba Equipe
+- [ ] Publicar o primeiro programa com vídeo do YouTube, assistir no computador, no celular e em uma televisão, e mandar o link no WhatsApp para ver a prévia
+- [ ] Fazer uma live de teste não listada, ligar e encerrar pelo painel
 
 ### Mecânicos da Quebrada (ADR-102), nesta ordem
 - [x] Conferir que `mecanicos.daquebrada.app.br` já resolve para o IP da VPS (o DNS foi registrado) e ampliar o certificado (no servidor: domínio acrescentado na linha do Caddyfile, 26/12)

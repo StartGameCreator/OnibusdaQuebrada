@@ -1,6 +1,6 @@
 # Documentação completa — Ecossistema Daquebrada
 
-**Gerado em 25/12/2026** a partir dos arquivos do repositório (`scripts/build-docs.py`). Não edite este arquivo: edite a fonte indicada em cada seção e gere de novo.
+**Gerado em 26/12/2026** a partir dos arquivos do repositório (`scripts/build-docs.py`). Não edite este arquivo: edite a fonte indicada em cada seção e gere de novo.
 
 ## Resumo
 
@@ -26,9 +26,10 @@ O ecossistema **Daquebrada** é um conjunto de sites e apps para a periferia do 
 | barbeiros.daquebrada.app.br | `barbeiros-web/` | Barbeiros da Quebrada (barbearias, agenda, fila, feed e loja Nuvemshop) |
 | botecos.daquebrada.app.br | `botecos-web/` | Botecos da Quebrada (guia gastronômico e concurso Comida de Boteco) |
 | mecanicos.daquebrada.app.br | `mecanicos-web/` | Mecânicos da Quebrada (oficinas no mapa, avaliações e agendamento) |
+| tv.daquebrada.app.br | `tv-web/` | TV da Quebrada (programas, grade e transmissões ao vivo) |
 | — | `mobile/` | App nativo do Ônibus (Capacitor) |
 
-**Números**: 85 migrações de banco, 102 decisões de arquitetura registradas (ADRs), 1395 operações de API documentadas.
+**Números**: 86 migrações de banco, 103 decisões de arquitetura registradas (ADRs), 1471 operações de API documentadas.
 
 **Situação**: todo o código está escrito; **nada foi implantado na VPS ainda**. Dependências (Composer/npm do backend) não foram instaladas no ambiente de desenvolvimento usado, então a bateria de testes do Laravel roda pela primeira vez no servidor. Já conferido fora do servidor: sintaxe de todo o PHP, motores do Marceneiros (`php scripts/marcenaria-selftest.php`), auditoria do banco (`scripts/audit-db.py`), imports (`scripts/audit-imports.mjs`) e build/tipos dos sites.
 
@@ -85,6 +86,7 @@ O ecossistema **Daquebrada** é um conjunto de sites e apps para a periferia do 
   - [Barbeiros da Quebrada (barbeiros.daquebrada.app.br, ADR-088)](#barbeiros-da-quebrada-barbeirosdaquebradaappbr-adr-088) <small>`docs/BARBEIROS_DA_QUEBRADA.md`</small>
   - [Botecos da Quebrada](#botecos-da-quebrada) <small>`docs/BOTECOS_DA_QUEBRADA.md`</small>
   - [Mecânicos da Quebrada](#mecânicos-da-quebrada) <small>`docs/MECANICOS_DA_QUEBRADA.md`</small>
+  - [TV da Quebrada](#tv-da-quebrada) <small>`docs/TV_DA_QUEBRADA.md`</small>
 - [Parte 8 — Marceneiros da Quebrada](#parte-8-marceneiros-da-quebrada)
   - [Marceneiros da Quebrada](#marceneiros-da-quebrada) <small>`docs/MARCENEIROS_DA_QUEBRADA.md`</small>
   - [ERP/PDV Marceneiros da Quebrada — arquitetura e plano de integração](#erppdv-marceneiros-da-quebrada-arquitetura-e-plano-de-integração) <small>`docs/ERP_PDV_ARQUITETURA.md`</small>
@@ -224,6 +226,8 @@ Builds: `VITE_API_URL=https://api.daquebrada.app.br/api/v1` e `VITE_REVERB_HOST=
 ## PROJECT_STATUS — Ônibus da Quebrada
 
 Atualizado em 26/12/2026.
+
+> **26/12/2026 — TV da Quebrada (ADR-103):** site novo em `tv-web/` com canais, programas, programação, transmissões ao vivo, player para YouTube, MP4 e HLS e navegação por controle remoto; painel em `/admin/tv`. YouTube real e fontes de terceiros **não testados**. Falta publicar: `php artisan migrate` (000086), papéis, `TV_FRONTEND_URL` e domínio. Guia em `docs/TV_DA_QUEBRADA.md`.
 
 > **26/12/2026 — produção atualizada:** todos os sites estão no ar com o commit `cc6d1fe`, incluindo Botecos (com as páginas das cidades) e Mecânicos, que entrou também no mosaico de todos os sites e da Lojas da Quebrada. A montagem real do servidor (Caddy do ERP na frente, Nginx na 8095), o jeito de publicar e a lista do que foi publicado estão no novo `docs/PRODUCAO_VPS.md`. Falta ligar o backup diário automático.
 
@@ -460,6 +464,7 @@ Ver `docs/PENDENCIAS.md`.
 - **Marceneiros — lacunas da auditoria do ERP** (ADR-085, migração 000069): importação de produtos por Excel (.xlsx) com leitor próprio (sem biblioteca, com trava contra XXE), superadmin com uso por empresa, log de segurança e suporte, e chamados de suporte da marcenaria para a plataforma. Leitor testado aqui (95 casos ok no total); `ErpSupportTest` escrito para o servidor.
 - **WhatsApp CRM com IA** (ADR-086, `whatsapp-crm/` em Python + painel `/atendimento`): até 4 atendentes num número, robô com dados reais (ônibus, pedidos do Marceneiros com telefone conferido, Jornal, dúvidas frequentes), IA opcional só para entender, fila com distribuição, funil, notas, indicadores e auditoria. Conexão por QR code (não oficial, risco de bloqueio). 13 testes Python verdes e painel testado no navegador com o simulador; **conexão real com o WhatsApp não testada** aqui.
 - **Mecânicos da Quebrada** (ADR-102, `mecanicos-web/` em mecanicos.daquebrada.app.br): oficinas no mapa, avaliações, agendamento e painéis. Pronto no código; falta publicar e ligar as chaves do Google.
+- **TV da Quebrada** (ADR-103, `tv-web/` em tv.daquebrada.app.br): canais, programas, grade, ao vivo e painel. Pronto no código; falta publicar e testar com o YouTube real.
 - **Botecos da Quebrada** (ADR-100, `botecos-web/` em botecos.daquebrada.app.br): guia gastronômico e concurso com jurados. Pronto no código; falta publicar.
 - **Barbeiros da Quebrada** (ADR-088, `barbeiros-web/` em barbeiros.daquebrada.app.br): marketplace de barbearias com busca por perto, agendamento com o barbeiro, fila pelo celular, sinal pelo Mercado Pago da própria barbearia (desligado até testar em sandbox), avaliações e feed de cortes; painel com agenda, fila, caixa e comissão, clientes e campanhas com aceite; loja de produtos masculinos pela Nuvemshop; superadmin com moderação. Motores testados aqui e site percorrido com API simulada; `BarbeirosTest` (8) escrito para o servidor; **Mercado Pago e Nuvemshop não testados com credenciais reais**.
 - **Site central daquebrada.app.br** (ADR-087, `hub-web/`): site institucional em páginas (Início, Sobre, Serviços por área, Uma conta para tudo) e **login central** (entra uma vez e abre qualquer site já conectado; sair de todos de uma vez). Testado no navegador (computador e celular) com API simulada; `HubLoginTest` escrito para o servidor.
@@ -484,7 +489,7 @@ Estas regras valem para qualquer agente ou pessoa que trabalhe neste repositóri
 - Código de negócio vive em `backend/app/Domains/<Domínio>/{Models,Services,Events,Enums,Support}`.
 - Integrações externas vivem em `backend/app/Integrations/<Provedor>` e são acessadas por interfaces.
 - Controllers HTTP ficam em `backend/app/Http/Controllers/Api/V1/{Public,Auth,Operational,Admin,Network,Advertising}` e são finos.
-- Frontend organizado por módulo em `frontend/src/modules/<módulo>`. O site da rádio fica em `radio-web/`, o portal de notícias em `news-web/` e o portal de imóveis em `imoveis-web/`, os classificados em `gambiras-web/`, o portal de veículos em `carangos-web/`, a rede da cultura em `cultura-web/` o marketplace de serviços em `profissionais-web/`, os cursos em vídeo em `cursos-web/`, as coberturas de festas em `eventos-web/` o portal de política em `politica-web/` o guia gastronômico em `botecos-web/` as oficinas mecânicas em `mecanicos-web/` e o app de corridas em `motorista-web/` (mesma API e mesmo design; o Eventos em versão noturna; o Política é o portal de notícias com `?portal=politica` e filtros do IBGE). As pastas `messenger/` e o arquivo `ecosystem.ts` são idênticos nos doze frontends; a pasta `src/marketing/` é idêntica nos 17 sites web; `LessonContent.tsx` é idêntico em cursos-web, eventos-web e no admin. Veículos e imóveis não entram no Gambiras; peças e acessórios não entram no Carangos. No Carangos, a placa completa nunca é pública (só o final) e nenhuma taxa de juros ou preço de referência é inventado: FIPE só vem da integração configurada, e o simulador usa a taxa informada por quem simula. `news-web/src/components/Markdown.tsx` e `frontend/src/modules/news/Markdown.tsx` devem ficar idênticos.
+- Frontend organizado por módulo em `frontend/src/modules/<módulo>`. O site da rádio fica em `radio-web/`, o portal de notícias em `news-web/` e o portal de imóveis em `imoveis-web/`, os classificados em `gambiras-web/`, o portal de veículos em `carangos-web/`, a rede da cultura em `cultura-web/` o marketplace de serviços em `profissionais-web/`, os cursos em vídeo em `cursos-web/`, as coberturas de festas em `eventos-web/` o portal de política em `politica-web/` o guia gastronômico em `botecos-web/` as oficinas mecânicas em `mecanicos-web/` a TV em `tv-web/` (visual próprio de televisão) e o app de corridas em `motorista-web/` (mesma API e mesmo design; o Eventos em versão noturna; o Política é o portal de notícias com `?portal=politica` e filtros do IBGE). As pastas `messenger/` e o arquivo `ecosystem.ts` são idênticos nos doze frontends; a pasta `src/marketing/` é idêntica nos 18 sites web; `LessonContent.tsx` é idêntico em cursos-web, eventos-web e no admin. Veículos e imóveis não entram no Gambiras; peças e acessórios não entram no Carangos. No Carangos, a placa completa nunca é pública (só o final) e nenhuma taxa de juros ou preço de referência é inventado: FIPE só vem da integração configurada, e o simulador usa a taxa informada por quem simula. `news-web/src/components/Markdown.tsx` e `frontend/src/modules/news/Markdown.tsx` devem ficar idênticos.
 - O AzuraCast é um sistema externo em containers próprios: integrar só pela API (`app/Integrations/AzuraCast`), nunca editar o banco dele.
 
 ### Regras invioláveis
@@ -521,11 +526,12 @@ Estas regras valem para qualquer agente ou pessoa que trabalhe neste repositóri
 22. **WhatsApp CRM** (`whatsapp-crm/`, ADR-086): o robô nunca inventa resposta — texto sai de dados do ecossistema (API pública ou endpoint interno com token) ou das dúvidas frequentes; a IA só classifica e sua saída é validada; nunca criar rota de disparo em massa nem de início de conversa com número que não escreveu; todo envio passa pelo `Sender` (limites); telefone e mensagem sempre por `Crypto` (nunca em texto no banco); situação de pedido só com telefone conferido no Laravel; acesso só por atendente cadastrado (máx. 4) ou papel de administrador, sempre validando o token no `/me` do ecossistema; ação de gestão vai para `wa_audit_logs`; vendas (ADR-096): valor de negócio só o informado pela equipe, nunca estimado; tarefa nunca manda mensagem; cadastro à mão não abre conversa e o telefone do contato não é editável; exportar e apagar contato só administrador, com auditoria; coluna nova entra em `ADDED_COLUMNS`; arquivos (ADR-097) só por `wacrm/media.py`: criptografados fora da pasta pública, foto enviada sem EXIF/GPS, documento só da lista fechada, nunca guardar visualização única; ficha, metas e pesquisa (ADR-098): pedidos e anúncios do cliente só de quem já escreveu, consultados na hora pelo endpoint interno e nunca copiados para o CRM; meta só a informada pela equipe; pesquisa de satisfação só no encerramento de conversa atendida por pessoa, no máximo uma a cada 7 dias, nunca depois nem em lista; lista de novidades (ADR-099): só entra quem manda a mensagem do link pelo próprio WhatsApp, a equipe só pode tirar, sair funciona por mensagem, nunca ler participantes de grupo, e o CRM não envia para a lista; testes em `whatsapp-crm/tests` (`pytest`) precisam ficar verdes.
 23. **Site central e login central** (`hub-web/`, ADR-087): destino de login e de handoff só pela lista fechada `GoogleAuthController::FRONTS` (nunca URL vinda do navegador); handoff sempre com o código de uso único do login e auditado; site novo do ecossistema entra em `FRONTS`, no CORS (`*_FRONTEND_URL`) e em `hub-web/src/services/catalog.ts`; o site central não mostra número inventado — dado ao vivo só das APIs públicas, com aviso quando vazio.
 24. **Barbeiros da Quebrada** (`barbeiros-web/`, ADR-088): toda rota do painel chama `ShopAccess::member()` e confere a permissão (`BbCatalog::PERMS`); horário de agendamento sai sempre do motor `Engine\Slots` dentro de transação com trava no barbeiro; sinal só aprovado pelo webhook assinado; campanha só para `offers=true`, só como aviso no site, nunca WhatsApp/SMS/e-mail; telefone e e-mail de cliente não aparecem no painel; a loja só lê da Nuvemshop (`read_products`) e a compra é feita lá; preço e taxa nunca no código.
-25. **Integrações de marketing** (`/admin/marketing`, ADR-089): IDs e tokens só pelo painel do superadmin ou `.env` (`IntegrationSettings`, criptografados); token de servidor nunca vai ao navegador nem volta inteiro pela API. Nenhuma tag carrega sem consentimento (medição e publicidade separadas, cookie `dq_consent` do domínio), nem em painel, tela operacional, login ou link com token; página enviada sem query string. Matéria de política continua sem patrocínio e a tela de condução sem nada disso. Evento de servidor (CAPI, Events API, Measurement Protocol) só com consentimento de publicidade e sem dado pessoal em texto; plataforma nova entra em `IntegrationSettings::KEYS` + `MarketingCatalog` + `src/marketing/marketing.ts` dos 17 sites + CSP do nginx onde houver.
+25. **Integrações de marketing** (`/admin/marketing`, ADR-089): IDs e tokens só pelo painel do superadmin ou `.env` (`IntegrationSettings`, criptografados); token de servidor nunca vai ao navegador nem volta inteiro pela API. Nenhuma tag carrega sem consentimento (medição e publicidade separadas, cookie `dq_consent` do domínio), nem em painel, tela operacional, login ou link com token; página enviada sem query string. Matéria de política continua sem patrocínio e a tela de condução sem nada disso. Evento de servidor (CAPI, Events API, Measurement Protocol) só com consentimento de publicidade e sem dado pessoal em texto; plataforma nova entra em `IntegrationSettings::KEYS` + `MarketingCatalog` + `src/marketing/marketing.ts` dos 18 sites + CSP do nginx onde houver.
 26. **Conta central** (ADR-090, `config/connect.php`): Lojas da Quebrada e Loja na Rua entram com a conta Daquebrada, e a conta Daquebrada só entra pelo Google. Única exceção, pedida por Jones em 21/12/2026: o superadmin listado em `TEST_LOGIN_EMAILS` também entra com senha, cadastrada por ele no link de uso único (`auth:password-link`, 30 min); senha nunca em mensagem nem definida por outra pessoa. O outro sistema recebe só identificador próprio, nome e e-mail confirmado, nunca um token do Daquebrada; enviar outro dado exige aprovação. Endereço de retorno só da configuração, nunca do navegador; troca do código só de servidor para servidor, com segredo e PKCE. Primeira entrada sempre com aviso e confirmação. Conta antiga com o mesmo e-mail nunca é ligada sem a senha antiga. No ERP, nunca criar usuário, empresa ou permissão. Desligada por `CONNECT_ENABLED` até ser testada com os sistemas reais.
 27. **Painel de controle único** (`/admin`, ADR-091): tela ou aba nova do painel entra em `frontend/src/modules/admin/catalog.ts` com setor e papéis iguais aos do controller (o `tests/adminCatalog.test.ts` confere), e aba usa `useTab` (`?aba=`). Fila nova de moderação ou aprovação entra em `PendingWork` e em `PENDING`, só como contagem e só para quem pode tratá-la.
 28. **Botecos da Quebrada** (`botecos-web/`, ADR-100, tabelas `bt_*`): ficha de jurado enviada nunca muda, só é anulada com motivo (HMAC encadeado, `EvaluationService::verify`); nota individual e comentário de jurado nunca saem na API pública nem no painel do lojista; jurado não avalia estabelecimento próprio; conta nova de nota, desempate ou horário vai para `Engine/Scoring` ou `Engine/Hours` com caso feito à mão em `tests/Botecos/engine_cases.php` (`php scripts/botecos-selftest.php`). WhatsApp só por redirecionamento do servidor; responsável, e-mail e razão social só para o dono e a equipe; posição do visitante não é guardada e a do jurado vira só distância. Link do Google Meu Negócio não dá acesso à conta. Destaque pago sempre "Patrocinado"; preço de plano só no banco, sem cobrança simulada. Permissão da equipe em `BtCatalog::PERMS`. Região (ADR-101): cidade atendida só em `bt_cities`, pelo painel, nunca fixa no código; todo estabelecimento tem município e bairro; tela nova de primeiro nível no `botecos-web` entra em `BtRegion::RESERVED` e na lista do nginx; critérios, pesos e desempate são da edição, iguais em todos os municípios; coordenador municipal passa por `BtAccess::scope`/`handles`, só na própria cidade, e nunca vê nota nem muda regra, resultado ou prêmio.
 29. **Mecânicos da Quebrada** (`mecanicos-web/`, ADR-102, tabelas `me_*`): toda rota do painel passa por `MeAccess::workshop()` com a permissão (`MeCatalog::MEMBER_PERMS`) e filtra pela oficina; permissão da equipe em `MeCatalog::PERMS`. Horário só pelo motor `Engine/Slots`, dentro de transação com trava na oficina; o banco é a fonte da verdade, falha do Google nunca derruba nem confirma agendamento, e mudança feita no Google vira conflito para a pessoa decidir. Do Google só se guarda o Place ID; nota do Google só ao vivo, só com o mapa do Google, nunca somada à interna nem posta no schema.org. "Propriedade comercial verificada" só pela API do Perfil da Empresa ou por documento conferido pela equipe com o motivo registrado; escolher o lugar na busca nunca verifica. Tokens OAuth criptografados e por oficina. WhatsApp só por redirecionamento do servidor; dados do cliente do agendamento só para a oficina. Vídeo só YouTube pelo código. Aviso só é "enviado" quando o provedor aceita. Conta nova de horário, nota ou distância vai para `app/Domains/Mecanica/Engine` com caso feito à mão em `tests/Mecanica/engine_cases.php` (`php scripts/mecanicos-selftest.php`).
+30. **TV da Quebrada** (`tv-web/`, ADR-103, tabelas `tv_*`): "Ao vivo" só para transmissão ligada e com sinal na fonte (`TvStream`, conferida por `tv:signal`); programa gravado na grade é "No ar agora", e nunca simular live. O servidor não guarda nem retransmite vídeo: só provedor + referência pelo `Engine/Source`; MP4 e HLS só de domínio liberado pelo superadministrador; nunca HTML colado. Player do YouTube só depois do toque. Publicar exige responsável e base do direito de exibição; autorização vencida tira do ar. Permissão da equipe em `TvCatalog::PERMS`, publicação e aprovação só por `TvAccess`; transmissões, canais, banners, início, equipe e configurações só do superadministrador. Audiência só em somas do dia, sem IP nem pessoa. Tela nova de primeiro nível no `tv-web` entra em `TvCatalog::RESERVED` e na lista do nginx. Tudo funciona pelas setas (`app/remote.ts`), com foco visível. Conta nova de grade, fonte ou audiência vai para `Engine/` com caso em `tests/Tv/engine_cases.php` (`php scripts/tv-selftest.php`).
 
 # Parte 3 — Arquitetura e decisões (ADRs)
 
@@ -661,6 +667,7 @@ flowchart LR
 - **ADR-087** Site central `daquebrada.app.br` (`hub-web/`) com login central. Site institucional em páginas (Início, Sobre, Serviços por área, Uma conta para tudo, Minha conta), com visual suave (fundo creme, amarelo só de destaque, mesma marca), cada página leva à seguinte; notícias e rádio ao vivo pelas APIs públicas só na área Informação. Login: Google com `?app=hub`; a ida para outro site já conectado usa `POST /auth/handoff {app}`, que gera o mesmo código de uso único do login (lista fechada `GoogleAuthController::FRONTS`, sem URL vinda do navegador, sem `hub`/app nativo, auditado `identity.handoff`) e manda para `/auth/retorno` do site, que já existia em todos — nenhum site foi alterado. `POST /auth/logout-all` encerra todos os tokens (auditado). A lista de destinos do login passou a ser uma constante (`FRONTS`), com o mesmo comportamento de antes. Nginx com `www` → raiz e CSP restrita à API.
 - **ADR-088** Barbeiros da Quebrada (`barbeiros.daquebrada.app.br`, `barbeiros-web/`, domínio `App\Domains\Barbearia`, tabelas `bb_*`, migração 000070). Marketplace de barbearias com agendamento (motor puro de horários livres em minutos do dia, fuso America/Sao_Paulo, reserva com `lockForUpdate` no barbeiro), fila pelo celular por token de 24 caracteres, caixa com comissão (desconto rateado, comissão arredondada para baixo) e fechamento do dia, clientes e campanhas só dentro do site e só para quem aceitou ofertas (`bb_follows.offers`, limite 4 a cada 30 dias), avaliações e feed de cortes (selo verificado por atendimento concluído; 3 denúncias escondem). Sinal pelo Mercado Pago com OAuth de cada barbearia (Checkout Pro com o token dela, taxa da plataforma zero, aprovação só por webhook assinado + consulta de `/v1/payments/{id}`), desligado por `BARBEARIA_CHECKOUT_ENABLED=false`. Loja de produtos masculinos por app Nuvemshop da plataforma (`read_products`, API 2025-03, cópia em `bb_store_products` a cada 30 min, compra feita na Nuvemshop pelo `canonical_url`; a Storefront API foi descartada por depender de liberação manual). Superadmin em `/admin/barbeiros` sem acesso a agenda, caixa ou clientes das barbearias.
 - **ADR-102** Mecânicos da Quebrada (`mecanicos.daquebrada.app.br`, `mecanicos-web/`, domínio `App\Domains\Mecanica`, tabelas `me_*`, migração 000085, papel `mechanic_admin`). Um frontend com site e painel da oficina; a equipe usa o `/admin` único. Agenda com o banco como fonte da verdade: motor puro `Engine/Slots`, trava da oficina na transação e chave de repetição no pedido; o Google Agenda entra como leitura de ocupado e cópia dos eventos, com fila de reenvio e conflito decidido pela pessoa. O login do Google da pessoa continua separado da autorização da agenda da oficina: mesmo cliente OAuth e mesmo endereço de retorno, com consentimento próprio, estado de uso único e conclusão feita por quem começou. Escopos mínimos `calendar.events.owned` e `calendar.calendarlist.readonly`. Do Places só fica o Place ID, porque os termos não deixam guardar o resto; a nota do Google só aparece com o mapa do Google pelo mesmo motivo, e sem a chave de navegador o mapa é MapLibre com OpenStreetMap. Verificação de propriedade só pelo Perfil da Empresa (desligada até o Google aprovar o acesso) ou por documento conferido pela equipe. Acompanhamento sem conta por link com HMAC. Descartado: iframe do Google Maps com a nota, raspagem de avaliações e mensagem automática de WhatsApp sem provedor oficial.
+- **ADR-103** TV da Quebrada (`tv.daquebrada.app.br`, `tv-web/`, domínio `App\Domains\Tv`, tabelas `tv_*`, migração 000086, papéis `tv_editor` e `tv_contributor`). O servidor guarda só o endereço do vídeo (provedor + referência, conferidos por `Engine\Source`) e nunca hospeda nem retransmite: YouTube pelo player oficial sem cookies, carregado só depois do toque; MP4 e HLS só em `https` e de domínio liberado pelo superadministrador (`media_hosts`). "Ao vivo" exige transmissão ligada e sinal na fonte, conferido a cada minuto por `StreamProbe` (interface; YouTube Data API ou lista HLS); três falhas tiram o selo. A grade de gravados diz "No ar agora", nunca "Ao vivo". Horários em UTC no banco e fuso da emissora em `tv_settings`. Publicar exige responsável e base do direito de exibição, com prazo opcional que tira do ar. Audiência por somas do dia, com token de reprodução e tempo medido pelo servidor, sem IP nem pessoa. Canais ficam no primeiro nível do endereço: `TvCatalog::RESERVED` guarda os nomes das telas, repetidos no Nginx. As rotas públicas da TV saem do limite geral da API (120 por minuto por IP), porque nas operadoras de celular muita gente usa o mesmo IP, e têm limites próprios. A CSP do site aceita `https:` em `media-src` e `connect-src`, já que os domínios de vídeo são do painel; em troca, `script-src` só acrescenta `www.youtube.com`. Navegação por setas própria (`app/remote.ts`), sem biblioteca. Rejeitado: envio de arquivo de vídeo para a VPS, simular transmissão e plugin de TV.
 - **ADR-089** Integrações de marketing (`/admin/marketing`, só superadmin). Google (GA4, Measurement Protocol, Tag Manager, Google Ads, AdSense, arquivo do Search Console), Microsoft (Clarity, UET, BingSiteAuth.xml), Meta (Pixel, token da API de Conversões, código de teste), TikTok (Pixel, Events API, código de teste), Pinterest, LinkedIn e X. Valores na mesma `integration_settings` (criptografados, grupo `marketing` em `IntegrationSettings::KEYS`), aplicados ao `config('marketing.*')` por cima do .env; catálogo em `App\Domains\Marketing\Support\MarketingCatalog`. Os sites recebem só IDs públicos por `GET /marketing/tags/{site}`, separados em `analytics` e `marketing`; o componente `src/marketing/` (idêntico em todos os sites) só carrega cada categoria depois do consentimento, guardado no cookie `dq_consent` do domínio `.daquebrada.app.br` (vale para todos os sites), nunca nas rotas excluídas (painéis, telas operacionais, login, links com token) e manda as páginas sem query string. Verificação de propriedade: arquivo HTML do Google e `BingSiteAuth.xml` servidos pelo nginx de cada site via API; meta tags não, porque os robôs não executam o JavaScript dos sites (DNS TXT é o caminho recomendado). Tokens de servidor só são usados, por ora, no "Testar conexão" (evento único com código de teste e `external_id` fixo, `App\Integrations\Marketing\HttpServerEventsClient`); eventos de conversão pelo servidor ficam pendentes. O aviso único substitui o antigo `ConsentBanner` do app do Ônibus (o AdSense continua só com consentimento de publicidade).
 - **ADR-101** Expansão regional do Botecos (migração 000084). Estado → município → bairro → estabelecimento, usando os municípios do IBGE e os bairros já existentes; `bt_cities` só diz onde o Botecos atua, com o endereço da página, e cidade nova entra pelo painel. Cidade e bairro são obrigatórios para enviar o cadastro; bairro digitado fora da lista entra na lista oficial quando a equipe aprova. Página da cidade em `/{slug}`, com os nomes das telas reservados (`BtRegion::RESERVED`, repetidos no nginx). Edição sem cidade marcada vale para todas as ligadas. A ficha, os pesos e o desempate são da edição, nunca do município, para a nota ser comparável; a classificação por município é um recorte da mesma conta, congelado com o resultado. Coordenador municipal é o papel `boteco_coordinator` ligado ao município em `role_user.municipality_id`, sem tabela nova: cuida de cadastros, visitas, reportagens e eventos da própria cidade, e não vê notas nem mexe em regra, resultado ou prêmio. Reportagens e eventos reaproveitam Notícias (editoria Gastronomia) e Eventos, com a revisão de cada um; as pautas dos leitores, que têm contato, ficam só com a redação. Visualizações das páginas são contadas no servidor por dia (`bt_page_views`), sem dado do visitante. Descartado: um subdomínio por cidade.
 - **ADR-100** Botecos da Quebrada (`botecos.daquebrada.app.br`, `botecos-web/`, domínio `App\Domains\Botecos`, tabelas `bt_*`, migração 000083). Um só frontend com três áreas (site, lojista e jurado) e o painel da equipe dentro do `/admin` único, com o papel novo `boteco_admin`. Reaproveita login, municípios e bairros, anúncios (`botecos_banner`), marketing com consentimento e o conversor de fotos; não repete nada do ERP da Lojas. Ficha do jurado imutável com HMAC encadeado por edição, em vez de assinatura digital com certificado, que exigiria um certificado por jurado. Notas em inteiros (décimos na ficha, centésimos na média) para a conta não depender de arredondamento de ponto flutuante. Resultado congelado na publicação; reabrir exige motivo. WhatsApp e rota por redirecionamento do servidor, para contar o clique e não expor o número. Planos e destaques ligados à mão pela equipe até existir cobrança testada. A identidade visual é a do ecossistema, por decisão de Jones em 25/12/2026, no lugar da identidade própria da primeira versão. Descartado: ler dados do Google Meu Negócio, que exigiria autorização da conta do lojista.
@@ -998,6 +1005,12 @@ Medidas em milímetros (inteiros), dinheiro em centavos, percentuais em pontos-b
 - Agenda: `me_resources`, `me_blocks`, `me_bookings` (código, `request_key` única, horários em UTC, dados do cliente criptografados, `sync_status` none/pending/synced/error/conflict), `me_booking_events` (histórico), `me_google_connections` (uma por oficina e finalidade, tokens criptografados), `me_google_busy` e `me_sync_logs` (60 dias).
 - Reputação e uso: `me_reviews` (uma por pessoa e oficina, cinco notas, ligada ao agendamento quando houve), `me_reports` (cópia do conteúdo denunciado), `me_notifications` (canal e resultado do envio), `me_metrics` (soma do dia, sem pessoa).
 
+#### Migração 000086 (TV da Quebrada, ADR-103)
+- Conteúdo: `tv_categories` (canais, com `parent_id` nulo, e categorias; os seis canais pedidos entram na migração), `tv_people`, `tv_media` (provedor youtube/mp4/hls + referência, duração, responsável, base do direito e prazo; nunca o arquivo), `tv_programs` (`status` draft/review/rejected/published/unpublished, `publish_at`, classificação, destaque, patrocinador), `tv_program_people`, `tv_seasons`, `tv_episodes`. Programa avulso é um programa com um episódio.
+- Exibição: `tv_slots` (grade em UTC, sem sobreposição) e `tv_streams` (ao vivo: `status`, `signal`, `fails`, `checked_at`).
+- Site: `tv_banners`, `tv_blocks` (fileiras do início) e `tv_settings`.
+- Pessoas e números: `tv_history` e `tv_watchlist` (só de quem entrou com a conta), `tv_metrics` e `tv_visits` (somas por dia e aparelho) e `tv_reports` (texto e contato criptografados).
+
 #### Migração 000084 (Botecos — expansão regional, ADR-101)
 - `bt_cities`: município atendido, `slug` único (página `/{slug}`), nome curto, ordem e ligada/desligada. As quatro cidades iniciais entram na migração ou no `BotecosRegionSeeder`, se o município já existir.
 - `bt_edition_cities`: cidades de cada edição; vazio = todas as ligadas. `bt_editions.municipality_id` fica, mas não é mais lido.
@@ -1245,7 +1258,7 @@ Legenda: 🔴 obrigatório para subir · 🟡 necessário para a função citada
 
 ### 1. Servidor e DNS 🔴
 
-- [x] DNS (registro A) apontando para o IP da VPS: a raiz `daquebrada.app.br` e `www` (site central, ADR-087), `api`, `onibus`, `radio`, `noticias`, `imoveis`, `gambiras`, `carangos`, `cultura`, `profissionais`, `cursos`, `eventos`, `politica`, `motorista`, `marceneiro`, `barbeiros`, `botecos`, `mecanicos` (`.daquebrada.app.br`)
+- [x] DNS (registro A) apontando para o IP da VPS: a raiz `daquebrada.app.br` e `www` (site central, ADR-087), `api`, `onibus`, `radio`, `noticias`, `imoveis`, `gambiras`, `carangos`, `cultura`, `profissionais`, `cursos`, `eventos`, `politica`, `motorista`, `marceneiro`, `barbeiros`, `botecos`, `mecanicos`, `tv` (`.daquebrada.app.br`)
 - [x] Pacotes: PHP (no servidor, 8.4 + `pgsql`, `redis`, `gd`/`imagick`, `intl`, `zip`), PostgreSQL 17, Redis, Nginx, Supervisor, Composer
 - [x] Banco: criar usuário e base `onibus_da_quebrada` com senha forte
 - [x] Nginx: `infrastructure/nginx/production.conf` (+ `infrastructure/azuracast/nginx-radio.conf` para a rádio) — **no servidor, adaptado para a porta 8095 atrás do Caddy** (`docs/PRODUCAO_VPS.md`, seção 2)
@@ -1297,7 +1310,7 @@ VITE_REVERB_HOST=api.daquebrada.app.br
 VITE_REVERB_PORT=443
 VITE_REVERB_SCHEME=https
 ```
-- [ ] frontend · radio-web · news-web · imoveis-web · gambiras-web · carangos-web · cultura-web · profissionais-web · cursos-web · eventos-web · politica-web · motorista-web · marceneiro-web · **barbeiros-web** · **botecos-web** · **mecanicos-web** · hub-web
+- [ ] frontend · radio-web · news-web · imoveis-web · gambiras-web · carangos-web · cultura-web · profissionais-web · cursos-web · eventos-web · politica-web · motorista-web · marceneiro-web · **barbeiros-web** · **botecos-web** · **mecanicos-web** · **tv-web** · hub-web
 - [ ] `motorista-app/.env` (`EXPO_PUBLIC_*`) se for gerar o app
 
 ### 5. Primeira implantação 🔴
@@ -1330,6 +1343,18 @@ VITE_REVERB_SCHEME=https
 - [ ] Download de projeto digital pelo link assinado (confere `APP_URL` https)
 
 ### 8. Pagamentos 🟡
+
+#### TV da Quebrada (ADR-103), nesta ordem
+- [ ] Conferir que `tv.daquebrada.app.br` resolve para o IP da VPS (o DNS foi criado em 26/12) e acrescentar o domínio na linha do Caddyfile (ou `certbot … --expand`)
+- [ ] `TV_FRONTEND_URL=https://tv.daquebrada.app.br` no `backend/.env` e `VITE_API_URL` no `tv-web/.env.production`
+- [ ] `php artisan migrate --force` (000086), `php artisan db:seed --class=RolesAndPermissionsSeeder --force` e `php artisan db:seed --class=AdvertisingSeeder --force`
+- [ ] Refazer os caches (`config`, `route`) e reiniciar o agendador, que confere o sinal das transmissões a cada minuto (`tv:signal`)
+- [ ] Build do `tv-web` e, só depois, dos outros sites (o link já aparece neles); bloco da TV do `production.conf`, `nginx -t` e recarregar
+- [ ] 🟡 `YOUTUBE_API_KEY`: no Google Cloud, ativar **YouTube Data API v3** e criar uma chave restrita a essa API e ao IP da VPS. Sem ela, a TV funciona, mas o fim de uma live no YouTube depende da equipe ou do horário de término
+- [ ] 🟡 Domínios de MP4 e HLS em `/admin/tv`, aba Configurações (só se for usar fonte própria)
+- [ ] Dar os papéis em `/admin/tv`, aba Equipe
+- [ ] Publicar o primeiro programa com vídeo do YouTube, assistir no computador, no celular e em uma televisão, e mandar o link no WhatsApp para ver a prévia
+- [ ] Fazer uma live de teste não listada, ligar e encerrar pelo painel
 
 #### Mecânicos da Quebrada (ADR-102), nesta ordem
 - [x] Conferir que `mecanicos.daquebrada.app.br` já resolve para o IP da VPS (o DNS foi registrado) e ampliar o certificado (no servidor: domínio acrescentado na linha do Caddyfile, 26/12)
@@ -3154,6 +3179,90 @@ O nginx entrega a robôs uma página pronta com título, foto, texto e dados sch
 
 Siga a seção Mecânicos em `docs/CHECKLIST_VPS.md`.
 
+<!-- fonte: docs/TV_DA_QUEBRADA.md -->
+## TV da Quebrada
+
+Plataforma de programação de TV da comunidade: canais, programas para ver quando quiser, grade com horários e transmissões ao vivo. Endereço: `tv.daquebrada.app.br`. Código: `tv-web/` (site), `App\Domains\Tv` (regras), tabelas `tv_*` (migração 000086) e `/admin/tv` (painel da equipe). Decisão: ADR-103.
+
+Visual próprio, pensado para televisão: fundo escuro, amarelo só para o que está em foco, e as seis barras de cor da marca, uma para cada canal.
+
+### Quem usa o quê
+
+| Pessoa | Onde | O que faz |
+|---|---|---|
+| Visitante | site, sem login | canais, programas, programação, ao vivo, pesquisa, compartilhar, denunciar e pedir remoção |
+| Pessoa com conta | `/minha-tv` | lista para ver depois e continuar de onde parou, em qualquer aparelho (sem conta também funciona, mas fica só naquele aparelho) |
+| Colaborador | `/admin/tv` | cadastra os próprios programas e envia para aprovação |
+| Editor | `/admin/tv` | todos os programas, a grade e a audiência |
+| Moderador da plataforma | `/admin/tv` | só denúncias e pedidos de remoção |
+| Superadministrador | `/admin/tv` | tudo: transmissões, canais, banners, início, equipe, configurações e auditoria |
+
+Três regras se ligam e desligam em Configurações: colaborador precisa de aprovação (ligada), editor pode publicar (ligada) e editor também aprova colaborador (desligada). O papel é dado na aba Equipe, pelo e-mail de quem já entrou uma vez.
+
+### O site
+
+- **Início:** banners grandes e fileiras de programas. A ordem, os títulos e o que cada fileira mostra são do painel. Fileira vazia não aparece. Sem banner no ar, fica a abertura "TV da Quebrada, a televisão da nossa comunidade".
+- **Canal** (`/cultura`, `/turismo`…): programas com filtro por categoria. O menu é a lista de canais do painel.
+- **Programa** (`/programa/nome`): vídeo, descrição, pessoas, temporadas e episódios, próximas exibições e parecidos. O programa de 18 anos pede confirmação antes de tocar.
+- **Programação:** hoje, amanhã, semana, dia anterior e seguinte, com filtro por canal. Horário de Brasília por padrão.
+- **Controle remoto e teclado:** as setas andam pela tela, Enter abre, Voltar ou Esc volta para o mesmo cartão e a mesma rolagem. No vídeo: Enter ou espaço pausa, setas avançam 10 segundos, M tira o som, F abre em tela cheia.
+- Em telas grandes o texto e os ícones crescem, porque a pessoa está longe.
+
+### O que quer dizer cada aviso
+
+| Aviso | Significado |
+|---|---|
+| **Ao vivo** | transmissão ligada pela equipe **e com sinal na fonte** |
+| **Próxima transmissão** / **Programado** | tem dia e hora, ainda não começou |
+| **No ar agora** | o programa gravado que está na grade neste horário; dá para acompanhar do ponto em que a TV está |
+| **Encerrado** | já passou |
+
+A cada minuto o servidor confere a fonte (`tv:signal`). Três falhas seguidas tiram o selo e o player. No YouTube, a conferência usa a API de dados com `YOUTUBE_API_KEY`. Sem a chave o sistema não tem como saber do sinal: vale a confirmação de quem pôs no ar, e a transmissão para no horário de término (ou após 6 horas, se não houver horário).
+
+### Fontes de vídeo
+
+| Fonte | Como entra |
+|---|---|
+| YouTube (vídeo ou ao vivo) | cola-se o link; guarda-se só o código do vídeo. O player oficial, no modo sem cookies, só carrega depois do toque em Assistir |
+| MP4 | link `https` de um domínio liberado em Configurações |
+| HLS (`.m3u8`) | link `https` de um domínio liberado; troca de qualidade quando a lista oferece |
+
+- **O servidor nunca guarda nem retransmite vídeo.** O arquivo vai direto da fonte para quem assiste. Por isso não há envio de MP4 pelo painel: o arquivo fica em um serviço de vídeo ou armazenamento próprio.
+- HLS e MP4 em outro domínio: a fonte precisa permitir acesso de outros sites (CORS).
+- Ninguém cola HTML ou código. Só endereço, conferido no servidor.
+
+### Direito de exibição
+
+Todo programa só é publicado com responsável e base da autorização (produção própria, autorizado, licença ou domínio público). Poder incorporar um vídeo do YouTube não é autorização. Se a autorização tem prazo, o vídeo sai do ar sozinho no fim dele. O pedido de remoção chega na aba Denúncias, com o que foi declarado no cadastro.
+
+### Audiência e privacidade
+
+- Reprodução é o vídeo que começou. Visualização é 30 segundos assistidos, ou metade de um vídeo curto. O tempo é medido pelo relógio do servidor, e recarregar a página não conta de novo.
+- Guardam-se só somas por dia, por programa e tipo de aparelho. Sem IP, sem identificação de quem assistiu.
+- Histórico e lista só vão para o servidor quando a pessoa entra na conta, com botão para apagar. Texto e contato de denúncia ficam criptografados. O pedido de exclusão da conta leva os dois junto.
+- Imagens viram WebP sem EXIF.
+
+### Publicidade
+
+Usa o módulo de anúncios que já existe, no espaço `tv_banner` ("TV: banner patrocinado"), sempre identificado. Programa com patrocinador mostra "Patrocinado por". Nada é cobrado pela TV.
+
+### Para publicar
+
+Passos em `docs/CHECKLIST_VPS.md`. Resumo: `TV_FRONTEND_URL`, migração 000086, semeadores de papéis e de anúncios, build do `tv-web`, bloco do Nginx e domínio no certificado.
+
+### Para programar
+
+- Motores puros em `Engine/{Source,Guide,Audience}`; caso novo entra em `tests/Tv/engine_cases.php` (`php scripts/tv-selftest.php`).
+- Tela nova de primeiro nível no site entra em `TvCatalog::RESERVED` e na lista do Nginx, para nenhum canal pegar o mesmo endereço.
+- Permissão da equipe em `TvCatalog::PERMS`; publicação e aprovação em `TvAccess`.
+- Player: `tv-web/src/player/engines.ts` (YouTube e arquivo) e `Player.tsx` (controles). Setas: `tv-web/src/app/remote.ts`.
+
+### Ainda não testado ou não incluído
+
+- Player e transmissão reais do YouTube, e a conferência com a chave da API: no ambiente de programação o YouTube é bloqueado e foi usado um player simulado.
+- Fonte HLS e MP4 reais de terceiros, televisores e controles remotos físicos, iPhone e iPad de verdade.
+- Envio de arquivo de vídeo pelo painel, aplicativo próprio para TV, comentários e cobrança: não fazem parte desta etapa.
+
 # Parte 8 — Marceneiros da Quebrada
 
 <!-- fonte: docs/MARCENEIROS_DA_QUEBRADA.md -->
@@ -4053,6 +4162,7 @@ Os três sites usam **o mesmo bloco de tags, na mesma ordem**, e imagens de pré
 | politica.daquebrada.app.br | `politica-web/public/og-image.png` | as mesmas do portal de notícias, com `?portal=politica` |
 | botecos.daquebrada.app.br | `botecos-web/public/og-image.png` | fixas no `botecos-web/index.html` + dinâmicas por estabelecimento e por edição do concurso |
 | mecanicos.daquebrada.app.br | `mecanicos-web/public/og-image.png` | fixas no `mecanicos-web/index.html` + dinâmicas por oficina, cidade e especialidade |
+| tv.daquebrada.app.br | `tv-web/public/og-image.png` | fixas no `tv-web/index.html` + dinâmicas por programa, episódio e canal |
 
 As imagens são geradas por `python3 scripts/generate-og-images.py`: fundo escuro, marca à esquerda, nome em duas linhas, frase e faixa amarela com o endereço. Para mudar uma frase, edite a lista `SITES` e rode de novo.
 
@@ -4362,6 +4472,16 @@ Os testes Python cobrem:
 
 Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (MySQL ausente) · **Sem `vendor/` e sem `node_modules/`** (decisão do responsável).
 
+### 26/12/2026 — TV da Quebrada (ADR-103)
+
+- Rotas: 76 rotas `api.v1[.admin].tv.*`, todas com controller. `audit-imports`, `audit-db` e `audit-tenant` sem achado do módulo.
+- Testes: 34 do módulo (20 de API, também no PostgreSQL 16, e 14 dos motores); backend inteiro com 580 testes; 28 do painel; os 18 sites compilam, incluindo o central.
+- Navegador (computador, celular, 320 px, 1920 e 4K): início com e sem conteúdo, canal, programa, episódios, programação, pesquisa, Minha TV, MP4, HLS com troca de qualidade, transmissão HLS, controle por setas, tela cheia, volta para o mesmo cartão, 18 anos, pedido de remoção; no painel: criar, enviar capa, publicar, pôr na grade, repetir o dia, criar canal e mudar a ordem do início.
+- Corrigido na conferência: o limite geral da API (120 por minuto por IP) valia também para a TV e derrubaria quem assiste pela rede de celular; rolagem lateral no celular; foco perdido ao carregar o vídeo e em tela cheia; fileira que voltava ao começo; ícones pequenos em 4K; aba do painel fora da vista; mensagem de limite em inglês.
+- Segurança: só endereço de vídeo conferido no servidor, sem HTML; sonda de sinal só em domínio liberado; texto e contato de denúncia criptografados; colaborador só vê e muda o próprio conteúdo.
+- Nginx: `nginx -t` e uso local do bloco (redirecionamento, noindex, sitemap, prévia para robôs) e CSP conferida no navegador com MP4, HLS e YouTube simulado, sem bloqueio.
+- Não testado: YouTube real (rede bloqueada no ambiente), `YOUTUBE_API_KEY`, fontes de terceiros, televisor, controle remoto e iPhone físicos e servidor de produção.
+
 ### 26/12/2026 — Mecânicos da Quebrada (ADR-102)
 
 - Rotas: 109 rotas `api.v1[.admin].mecanicos.*`, todas com controller. `audit-imports`, `audit-db` e `audit-tenant` (que passou a conferir também as oficinas, 423 métodos) sem achado do módulo.
@@ -4513,6 +4633,7 @@ Ambiente: PHP 8.3.6 com `vendor/` instalado, `php artisan route:list`, reflexão
 |---|---|---|
 | Produção (VPS) | Todos os sites no ar desde 26/12/2026 (commit `cc6d1fe`), atrás do Caddy do ERP | **Ligar o backup diário** (`daquebrada-backup.timer`, `infrastructure/backup/README.md`) e testar uma restauração: hoje só há o dump feito a cada publicação; cópia para fora da VPS (`BACKUP_RCLONE_REMOTE`); limpeza dos dumps antigos em `/var/backups/onibus-da-quebrada` |
 | Botecos, expansão regional (ADR-101) | Páginas das quatro cidades, concurso por município, coordenadores e indicadores prontos e testados; **no ar desde 25/12/2026** | Escolher os coordenadores (cada um entra uma vez com o Google e a equipe dá o acesso); conferir a lista de bairros de cada cidade; dizer no regulamento oficial se há prêmio por município |
+| TV da Quebrada (ADR-103) | API, site e painel prontos; testes verdes no SQLite e no PostgreSQL | **Publicar na VPS** (`docs/CHECKLIST_VPS.md`); cadastrar os primeiros programas; dar os papéis; **não testados com serviço real**: player e live do YouTube, conferência de sinal com `YOUTUBE_API_KEY` (YouTube Data API v3), fontes MP4 e HLS de terceiros, televisores e controles físicos. Envio de arquivo de vídeo pelo painel não foi incluído: precisa de armazenamento próprio para vídeo, com custo |
 | Mecânicos da Quebrada (ADR-102) | API, site, painel da oficina e painel da equipe prontos; testes verdes no SQLite e no PostgreSQL; **no ar desde 26/12/2026** | Conferir se as quatro cidades aparecem (senão `MecanicosRegionSeeder`); dar o papel de administrador; oficina de teste de ponta a ponta; **não testados com credenciais reais**: Places API, mapa do Google, Google Agenda (precisa da verificação do aplicativo) e Perfil da Empresa (precisa da aprovação do Google); servidor de e-mail; provedor oficial para WhatsApp automático; provedor de tiles se não usar o mapa do Google |
 | Botecos da Quebrada (ADR-100) | API, site, painel do lojista, área do jurado e painel da equipe prontos; testes verdes no SQLite e fluxo percorrido no navegador com PostgreSQL; **no ar desde 25/12/2026** | Dar o papel de administrador; provedor de tiles do mapa; login real pelo Google e uma visita de teste com celular de verdade; texto oficial do regulamento e conferência da marca do concurso (parecida com "Comida di Buteco") com advogado; cobrança dos planos (hoje à mão) |
 | Integrações de marketing (ADR-089) | Tela `/admin/marketing`, tags nos 15 sites com consentimento, arquivos de verificação e teste de conexão prontos; `MarketingSettingsTest` (7) e `frontend/tests/marketing.test.ts` (5) verdes | Recarregar o nginx (blocos de verificação e CSP do site central e do Barbeiros); preencher os IDs no painel e conferir cada tag no navegador (Tag Assistant, Meta Pixel Helper, TikTok Pixel Helper); **Meta CAPI, TikTok Events API e GA4 Measurement Protocol não testados com credenciais reais** — usar "Testar conexão" e, depois, definir quais eventos do servidor enviar (cadastro, contato, pedido) com o consentimento de publicidade; verificar o domínio por DNS TXT (Search Console, Meta, Pinterest); enviar sitemaps ao Search Console quando existirem |
@@ -4667,7 +4788,7 @@ Cobertura completa do PROMPT MASTER, item a item: `docs/AUDITORIA_MARCENEIROS.md
 
 # Apêndice A — Rotas da API (de docs/openapi.yaml)
 
-Base: `https://api.daquebrada.app.br/api/v1`. 1395 operações documentadas em 39 grupos. “Login” = exige token (Sanctum). A fonte é `docs/openapi.yaml`; rotas internas que não estão lá aparecem em `backend/routes/api.php`.
+Base: `https://api.daquebrada.app.br/api/v1`. 1471 operações documentadas em 40 grupos. “Login” = exige token (Sanctum). A fonte é `docs/openapi.yaml`; rotas internas que não estão lá aparecem em `backend/routes/api.php`.
 
 ## Admin
 
@@ -6258,4 +6379,85 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1395 operações documentadas em 3
 |---|---|---|---|
 | GET | `/admin/system-health/database` | Último resultado da auditoria do banco (superadmin) | sim |
 | POST | `/admin/system-health/database/run` | Roda a auditoria do banco agora (superadmin, auditado, 6 por minuto) | sim |
+
+## TV
+
+| Método | Caminho | Para que serve | Login |
+|---|---|---|---|
+| GET | `/admin/tv` | admin tv overview | sim |
+| GET | `/admin/tv/audiencia` | admin tv stats | sim |
+| GET | `/admin/tv/audiencia.csv` | admin tv stats csv | sim |
+| GET | `/admin/tv/auditoria` | admin tv audit | sim |
+| GET | `/admin/tv/banners` | admin tv banners | sim |
+| POST | `/admin/tv/banners` | admin tv banners store | sim |
+| PUT | `/admin/tv/banners/ordem` | admin tv banners order | sim |
+| DELETE | `/admin/tv/banners/{id}` | admin tv banners destroy | sim |
+| PUT | `/admin/tv/banners/{id}` | admin tv banners update | sim |
+| GET | `/admin/tv/blocos` | admin tv blocks | sim |
+| POST | `/admin/tv/blocos` | admin tv blocks store | sim |
+| PUT | `/admin/tv/blocos/ordem` | admin tv blocks order | sim |
+| DELETE | `/admin/tv/blocos/{id}` | admin tv blocks destroy | sim |
+| PUT | `/admin/tv/blocos/{id}` | admin tv blocks update | sim |
+| GET | `/admin/tv/canais` | admin tv categories | sim |
+| POST | `/admin/tv/canais` | admin tv categories store | sim |
+| PUT | `/admin/tv/canais/ordem` | admin tv categories order | sim |
+| DELETE | `/admin/tv/canais/{id}` | admin tv categories destroy | sim |
+| PUT | `/admin/tv/canais/{id}` | admin tv categories update | sim |
+| GET | `/admin/tv/configuracoes` | admin tv settings | sim |
+| PUT | `/admin/tv/configuracoes` | admin tv settings update | sim |
+| GET | `/admin/tv/denuncias` | admin tv reports | sim |
+| POST | `/admin/tv/denuncias/{id}` | admin tv reports decide | sim |
+| GET | `/admin/tv/equipe` | admin tv team | sim |
+| POST | `/admin/tv/equipe` | admin tv team store | sim |
+| DELETE | `/admin/tv/equipe/{id}` | admin tv team destroy | sim |
+| GET | `/admin/tv/grade` | admin tv grid | sim |
+| POST | `/admin/tv/grade` | admin tv grid store | sim |
+| POST | `/admin/tv/grade/copiar` | admin tv grid copy | sim |
+| DELETE | `/admin/tv/grade/{id}` | admin tv grid destroy | sim |
+| PUT | `/admin/tv/grade/{id}` | admin tv grid update | sim |
+| DELETE | `/admin/tv/imagens/{type}/{id}` | admin tv images destroy | sim |
+| POST | `/admin/tv/imagens/{type}/{id}` | admin tv images store | sim |
+| GET | `/admin/tv/pessoas` | admin tv people | sim |
+| POST | `/admin/tv/pessoas` | admin tv people store | sim |
+| DELETE | `/admin/tv/pessoas/{id}` | admin tv people destroy | sim |
+| PUT | `/admin/tv/pessoas/{id}` | admin tv people update | sim |
+| GET | `/admin/tv/programas` | admin tv programs | sim |
+| POST | `/admin/tv/programas` | admin tv programs store | sim |
+| PUT | `/admin/tv/programas/ordem` | admin tv programs order | sim |
+| DELETE | `/admin/tv/programas/{id}` | admin tv programs destroy | sim |
+| GET | `/admin/tv/programas/{id}` | admin tv programs show | sim |
+| PUT | `/admin/tv/programas/{id}` | admin tv programs update | sim |
+| POST | `/admin/tv/programas/{id}/acao` | admin tv programs act | sim |
+| POST | `/admin/tv/programas/{id}/duplicar` | admin tv programs duplicate | sim |
+| POST | `/admin/tv/programas/{id}/episodios` | admin tv programs episodes store | sim |
+| PUT | `/admin/tv/programas/{id}/episodios/ordem` | admin tv programs episodes order | sim |
+| DELETE | `/admin/tv/programas/{id}/episodios/{episode}` | admin tv programs episodes destroy | sim |
+| PUT | `/admin/tv/programas/{id}/episodios/{episode}` | admin tv programs episodes update | sim |
+| POST | `/admin/tv/programas/{id}/episodios/{episode}/acao` | admin tv programs episodes act | sim |
+| GET | `/admin/tv/transmissoes` | admin tv streams | sim |
+| POST | `/admin/tv/transmissoes` | admin tv streams store | sim |
+| DELETE | `/admin/tv/transmissoes/{id}` | admin tv streams destroy | sim |
+| PUT | `/admin/tv/transmissoes/{id}` | admin tv streams update | sim |
+| POST | `/admin/tv/transmissoes/{id}/acao` | admin tv streams act | sim |
+| GET | `/tv/agora` | tv now | não |
+| GET | `/tv/ao-vivo/{id}` | tv streams show | não |
+| POST | `/tv/assistir` | tv play | não |
+| POST | `/tv/assistir/{token}` | tv beat | não |
+| GET | `/tv/busca` | tv search | não |
+| GET | `/tv/canais/{slug}` | tv channels show | não |
+| GET | `/tv/cartoes` | tv cards | não |
+| GET | `/tv/catalogo` | tv catalog | não |
+| POST | `/tv/denuncias` | tv reports store | não |
+| GET | `/tv/inicio` | tv home | não |
+| GET | `/tv/minha-tv` | tv mine show | sim |
+| PUT | `/tv/minha-tv/historico` | tv mine history save | sim |
+| DELETE | `/tv/minha-tv/historico/{episode}` | tv mine history clear | sim |
+| DELETE | `/tv/minha-tv/lista/{slug}` | tv mine list destroy | sim |
+| PUT | `/tv/minha-tv/lista/{slug}` | tv mine list save | sim |
+| GET | `/tv/og/canal/{slug}` | tv og channel | não |
+| GET | `/tv/og/programa/{slug}/{episode}` | tv og program | não |
+| GET | `/tv/programacao` | tv guide | não |
+| GET | `/tv/programas/{slug}` | tv programs show | não |
+| GET | `/tv/sitemap.xml` | tv sitemap | não |
+| POST | `/tv/visitas` | tv visit | não |
 

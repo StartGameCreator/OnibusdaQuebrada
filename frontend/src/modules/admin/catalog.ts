@@ -1,6 +1,6 @@
 import {
   Activity, AudioLines, BadgePercent, Beer, BellRing, Building, Building2, Bus, BusFront, CalendarClock, Camera, CarFront,
-  CarTaxiFront, ChartColumn, ChartNoAxesCombined, ClipboardList, Clock, Container, CreditCard, Database, Disc3,
+  CarTaxiFront, ChartColumn, ChartNoAxesCombined, ClipboardList, Clock, Cog, Container, CreditCard, Database, Disc3,
   FileText, FileUp, FolderUp, Gavel, Globe, GraduationCap, Hammer, Headphones, HeartPulse, History, IdCard, Image,
   ImageOff, KeyRound, Landmark, LayoutDashboard, LayoutTemplate, LifeBuoy, Lightbulb, ListChecks, ListMusic,
   ListOrdered, Lock, MapPin, MapPinned, Megaphone, MessageCircle, MessageSquare, MessagesSquare, Mic, Music,
@@ -27,6 +27,7 @@ const MONEY = ['commercial_manager']
 const RADIO = ['radio_admin']
 const NEWS = ['news_editor', 'news_reporter']
 const WOOD = ['woodwork_admin']
+const MECANICO = ['mechanic_admin']
 const BOTECO = ['boteco_admin']
 const BOTECO_CITY = ['boteco_admin', 'boteco_coordinator']
 const SUPER: string[] = []
@@ -153,6 +154,21 @@ export const SECTORS: Sector[] = [
   { key: 'gambiras', group: 'Vendas e anúncios', label: 'Gambiras', short: 'Gambiras', icon: Repeat2, site: ECOSYSTEM.gambiras.url, screens: [{ to: '/admin/gambiras', icon: Repeat2, label: 'Classificados e denúncias', roles: MARKET, words: 'moderação troca desapego banir' }] },
   { key: 'carangos', group: 'Vendas e anúncios', label: 'Carangos', short: 'Carangos', icon: CarFront, site: ECOSYSTEM.carangos.url, screens: [{ to: '/admin/carangos', icon: CarFront, label: 'Veículos, revendas e agenda', roles: MARKET, words: 'moderação carro moto cnpj denúncias antigos' }] },
   {
+    key: 'mecanicos', group: 'Serviços e cursos', label: 'Mecânicos', short: 'Mecânicos', icon: Cog, site: ECOSYSTEM.mecanicos.url, screens: [
+      { to: '/admin/mecanicos', icon: Cog, label: 'Oficinas mecânicas', roles: ['mechanic_admin', 'moderator', 'commercial_manager'], words: 'carro moto conserto revisão borracharia', tabs: [
+        { aba: 'resumo', icon: ChartColumn, label: 'Indicadores do Mecânicos' }, { aba: 'oficinas', icon: Store, label: 'Oficinas', words: 'aprovar suspender rejeitar cadastro destaque verificada' },
+        { aba: 'conteudo', icon: Image, label: 'Fotos, vídeos, serviços e avaliações', roles: ['mechanic_admin', 'moderator'], words: 'moderar ocultar youtube nota comentário' },
+        { aba: 'denuncias', icon: ShieldAlert, label: 'Denúncias de oficinas', roles: ['mechanic_admin', 'moderator'], words: 'moderação' },
+        { aba: 'agendamentos', icon: CalendarClock, label: 'Agendamentos das oficinas', roles: MECANICO, words: 'agenda horários' },
+        { aba: 'categorias', icon: Tags, label: 'Especialidades e cidades', roles: MECANICO, words: 'categorias municípios luziânia ocidental valparaíso novo gama' },
+        { aba: 'usuarios', icon: Users, label: 'Mecânicos, clientes e administradores', roles: MECANICO, words: 'usuários pessoas' },
+        { aba: 'publicidade', icon: BadgePercent, label: 'Publicidade do Mecânicos', roles: ['mechanic_admin', 'commercial_manager'], words: 'destaque patrocinado banner' },
+        { aba: 'integracoes', icon: KeyRound, label: 'Integrações do Mecânicos', roles: MECANICO, words: 'google agenda calendar places perfil da empresa' },
+        { aba: 'auditoria', icon: ScrollText, label: 'Auditoria do Mecânicos', roles: SUPER, words: 'registro ações' },
+      ] },
+    ],
+  },
+  {
     key: 'profissionais', group: 'Serviços e cursos', label: 'Profissionais', short: 'Profissionais', icon: Wrench, site: ECOSYSTEM.profissionais.url, screens: [
       { to: '/admin/profissionais', icon: ShieldAlert, label: 'Documentos e denúncias', roles: MARKET, words: 'moderação verificar conselho certificados avaliações' },
       { to: '/admin/profissionais/online', icon: MapPinned, label: 'Online agora (mapa)', roles: ['moderator', 'regional_admin', 'commercial_manager'] },
@@ -213,6 +229,8 @@ export const PENDING: Record<string, { sector: string; label: string; to: string
   workshops: { sector: 'marceneiros', label: 'Marcenarias aguardando análise', to: '/admin/marcenaria?aba=vitrines' },
   wood_suppliers: { sector: 'marceneiros', label: 'Fornecedores aguardando análise', to: '/admin/marcenaria?aba=fornecedores' },
   wood_support: { sector: 'marceneiros', label: 'Chamados de suporte abertos', to: '/admin/marcenaria?aba=suporte' },
+  mechanic_workshops: { sector: 'mecanicos', label: 'Oficinas mecânicas para aprovar', to: '/admin/mecanicos?aba=oficinas' },
+  mechanic_reports: { sector: 'mecanicos', label: 'Denúncias no Mecânicos', to: '/admin/mecanicos?aba=denuncias' },
   boteco_places: { sector: 'botecos', label: 'Estabelecimentos para aprovar', to: '/admin/botecos?aba=estabelecimentos' },
   boteco_entries: { sector: 'botecos', label: 'Inscrições no concurso', to: '/admin/botecos/concurso?aba=inscricoes' },
   barber_reports: { sector: 'barbeiros', label: 'Denúncias no feed das barbearias', to: '/admin/barbeiros?aba=moderacao' },

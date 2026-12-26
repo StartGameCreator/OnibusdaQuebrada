@@ -292,6 +292,12 @@ Medidas em milímetros (inteiros), dinheiro em centavos, percentuais em pontos-b
 - `mc_fin_movements` (imutável): `account_id`, `transaction_id`, `transfer_group`, `direction` (in, out), `amount_cents`, `principal_cents`, `interest_cents`, `discount_cents`, `on`, `description`, `reversal_of_id`, `reversed`, `user_id`, `created_at`.
 - `mc_bank_statements` (`account_id`, `source` ofx/csv/mercadopago, `filename`, `from_on`, `to_on`, `lines`, `duplicates`) e `mc_bank_statement_lines` (`fitid` único por conta, `posted_on`, `amount_cents` com sinal, `fee_cents`, `description`, `reference`, `status` unmatched/matched/ignored, `movement_id`, `transaction_id`).
 
+### Migração 000085 (Mecânicos da Quebrada, ADR-102)
+- Cadastro: `me_categories` (23 iniciais, ordem pelo painel), `me_cities` (página da cidade), `me_workshops` (slug único com cidade e UF; `status` draft/pending/reviewing/approved/rejected/suspended; documento, responsável e contatos privados criptografados; `document_hash` para achar repetido; `google_place_id`, `google_state` none/found/claimed/verified; `rules` json da agenda; apagada com `deleted_at`), `me_workshop_categories`, `me_members` (owner/manager/attendant, convite por e-mail).
+- Conteúdo: `me_photos` (categoria, ordem, principal, `hidden` pela equipe), `me_videos` (só o código do YouTube), `me_services` (preço "a partir de" em centavos, opcional; duração; recursos que ocupa).
+- Agenda: `me_resources`, `me_blocks`, `me_bookings` (código, `request_key` única, horários em UTC, dados do cliente criptografados, `sync_status` none/pending/synced/error/conflict), `me_booking_events` (histórico), `me_google_connections` (uma por oficina e finalidade, tokens criptografados), `me_google_busy` e `me_sync_logs` (60 dias).
+- Reputação e uso: `me_reviews` (uma por pessoa e oficina, cinco notas, ligada ao agendamento quando houve), `me_reports` (cópia do conteúdo denunciado), `me_notifications` (canal e resultado do envio), `me_metrics` (soma do dia, sem pessoa).
+
 ### Migração 000084 (Botecos — expansão regional, ADR-101)
 - `bt_cities`: município atendido, `slug` único (página `/{slug}`), nome curto, ordem e ligada/desligada. As quatro cidades iniciais entram na migração ou no `BotecosRegionSeeder`, se o município já existir.
 - `bt_edition_cities`: cidades de cada edição; vazio = todas as ligadas. `bt_editions.municipality_id` fica, mas não é mais lido.

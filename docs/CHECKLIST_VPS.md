@@ -9,7 +9,7 @@ Legenda: 🔴 obrigatório para subir · 🟡 necessário para a função citada
 
 ## 1. Servidor e DNS 🔴
 
-- [ ] DNS (registro A) apontando para o IP da VPS: a raiz `daquebrada.app.br` e `www` (site central, ADR-087), `api`, `onibus`, `radio`, `noticias`, `imoveis`, `gambiras`, `carangos`, `cultura`, `profissionais`, `cursos`, `eventos`, `politica`, `motorista`, `marceneiro`, `barbeiros`, `botecos` (`.daquebrada.app.br`)
+- [ ] DNS (registro A) apontando para o IP da VPS: a raiz `daquebrada.app.br` e `www` (site central, ADR-087), `api`, `onibus`, `radio`, `noticias`, `imoveis`, `gambiras`, `carangos`, `cultura`, `profissionais`, `cursos`, `eventos`, `politica`, `motorista`, `marceneiro`, `barbeiros`, `botecos`, `mecanicos` (`.daquebrada.app.br`)
 - [ ] Pacotes: PHP 8.3 (+ `php8.3-pgsql`, `redis`, `gd`/`imagick`, `intl`, `zip`), PostgreSQL 17, Redis, Nginx, Supervisor, Node 22, Composer, cron
 - [ ] Banco: criar usuário e base `onibus_da_quebrada` com senha forte
 - [ ] Nginx: `infrastructure/nginx/production.conf` (+ `infrastructure/azuracast/nginx-radio.conf` para a rádio)
@@ -48,7 +48,7 @@ Não dependem de terceiros — gere e cole no `backend/.env` (copiado de `.env.e
 - [ ] `motorista-app`: `GOOGLE_MAPS_ANDROID_KEY` / `GOOGLE_MAPS_IOS_KEY` e `EAS_PROJECT_ID` 🟡 só para gerar o APK/IPA
 
 ### Mapas (tiles)
-- [ ] 🟡 Escolher provedor de tiles e preencher `VITE_MAP_STYLE_URL` nos sites que usam mapa (`frontend`, `imoveis-web`, `gambiras-web`, `carangos-web`, `cultura-web`, `motorista-web`, `botecos-web`). Sem isso usam o estilo de demonstração (não serve para produção)
+- [ ] 🟡 Escolher provedor de tiles e preencher `VITE_MAP_STYLE_URL` nos sites que usam mapa (`frontend`, `imoveis-web`, `gambiras-web`, `carangos-web`, `cultura-web`, `motorista-web`, `botecos-web`, `mecanicos-web`). Sem isso usam o estilo de demonstração (não serve para produção)
 
 ## 4. `.env.production` de cada site 🔴
 
@@ -61,7 +61,7 @@ VITE_REVERB_HOST=api.daquebrada.app.br
 VITE_REVERB_PORT=443
 VITE_REVERB_SCHEME=https
 ```
-- [ ] frontend · radio-web · news-web · imoveis-web · gambiras-web · carangos-web · cultura-web · profissionais-web · cursos-web · eventos-web · politica-web · motorista-web · marceneiro-web · **barbeiros-web** · **botecos-web** · hub-web
+- [ ] frontend · radio-web · news-web · imoveis-web · gambiras-web · carangos-web · cultura-web · profissionais-web · cursos-web · eventos-web · politica-web · motorista-web · marceneiro-web · **barbeiros-web** · **botecos-web** · **mecanicos-web** · hub-web
 - [ ] `motorista-app/.env` (`EXPO_PUBLIC_*`) se for gerar o app
 
 ## 5. Primeira implantação 🔴
@@ -94,6 +94,18 @@ VITE_REVERB_SCHEME=https
 - [ ] Download de projeto digital pelo link assinado (confere `APP_URL` https)
 
 ## 8. Pagamentos 🟡
+
+### Mecânicos da Quebrada (ADR-102), nesta ordem
+- [ ] Conferir que `mecanicos.daquebrada.app.br` já resolve para o IP da VPS (o DNS foi registrado) e ampliar o certificado (`certbot … --expand`, lista completa no topo do `production.conf`)
+- [ ] `MECANICOS_FRONTEND_URL=https://mecanicos.daquebrada.app.br` no `backend/.env` e `VITE_API_URL` no `mecanicos-web/.env.production`. O `APP_URL` da API continua o de sempre: ela é a mesma de todos os sites
+- [ ] `php artisan migrate --force` (000085) e `php artisan db:seed --class=RolesAndPermissionsSeeder --force`. Se as quatro cidades não aparecerem no site, `php artisan db:seed --class=MecanicosRegionSeeder --force`
+- [ ] Build do `mecanicos-web` e, só depois, dos outros sites (o link já aparece neles); `nginx -t` e recarregar
+- [ ] 🟡 Google Maps e Places: no Google Cloud, ativar **Maps JavaScript API** e **Places API (New)** com faturamento; chave de navegador (`GOOGLE_MAPS_BROWSER_KEY`) restrita também a `https://mecanicos.daquebrada.app.br/*`, chave de servidor (`GOOGLE_MAPS_SERVER_KEY`) restrita ao IP
+- [ ] 🟡 Google Agenda: ativar **Google Calendar API**, incluir os escopos `calendar.events.owned` e `calendar.calendarlist.readonly` na tela de consentimento e pedir a verificação do aplicativo. O endereço de retorno é o já cadastrado (`…/api/v1/ai/google/callback`). Até a verificação, só contas de teste conseguem conectar
+- [ ] 🟡 Perfil da Empresa: pedir o acesso às APIs no formulário do Google ("Application for Basic API Access"); só depois de aprovado, `MECANICOS_BUSINESS_PROFILE_ENABLED=true` e `config:cache`
+- [ ] 🟡 `MAIL_*` para os avisos por e-mail
+- [ ] Dar o papel em `/admin/mecanicos`, aba Usuários, Administradores
+- [ ] Cadastrar uma oficina de teste, aprovar, marcar um horário por outro celular, confirmar, remarcar e cancelar; mandar o link no WhatsApp para ver a prévia; depois apagar a oficina de teste
 
 ### Botecos da Quebrada (ADR-100), nesta ordem
 - [ ] DNS de `botecos.daquebrada.app.br` e certificado com o novo domínio (`certbot … --expand`, lista completa no topo do `production.conf`)

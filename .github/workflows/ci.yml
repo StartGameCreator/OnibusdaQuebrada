@@ -85,3 +85,15 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
       - run: npm run build
+
+  mecanicos-web:
+    name: Mecânicos da Quebrada
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: mecanicos-web }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build

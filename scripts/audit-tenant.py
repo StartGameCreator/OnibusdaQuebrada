@@ -36,13 +36,14 @@ def methods(src: str):
 
 findings = []
 checked = 0
-# (pasta, parâmetro): marcenarias (ADR-084) e barbearias (ADR-088)
-TARGETS = [(CTRL, 'workshop'), (ROOT / 'backend/app/Http/Controllers/Api/V1/Barbeiros', 'shop')]
+# (pasta, parâmetro): marcenarias (ADR-084), barbearias (ADR-088) e oficinas mecânicas (ADR-102)
+TARGETS = [(CTRL, 'workshop'), (ROOT / 'backend/app/Http/Controllers/Api/V1/Barbeiros', 'shop'),
+           (ROOT / 'backend/app/Http/Controllers/Api/V1/Mecanicos', 'workshop')]
 for ctrl, param in TARGETS:
   for f in sorted(ctrl.glob('*.php')):
       src = f.read_text()
       ms = methods(src)
-      guards = {name for name, vis, params, body in ms if vis != 'public' and re.search(r'\$this->access->member\(', body)}
+      guards = {name for name, vis, params, body in ms if vis != 'public' and re.search(r'\$this->access->(?:member|workshop)\(', body)}
       # helpers que chamam outros helpers guardados
       changed = True
       while changed:
@@ -55,9 +56,9 @@ for ctrl, param in TARGETS:
           if vis != 'public' or name == '__construct' or not re.search(r'int \$' + param + r'\b', params):
               continue
           checked += 1
-          ok = re.search(r'\$this->access->member\(', body) or any(re.search(r'\$this->' + g + r'\(', body) for g in guards)
+          ok = re.search(r'\$this->access->(?:member|workshop)\(', body) or any(re.search(r'\$this->' + g + r'\(', body) for g in guards)
           if not ok and (f.name, name) not in REVIEWED:
-              findings.append(f'{f.name}::{name} recebe ${param} sem passar por access->member')
+              findings.append(f'{f.name}::{name} recebe ${param} sem passar pelo controle de acesso')
 
 # rotas painel/{workshop} → método existe no controller
 api = (ROOT / 'backend/routes/api.php').read_text()

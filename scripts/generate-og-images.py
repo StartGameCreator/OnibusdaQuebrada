@@ -169,6 +169,21 @@ def mark_botecos(d, ox, oy, s):
         rr(d, ox, oy, s, x, 36, 3, 12, 1.5, YELLOW)
 
 
+def mark_mecanicos(d, ox, oy, s):
+    """Carro no elevador (mesma geometria do favicon do Mecânicos, em 64 unidades)."""
+    rr(d, ox, oy, s, 0, 0, 64, 64, 16, YELLOW)
+    P = lambda pts: [(ox + x * s, oy + y * s) for x, y in pts]
+    d.polygon(P([(20, 26), (26.5, 17), (39, 16.3), (43.5, 18.5), (48.5, 26)]), fill=BLACK)
+    rr(d, ox, oy, s, 12, 24.8, 41.8, 12.8, 3, BLACK)
+    d.polygon(P([(26.2, 24.9), (29.6, 20.3), (31, 20.3), (31, 24.9)]), fill=YELLOW)
+    d.polygon(P([(34.5, 20.3), (39, 20.3), (42.2, 24.9), (34.5, 24.9)]), fill=YELLOW)
+    rr(d, ox, oy, s, 9, 42, 46, 5, 2.5, BLACK)
+    rr(d, ox, oy, s, 28, 46, 8, 9, 1.5, BLACK)
+    for cx in (21.5, 43.5):
+        for r, c in ((6.25, YELLOW), (4, BLACK)):
+            d.ellipse([ox + (cx - r) * s, oy + (36 - r) * s, ox + (cx + r) * s, oy + (36 + r) * s], fill=c)
+
+
 SITES = [
     ("frontend", mark_onibus, "Ônibus", "Ônibus em tempo real no DF e Entorno", "onibus.daquebrada.app.br"),
     ("radio-web", mark_radio, "Rádio", "Música, salves e resenha ao vivo", "radio.daquebrada.app.br"),
@@ -184,6 +199,7 @@ SITES = [
     ("motorista-web", mark_motorista, "Motorista", "Corridas, entregas e fretes com quem é daqui", "motorista.daquebrada.app.br"),
     ("marceneiro-web", mark_marceneiro, "Marceneiros", "Do desenho ao móvel montado, perto de você", "marceneiro.daquebrada.app.br"),
     ("botecos-web", mark_botecos, "Botecos", "Bares, restaurantes e lanches perto de você", "botecos.daquebrada.app.br"),
+    ("mecanicos-web", mark_mecanicos, "Mecânicos", "Oficinas no mapa, avaliações e hora marcada", "mecanicos.daquebrada.app.br"),
 ]
 
 

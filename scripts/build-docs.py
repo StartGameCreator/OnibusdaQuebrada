@@ -22,7 +22,7 @@ PARTS = [
     ('Parte 2 — Regras do projeto', ['CLAUDE.md']),
     ('Parte 3 — Arquitetura e decisões (ADRs)', ['docs/ARQUITETURA.md']),
     ('Parte 4 — Banco de dados', ['docs/BANCO_DE_DADOS.md', 'docs/AUDITORIA_BANCO.md']),
-    ('Parte 5 — Implantação e operação da VPS', ['docs/CHECKLIST_VPS.md', 'infrastructure/backup/README.md', 'infrastructure/clamav/README.md',
+    ('Parte 5 — Implantação e operação da VPS', ['docs/PRODUCAO_VPS.md', 'docs/CHECKLIST_VPS.md', 'infrastructure/backup/README.md', 'infrastructure/clamav/README.md',
                                                   'infrastructure/coturn/README.md', 'infrastructure/azuracast/README.md', 'docs/SAUDE_DO_SISTEMA.md']),
     ('Parte 6 — Ônibus da Quebrada (manuais)', ['docs/MANUAL_PASSAGEIRO.md', 'docs/MANUAL_MOTORISTA_COBRADOR.md', 'docs/MANUAL_EMPRESA.md',
                                                  'docs/MANUAL_ADMINISTRATIVO.md', 'docs/MANUAL_ANUNCIANTE.md', 'docs/MARKETPLACE_API.md']),

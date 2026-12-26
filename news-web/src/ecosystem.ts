@@ -1,7 +1,7 @@
 /**
  * Sites do ecossistema Daquebrada. O Lojas da Quebrada é o marketplace oficial e projeto piloto
  * do ecossistema, por isso vem primeiro e com destaque em todos os menus.
- * (Arquivo idêntico em frontend/, radio-web/, news-web/, imoveis-web/, gambiras-web/, carangos-web/, cultura-web/, profissionais-web/, cursos-web/, eventos-web/, politica-web/, motorista-web/, motorista-app/, marceneiro-web/, botecos-web/, barbeiros-web/ e mecanicos-web/.)
+ * (Arquivo idêntico em frontend/, radio-web/, news-web/, imoveis-web/, gambiras-web/, carangos-web/, cultura-web/, profissionais-web/, cursos-web/, eventos-web/, politica-web/, motorista-web/, motorista-app/, marceneiro-web/, botecos-web/, barbeiros-web/, mecanicos-web/ e tv-web/.)
  */
 export const ECOSYSTEM = {
   lojas: { name: 'Lojas da Quebrada', url: 'https://lojasdaquebrada.com.br', tagline: 'Marketplace oficial da Daquebrada · projeto piloto', badge: 'Oficial' },
@@ -21,5 +21,6 @@ export const ECOSYSTEM = {
   barbeiros: { name: 'Barbeiros da Quebrada', url: 'https://barbeiros.daquebrada.app.br', tagline: 'Barbearias perto de você, horário marcado e fila no celular' },
   botecos: { name: 'Botecos da Quebrada', url: 'https://botecos.daquebrada.app.br', tagline: 'Bares, restaurantes e o concurso de comida de boteco' },
   mecanicos: { name: 'Mecânicos da Quebrada', url: 'https://mecanicos.daquebrada.app.br', tagline: 'Oficinas no mapa, avaliações e horário marcado' },
+  tv: { name: 'TV da Quebrada', url: 'https://tv.daquebrada.app.br', tagline: 'Programas, shows e transmissões ao vivo da comunidade' },
   anuncie: { name: 'Anuncie na Daquebrada', url: 'https://onibus.daquebrada.app.br/anuncie', tagline: 'Seu negócio no app, na rádio e no portal' },
 } as const

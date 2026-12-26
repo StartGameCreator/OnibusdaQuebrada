@@ -36,6 +36,7 @@ use App\Domains\Tracking\Services\OperationalSessionService;
 use App\Domains\Tracking\Services\RouteFromTracking;
 use App\Domains\Transit\Services\StopDemandService;
 use App\Domains\Trip\Services\OnboardService;
+use App\Domains\Tv\Services\ScheduleService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
@@ -166,6 +167,9 @@ Schedule::command('cultura:news --prune')->dailyAt('04:50')->name('cultura:news-
 Schedule::call(fn (GoogleAgenda $g) => $g->reconcile())->everyFiveMinutes()->name('mecanicos:google-sync')->withoutOverlapping();
 Schedule::call(fn (MechanicBookingService $b) => [$b->remind(), $b->expire()])->everyTenMinutes()->name('mecanicos:reminders')->withoutOverlapping();
 Schedule::call(fn (MechanicBookingService $b, MeNotifier $n) => [$b->purgeOld(), $n->prune()])->dailyAt('04:20')->name('mecanicos:retention');
+
+// TV da Quebrada (ADR-103): sinal das transmissões no ar; sem sinal, o site para de dizer que é ao vivo
+Schedule::call(fn (ScheduleService $s) => $s->watch())->everyMinute()->name('tv:signal')->withoutOverlapping(5);
 
 // Barbeiros da Quebrada (ADR-088): horário com sinal não pago libera a agenda; loja copia os produtos da Nuvemshop
 Schedule::call(fn (BookingService $b) => $b->expirePending())->everyFiveMinutes()->name('barbeiros:expire-pending')->withoutOverlapping();

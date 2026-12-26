@@ -184,6 +184,16 @@ def mark_mecanicos(d, ox, oy, s):
             d.ellipse([ox + (cx - r) * s, oy + (36 - r) * s, ox + (cx + r) * s, oy + (36 + r) * s], fill=c)
 
 
+def mark_tv(d, ox, oy, s):
+    """Televisor com as seis barras de cor (mesma geometria do favicon da TV, em 64 unidades)."""
+    rr(d, ox, oy, s, 0, 0, 64, 64, 16, YELLOW)
+    d.line([(ox + x * s, oy + y * s) for x, y in ((23, 9.5), (32, 18), (41, 9.5))], fill=BLACK, width=round(4 * s), joint="curve")
+    rr(d, ox, oy, s, 9, 17, 46, 34, 7, BLACK)
+    for i, c in enumerate((YELLOW, (53, 198, 217), (70, 194, 99), (222, 85, 182), (233, 58, 63), (74, 123, 234))):
+        d.rectangle([ox + (14 + 6 * i) * s, oy + 22 * s, ox + (20 + 6 * i) * s - 1, oy + 46 * s], fill=c)
+    rr(d, ox, oy, s, 18, 53, 28, 4, 2, BLACK)
+
+
 SITES = [
     ("frontend", mark_onibus, "Ônibus", "Ônibus em tempo real no DF e Entorno", "onibus.daquebrada.app.br"),
     ("radio-web", mark_radio, "Rádio", "Música, salves e resenha ao vivo", "radio.daquebrada.app.br"),
@@ -200,6 +210,7 @@ SITES = [
     ("marceneiro-web", mark_marceneiro, "Marceneiros", "Do desenho ao móvel montado, perto de você", "marceneiro.daquebrada.app.br"),
     ("botecos-web", mark_botecos, "Botecos", "Bares, restaurantes e lanches perto de você", "botecos.daquebrada.app.br"),
     ("mecanicos-web", mark_mecanicos, "Mecânicos", "Oficinas no mapa, avaliações e hora marcada", "mecanicos.daquebrada.app.br"),
+    ("tv-web", mark_tv, "TV", "A televisão da nossa comunidade", "tv.daquebrada.app.br"),
 ]
 
 

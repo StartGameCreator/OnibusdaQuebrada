@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Beer, Briefcase, Building2, Bus, Car, CarTaxiFront, Cog, GraduationCap, Hammer, Landmark, Megaphone, Music, Newspaper, PartyPopper, Radio, Repeat2, Scissors, ShoppingBag, Wrench } from 'lucide-react'
+import { Beer, Briefcase, Building2, Bus, Car, CarTaxiFront, Cog, GraduationCap, Hammer, Landmark, Megaphone, Music, Newspaper, PartyPopper, Radio, Repeat2, Scissors, ShoppingBag, Tv, Wrench } from 'lucide-react'
 
 /**
  * Catálogo do site central. Endereços iguais aos de `ecosystem.ts` dos outros sites.
@@ -32,7 +32,7 @@ export const CATEGORIES: Category[] = [
   { id: 'trabalho', name: 'Trabalho e serviços', hint: 'Contratar, aprender e trabalhar', icon: Wrench,
     title: 'Quem faz encontra quem precisa', text: 'Profissionais da região com orçamento grátis, marceneiros para móveis planejados, barbearias e oficinas com horário marcado e cursos gratuitos para aprender uma profissão.' },
   { id: 'cultura', name: 'Cultura e lazer', hint: 'Artistas, festas, bares e agenda', icon: Music,
-    title: 'A cultura que nasce aqui, com palco', text: 'Espaço para artistas, grupos e projetos culturais, cobertura das festas, a agenda do que vai rolar e os botecos da região.' },
+    title: 'A cultura que nasce aqui, com palco', text: 'Espaço para artistas, grupos e projetos culturais, TV com programas da região, cobertura das festas, a agenda do que vai rolar e os botecos da região.' },
   { id: 'negocios', name: 'Para o seu negócio', hint: 'Divulgue e venda mais', icon: Megaphone,
     title: 'Seu negócio visto pela vizinhança', text: 'Anúncios no app, na rádio e nos portais, e caminhos para profissionais e empresas da região crescerem com a gente.' },
 ]
@@ -66,6 +66,8 @@ export const SERVICES: Service[] = [
     features: ['Ache a oficina certa no mapa', 'Agende o serviço e acompanhe pelo celular', 'Oficina? Página, agenda e avaliações'] },
   { id: 'cursos', app: 'cursos', name: 'Cursos da Quebrada', url: 'https://cursos.daquebrada.app.br', tagline: 'Cursos gratuitos em vídeo para aprender uma profissão', icon: GraduationCap, category: 'trabalho',
     features: ['Cursos gratuitos, aula por aula', 'Organizados por área e nível', 'Aprenda no seu tempo, pelo celular'] },
+  { id: 'tv', app: 'tv', name: 'TV da Quebrada', url: 'https://tv.daquebrada.app.br', tagline: 'Programas, shows e transmissões ao vivo da comunidade', icon: Tv, category: 'cultura',
+    features: ['Canais de cultura, lazer, turismo e mais', 'Programação do dia e transmissões ao vivo', 'Feita para celular, computador e televisão'] },
   { id: 'cultura', app: 'cultura', name: 'Cultura da Quebrada', url: 'https://cultura.daquebrada.app.br', tagline: 'Artistas, shows, grupos e projetos culturais', icon: Music, category: 'cultura',
     features: ['Bandas, MCs, DJs, grafite, dança e teatro', 'Agenda de shows e projetos', 'Mostre seu trabalho artístico'] },
   { id: 'eventos', app: 'eventos', name: 'Eventos da Quebrada', url: 'https://eventos.daquebrada.app.br', tagline: 'Fotos das festas e a agenda da noite', icon: PartyPopper, category: 'cultura',

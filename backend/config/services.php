@@ -60,6 +60,9 @@ return [
     // Google Maps Platform (Motorista da Quebrada): chave de servidor para Rotas, Places e Geocoding.
     // A chave do navegador (mapa, restrita ao domínio) vai ao motorista-web pela API (/motorista/catalog).
     // Todas podem ser editadas pelo superadmin no painel (Admin → Chaves do Google), que vale por cima do .env.
+    // YouTube Data API v3 (chave de servidor): confere se a transmissão da TV está mesmo no ar. Vazia = a equipe confirma
+    'youtube' => ['key' => env('YOUTUBE_API_KEY')],
+
     'google_maps' => [
         'server_key' => env('GOOGLE_MAPS_SERVER_KEY'),
         'browser_key' => env('GOOGLE_MAPS_BROWSER_KEY'),

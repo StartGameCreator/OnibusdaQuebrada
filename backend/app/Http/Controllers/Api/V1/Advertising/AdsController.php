@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 /** Veiculação pública de anúncios e contagem agregada de impressões/cliques. */
 class AdsController extends Controller
 {
-    private const PLACEMENTS = ['home_banner', 'schedule_banner', 'sponsored_card', 'line_context', 'offers', 'radio', 'radio_site_banner', 'radio_site_stores', 'news_banner', 'news_feed', 'marceneiro_banner', 'marceneiro_fornecedores', 'botecos_banner', 'mecanicos_banner'];
+    private const PLACEMENTS = ['home_banner', 'schedule_banner', 'sponsored_card', 'line_context', 'offers', 'radio', 'radio_site_banner', 'radio_site_stores', 'news_banner', 'news_feed', 'marceneiro_banner', 'marceneiro_fornecedores', 'botecos_banner', 'mecanicos_banner', 'tv_banner'];
 
     public function __construct(private readonly AdServer $ads) {}
 

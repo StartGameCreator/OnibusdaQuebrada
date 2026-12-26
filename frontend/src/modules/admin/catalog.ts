@@ -5,7 +5,7 @@ import {
   ImageOff, KeyRound, Landmark, LayoutDashboard, LayoutTemplate, LifeBuoy, Lightbulb, ListChecks, ListMusic,
   ListOrdered, Lock, MapPin, MapPinned, Megaphone, MessageCircle, MessageSquare, MessagesSquare, Mic, Music,
   Newspaper, PartyPopper, Podcast, Radar, Radio, Receipt, Repeat2, Route, Rss, Scale, Scissors, ScrollText, Server,
-  Settings, ShieldAlert, ShoppingBag, Star, Store, Tags, TriangleAlert, Trophy, Truck, Users, Video, Volume2, Wrench, type LucideIcon,
+  Settings, ShieldAlert, ShoppingBag, Star, Store, Tags, TriangleAlert, Trophy, Truck, Tv, Users, Video, Volume2, Wrench, type LucideIcon,
 } from 'lucide-react'
 import { ECOSYSTEM } from '@/ecosystem'
 
@@ -28,6 +28,8 @@ const RADIO = ['radio_admin']
 const NEWS = ['news_editor', 'news_reporter']
 const WOOD = ['woodwork_admin']
 const MECANICO = ['mechanic_admin']
+const TV = ['tv_editor', 'tv_contributor']
+const TV_EDIT = ['tv_editor']
 const BOTECO = ['boteco_admin']
 const BOTECO_CITY = ['boteco_admin', 'boteco_coordinator']
 const SUPER: string[] = []
@@ -96,6 +98,18 @@ export const SECTORS: Sector[] = [
       ] },
       { to: '/admin/radio/audiencia', icon: Headphones, label: 'Audiência', roles: ['radio_admin', 'commercial_manager'], words: 'ouvintes gráfico' },
       { to: `${ECOSYSTEM.radio.url}/moderacao`, icon: ShieldAlert, label: 'Moderação do bate-papo', roles: ['moderator', 'radio_admin'], words: 'chat denúncias salas' },
+    ],
+  },
+  {
+    key: 'tv', group: 'Comunicação e cultura', label: 'TV da Quebrada', short: 'TV', icon: Tv, site: ECOSYSTEM.tv.url, screens: [
+      { to: '/admin/tv', icon: Tv, label: 'TV da Quebrada', roles: [...TV, 'moderator'], words: 'televisão programas vídeos', tabs: [
+        { aba: 'resumo', icon: ChartColumn, label: 'Resumo da TV' }, { aba: 'programas', icon: Video, label: 'Programas e episódios', roles: TV, words: 'vídeo youtube série publicar aprovar agendar destaque direitos' },
+        { aba: 'grade', icon: CalendarClock, label: 'Programação da TV', roles: TV_EDIT, words: 'grade horários' }, { aba: 'transmissoes', icon: Radio, label: 'Transmissões ao vivo', roles: SUPER, words: 'live hls youtube sinal' },
+        { aba: 'canais', icon: Tags, label: 'Canais e categorias da TV', roles: SUPER, words: 'menu noticiários cultura lazer turismo gastronomia moda' }, { aba: 'banners', icon: Image, label: 'Banners da TV', roles: SUPER, words: 'destaque topo' },
+        { aba: 'inicio', icon: LayoutTemplate, label: 'Página inicial da TV', roles: SUPER, words: 'fileiras blocos' }, { aba: 'pessoas', icon: Mic, label: 'Apresentadores e participantes', roles: TV },
+        { aba: 'audiencia', icon: ChartNoAxesCombined, label: 'Audiência da TV', roles: TV_EDIT, words: 'estatísticas visualizações mais assistidos relatório' }, { aba: 'denuncias', icon: ShieldAlert, label: 'Denúncias e remoções da TV', roles: ['moderator'], words: 'direito autoral moderação' },
+        { aba: 'equipe', icon: Users, label: 'Equipe da TV', roles: SUPER, words: 'editor colaborador' }, { aba: 'configuracoes', icon: Settings, label: 'Configurações da TV', roles: SUPER, words: 'aprovação fuso domínios mp4' }, { aba: 'auditoria', icon: ScrollText, label: 'Auditoria da TV', roles: SUPER, words: 'registro ações' },
+      ] },
     ],
   },
   {
@@ -231,6 +245,8 @@ export const PENDING: Record<string, { sector: string; label: string; to: string
   wood_support: { sector: 'marceneiros', label: 'Chamados de suporte abertos', to: '/admin/marcenaria?aba=suporte' },
   mechanic_workshops: { sector: 'mecanicos', label: 'Oficinas mecânicas para aprovar', to: '/admin/mecanicos?aba=oficinas' },
   mechanic_reports: { sector: 'mecanicos', label: 'Denúncias no Mecânicos', to: '/admin/mecanicos?aba=denuncias' },
+  tv_review: { sector: 'tv', label: 'Programas da TV para aprovar', to: '/admin/tv?aba=programas' },
+  tv_reports: { sector: 'tv', label: 'Denúncias e remoções na TV', to: '/admin/tv?aba=denuncias' },
   boteco_places: { sector: 'botecos', label: 'Estabelecimentos para aprovar', to: '/admin/botecos?aba=estabelecimentos' },
   boteco_entries: { sector: 'botecos', label: 'Inscrições no concurso', to: '/admin/botecos/concurso?aba=inscricoes' },
   barber_reports: { sector: 'barbeiros', label: 'Denúncias no feed das barbearias', to: '/admin/barbeiros?aba=moderacao' },

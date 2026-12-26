@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+/* TV da Quebrada: sala escura, amarelo do ecossistema no foco do controle e as barras de cor da TV como assinatura.
+   ink, paper e brand têm o mesmo valor dos outros sites, porque os componentes compartilhados usam esses nomes. */
+@theme {
+  --color-brand: #FFD500;
+  --color-brand-strong: #E6C000;
+  --color-ink: #171717;
+  --color-paper: #FFFFFF;
+  --color-night: #0C0C0F;
+  --color-panel: #18181D;
+  --color-panel-2: #24242B;
+  --color-line: #303038;
+  --color-muted: #ABABB6;
+  --color-live: #E5252A;
+  --color-alert: #FF8A8A;
+  --color-ok: #59D37C;
+  --font-sans: "Segoe UI Variable", "Segoe UI", Inter, system-ui, -apple-system, Roboto, sans-serif;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; color-scheme: dark; }
+  /* Televisão: a pessoa está longe da tela, então tudo cresce junto */
+  @media (min-width: 1700px) { html { font-size: clamp(18px, 1.05vw, 42px); } }
+  /* Os ícones têm tamanho em pixels: em tela 4K (sem escala da TV) acompanham o texto. */
+  @media (min-width: 2560px) { .lucide { zoom: 1.6; } }
+  @media (min-width: 3400px) { .lucide { zoom: 2.4; } }
+  body { @apply bg-night text-paper antialiased; font-family: var(--font-sans); }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 3px; }
+  ::selection { background: var(--color-brand); color: var(--color-ink); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}
+
+@utility display { @apply font-black tracking-tight; line-height: 1.08; text-wrap: balance; }
+@utility btn { @apply inline-flex min-h-12 whitespace-nowrap items-center justify-center gap-2 rounded-lg px-5 font-bold transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-brand text-ink hover:bg-brand-strong; }
+@utility btn-soft { @apply btn bg-white/12 text-paper hover:bg-white/20; }
+@utility btn-sm { @apply min-h-11 px-4 text-sm; }
+@utility surface { @apply rounded-xl bg-panel; }
+@utility field { @apply min-h-12 w-full rounded-lg border border-line bg-panel px-4 py-2.5 text-base text-paper outline-none placeholder:text-muted focus:border-brand; }
+@utility chip { @apply inline-flex min-h-11 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full bg-panel-2 px-4 text-sm font-semibold transition hover:bg-line; }
+@utility chip-active { @apply bg-paper text-ink hover:bg-paper; }
+@utility wrap { @apply mx-auto w-full max-w-[120rem] px-4 sm:px-8 lg:px-12; }
+
+.no-bar { scrollbar-width: none; }
+.no-bar::-webkit-scrollbar { display: none; }
+
+/* Cartão em foco: cresce como em qualquer TV, sem empurrar os vizinhos */
+.card-link { outline: none; }
+.card-link .card-art { transition: transform .18s ease-out, box-shadow .18s ease-out; }
+.card-link:hover .card-art { transform: scale(1.03); }
+.card-link:focus-visible .card-art { transform: scale(1.06); box-shadow: 0 0 0 4px var(--color-brand); }
+
+/* Player em tela cheia: o vídeo ocupa a tela e a barra fica embaixo, nunca por cima */
+.player:fullscreen { display: flex; flex-direction: column; background: #000; }
+.player:fullscreen .player-screen { flex: 1; min-height: 0; aspect-ratio: auto; max-height: none; border-radius: 0; }
+.player:fullscreen.player-idle .player-bar { display: none; }
+.player:fullscreen.player-idle { cursor: none; }
+
+input[type="range"].seek { -webkit-appearance: none; appearance: none; height: 1.75rem; background: transparent; cursor: pointer; }
+input[type="range"].seek::-webkit-slider-runnable-track { height: .375rem; border-radius: 99px; background: linear-gradient(to right, var(--color-brand) var(--at, 0%), #55555f var(--at, 0%)); }
+input[type="range"].seek::-moz-range-track { height: .375rem; border-radius: 99px; background: linear-gradient(to right, var(--color-brand) var(--at, 0%), #55555f var(--at, 0%)); }
+input[type="range"].seek::-webkit-slider-thumb { -webkit-appearance: none; width: 1.125rem; height: 1.125rem; margin-top: -.375rem; border-radius: 99px; background: var(--color-brand); }
+input[type="range"].seek::-moz-range-thumb { width: 1.125rem; height: 1.125rem; border: 0; border-radius: 99px; background: var(--color-brand); }

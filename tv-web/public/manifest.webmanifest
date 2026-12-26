@@ -1,0 +1,42 @@
+{
+  "name": "TV da Quebrada",
+  "short_name": "TV Quebrada",
+  "description": "Shows, notícias, cultura, turismo, gastronomia e moda da região. Programação própria, vídeos quando quiser e transmissões ao vivo.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0C0C0F",
+  "theme_color": "#0C0C0F",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Programação",
+      "url": "/programacao"
+    },
+    {
+      "name": "Ao vivo",
+      "url": "/ao-vivo"
+    },
+    {
+      "name": "Minha TV",
+      "url": "/minha-tv"
+    }
+  ],
+  "orientation": "any"
+}

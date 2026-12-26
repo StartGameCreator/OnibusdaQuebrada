@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /minha-tv
+Disallow: /pesquisa
+Disallow: /auth/
+
+Sitemap: https://tv.daquebrada.app.br/sitemap.xml

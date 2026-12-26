@@ -2827,3 +2827,135 @@ paths:
     delete: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'panel videos destroy', responses: { '200': { description: OK } } }
   /mecanicos/sitemap.xml:
     get: { tags: [Mecânicos], summary: 'sitemap', responses: { '200': { description: OK } } }
+  /admin/tv:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv overview', responses: { '200': { description: OK } } }
+  /admin/tv/audiencia:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv stats', responses: { '200': { description: OK } } }
+  /admin/tv/audiencia.csv:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv stats csv', responses: { '200': { description: OK } } }
+  /admin/tv/auditoria:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv audit', responses: { '200': { description: OK } } }
+  /admin/tv/banners:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv banners', responses: { '200': { description: OK } } }
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv banners store', responses: { '200': { description: OK } } }
+  /admin/tv/banners/ordem:
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv banners order', responses: { '200': { description: OK } } }
+  /admin/tv/banners/{id}:
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv banners update', responses: { '200': { description: OK } } }
+    delete: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv banners destroy', responses: { '200': { description: OK } } }
+  /admin/tv/blocos:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv blocks', responses: { '200': { description: OK } } }
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv blocks store', responses: { '200': { description: OK } } }
+  /admin/tv/blocos/ordem:
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv blocks order', responses: { '200': { description: OK } } }
+  /admin/tv/blocos/{id}:
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv blocks update', responses: { '200': { description: OK } } }
+    delete: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv blocks destroy', responses: { '200': { description: OK } } }
+  /admin/tv/canais:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv categories', responses: { '200': { description: OK } } }
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv categories store', responses: { '200': { description: OK } } }
+  /admin/tv/canais/ordem:
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv categories order', responses: { '200': { description: OK } } }
+  /admin/tv/canais/{id}:
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv categories update', responses: { '200': { description: OK } } }
+    delete: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv categories destroy', responses: { '200': { description: OK } } }
+  /admin/tv/configuracoes:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv settings', responses: { '200': { description: OK } } }
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv settings update', responses: { '200': { description: OK } } }
+  /admin/tv/denuncias:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv reports', responses: { '200': { description: OK } } }
+  /admin/tv/denuncias/{id}:
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv reports decide', responses: { '200': { description: OK } } }
+  /admin/tv/equipe:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv team', responses: { '200': { description: OK } } }
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv team store', responses: { '200': { description: OK } } }
+  /admin/tv/equipe/{id}:
+    delete: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv team destroy', responses: { '200': { description: OK } } }
+  /admin/tv/grade:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv grid', responses: { '200': { description: OK } } }
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv grid store', responses: { '200': { description: OK } } }
+  /admin/tv/grade/copiar:
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv grid copy', responses: { '200': { description: OK } } }
+  /admin/tv/grade/{id}:
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv grid update', responses: { '200': { description: OK } } }
+    delete: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv grid destroy', responses: { '200': { description: OK } } }
+  /admin/tv/imagens/{type}/{id}:
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv images store', responses: { '200': { description: OK } } }
+    delete: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv images destroy', responses: { '200': { description: OK } } }
+  /admin/tv/pessoas:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv people', responses: { '200': { description: OK } } }
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv people store', responses: { '200': { description: OK } } }
+  /admin/tv/pessoas/{id}:
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv people update', responses: { '200': { description: OK } } }
+    delete: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv people destroy', responses: { '200': { description: OK } } }
+  /admin/tv/programas:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv programs', responses: { '200': { description: OK } } }
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv programs store', responses: { '200': { description: OK } } }
+  /admin/tv/programas/ordem:
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv programs order', responses: { '200': { description: OK } } }
+  /admin/tv/programas/{id}:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv programs show', responses: { '200': { description: OK } } }
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv programs update', responses: { '200': { description: OK } } }
+    delete: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv programs destroy', responses: { '200': { description: OK } } }
+  /admin/tv/programas/{id}/acao:
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv programs act', responses: { '200': { description: OK } } }
+  /admin/tv/programas/{id}/duplicar:
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv programs duplicate', responses: { '200': { description: OK } } }
+  /admin/tv/programas/{id}/episodios:
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv programs episodes store', responses: { '200': { description: OK } } }
+  /admin/tv/programas/{id}/episodios/ordem:
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv programs episodes order', responses: { '200': { description: OK } } }
+  /admin/tv/programas/{id}/episodios/{episode}:
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv programs episodes update', responses: { '200': { description: OK } } }
+    delete: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv programs episodes destroy', responses: { '200': { description: OK } } }
+  /admin/tv/programas/{id}/episodios/{episode}/acao:
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv programs episodes act', responses: { '200': { description: OK } } }
+  /admin/tv/transmissoes:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv streams', responses: { '200': { description: OK } } }
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv streams store', responses: { '200': { description: OK } } }
+  /admin/tv/transmissoes/{id}:
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv streams update', responses: { '200': { description: OK } } }
+    delete: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv streams destroy', responses: { '200': { description: OK } } }
+  /admin/tv/transmissoes/{id}/acao:
+    post: { tags: [TV], security: [{ bearer: [] }], summary: 'admin tv streams act', responses: { '200': { description: OK } } }
+  /tv/agora:
+    get: { tags: [TV], summary: 'tv now', responses: { '200': { description: OK } } }
+  /tv/ao-vivo/{id}:
+    get: { tags: [TV], summary: 'tv streams show', responses: { '200': { description: OK } } }
+  /tv/assistir:
+    post: { tags: [TV], summary: 'tv play', responses: { '200': { description: OK } } }
+  /tv/assistir/{token}:
+    post: { tags: [TV], summary: 'tv beat', responses: { '200': { description: OK } } }
+  /tv/busca:
+    get: { tags: [TV], summary: 'tv search', responses: { '200': { description: OK } } }
+  /tv/canais/{slug}:
+    get: { tags: [TV], summary: 'tv channels show', responses: { '200': { description: OK } } }
+  /tv/cartoes:
+    get: { tags: [TV], summary: 'tv cards', responses: { '200': { description: OK } } }
+  /tv/catalogo:
+    get: { tags: [TV], summary: 'tv catalog', responses: { '200': { description: OK } } }
+  /tv/denuncias:
+    post: { tags: [TV], summary: 'tv reports store', responses: { '200': { description: OK } } }
+  /tv/inicio:
+    get: { tags: [TV], summary: 'tv home', responses: { '200': { description: OK } } }
+  /tv/minha-tv:
+    get: { tags: [TV], security: [{ bearer: [] }], summary: 'tv mine show', responses: { '200': { description: OK } } }
+  /tv/minha-tv/historico:
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'tv mine history save', responses: { '200': { description: OK } } }
+  /tv/minha-tv/historico/{episode}:
+    delete: { tags: [TV], security: [{ bearer: [] }], summary: 'tv mine history clear', responses: { '200': { description: OK } } }
+  /tv/minha-tv/lista/{slug}:
+    put: { tags: [TV], security: [{ bearer: [] }], summary: 'tv mine list save', responses: { '200': { description: OK } } }
+    delete: { tags: [TV], security: [{ bearer: [] }], summary: 'tv mine list destroy', responses: { '200': { description: OK } } }
+  /tv/og/canal/{slug}:
+    get: { tags: [TV], summary: 'tv og channel', responses: { '200': { description: OK } } }
+  /tv/og/programa/{slug}/{episode}:
+    get: { tags: [TV], summary: 'tv og program', responses: { '200': { description: OK } } }
+  /tv/programacao:
+    get: { tags: [TV], summary: 'tv guide', responses: { '200': { description: OK } } }
+  /tv/programas/{slug}:
+    get: { tags: [TV], summary: 'tv programs show', responses: { '200': { description: OK } } }
+  /tv/sitemap.xml:
+    get: { tags: [TV], summary: 'tv sitemap', responses: { '200': { description: OK } } }
+  /tv/visitas:
+    post: { tags: [TV], summary: 'tv visit', responses: { '200': { description: OK } } }

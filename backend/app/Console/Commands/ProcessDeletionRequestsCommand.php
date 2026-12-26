@@ -9,6 +9,7 @@ use App\Domains\Identity\Models\User;
 use App\Domains\Mecanica\Services\MechanicPrivacy;
 use App\Domains\Tracking\Models\OperationalSession;
 use App\Domains\Tracking\Services\OperationalSessionService;
+use App\Domains\Tv\Services\TvPrivacy;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -45,6 +46,7 @@ class ProcessDeletionRequestsCommand extends Command
                 $user->roles()->detach();
                 ConnectLink::where('user_id', $user->id)->delete();
                 app(MechanicPrivacy::class)->forget($user);
+                app(TvPrivacy::class)->forget($user);
 
                 $user->forceFill([
                     'name' => 'Usuário removido',

@@ -26,6 +26,14 @@ PG_INT_MAX = {'unsignedTinyInteger': 32767, 'tinyInteger': 32767, 'unsignedSmall
 
 # Achados conferidos à mão na auditoria de 2026-12-13 (não são erros). Novos achados continuam aparecendo.
 REVIEWED = {
+    ('app/Domains/Tv/Services/AudienceService.php', "coluna 'program_id' não existe em tv_programs"): 'falso positivo: a coluna é da outra tabela da consulta, coberta por TvTest também no PostgreSQL',
+    ('app/Domains/Tv/Services/AudienceService.php', "coluna 'stream_id' não existe em tv_streams"): 'falso positivo: a coluna é da outra tabela da consulta, coberta por TvTest também no PostgreSQL',
+    ('app/Domains/Tv/Services/AudienceService.php', "upsert em tv_metrics por ('day', 'program_id', 'episode_id', 'stream_id', 'device') sem índice único com essas colunas (PostgreSQL exige)"): 'falso positivo: o índice existe com nome próprio (tv_metrics_day_unique); testado no PostgreSQL',
+    ('app/Domains/Tv/Support/TvSettings.php', "upsert em tv_settings por ('value', 'updated_at') sem índice único com essas colunas (PostgreSQL exige)"): 'falso positivo: a chave do upsert é key (primária); value e updated_at são as colunas atualizadas; testado no PostgreSQL',
+    ('app/Domains/Tv/Services/ProgramService.php', "coluna 'season_id' não existe em tv_seasons"): 'falso positivo: a coluna é da outra tabela da consulta, coberta por TvTest também no PostgreSQL',
+    ('app/Http/Controllers/Api/V1/Admin/TvSetupController.php', "coluna 'user_id' não existe em users"): 'falso positivo: a coluna é da outra tabela da consulta, coberta por TvTest também no PostgreSQL',
+    ('app/Http/Controllers/Api/V1/Admin/TvAdminController.php', 'usa ->distinct(): confira que nenhuma coluna json entra no SELECT (json não tem igualdade no PostgreSQL)'): 'falso positivo: só ids, testado no PostgreSQL',
+    ('app/Http/Controllers/Api/V1/Tv/TvController.php', 'usa ->distinct(): confira que nenhuma coluna json entra no SELECT (json não tem igualdade no PostgreSQL)'): 'falso positivo: só ids, testado no PostgreSQL',
     ('app/Domains/Mecanica/Services/GoogleAgenda.php', "coluna 'mode' não existe em google_accounts"): 'falso positivo: consulta coberta por MecanicosTest, também no PostgreSQL',
     ('app/Http/Controllers/Api/V1/Admin/MecanicosAdminController.php', "coluna 'status' não existe em me_sync_logs"): 'falso positivo: a coluna é de me_notifications',
     ('app/Http/Controllers/Api/V1/Admin/MecanicosAdminController.php', "coluna 'user_id' não existe em users"): 'falso positivo: a coluna é da subconsulta',

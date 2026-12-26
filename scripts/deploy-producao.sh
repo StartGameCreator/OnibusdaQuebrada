@@ -18,7 +18,7 @@ set -euo pipefail
 
 APP="${APP:-/var/www/onibus-da-quebrada}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/onibus-da-quebrada}"
-FRONTS=(frontend radio-web news-web imoveis-web gambiras-web carangos-web cultura-web profissionais-web cursos-web eventos-web politica-web motorista-web marceneiro-web botecos-web mecanicos-web)
+FRONTS=(frontend radio-web news-web imoveis-web gambiras-web carangos-web cultura-web profissionais-web cursos-web eventos-web politica-web motorista-web marceneiro-web botecos-web mecanicos-web tv-web)
 API_URL="${API_URL:-https://api.daquebrada.app.br}"
 CULTURA_URL="${CULTURA_URL:-https://cultura.daquebrada.app.br}"
 
@@ -77,6 +77,9 @@ php ../scripts/botecos-selftest.php >/tmp/botecos-selftest.log && ok "notas, des
 
 step "Motores do Mecânicos (horários, notas e distância conferidos à mão)"
 php ../scripts/mecanicos-selftest.php >/tmp/mecanicos-selftest.log && ok "agenda e reputação conferidas" || { warn "self-test do Mecânicos falhou: veja /tmp/mecanicos-selftest.log"; exit 1; }
+
+step "Motores da TV (links de vídeo, grade e audiência conferidos à mão)"
+php ../scripts/tv-selftest.php >/tmp/tv-selftest.log && ok "fontes de vídeo e grade conferidas" || { warn "self-test da TV falhou: veja /tmp/tv-selftest.log"; exit 1; }
 
 step "Migrações e papéis"
 php artisan migrate --force
@@ -142,6 +145,7 @@ check "$API_URL/api/v1/cultura/catalog" "segments"
 check "$API_URL/api/v1/geo/states" "uf"
 check "$API_URL/api/v1/botecos/catalogo" "categories"
 check "$API_URL/api/v1/mecanicos/catalogo" "categories"
+check "$API_URL/api/v1/tv/catalogo" "channels"
 check "$CULTURA_URL/" "og:image"
 check "$CULTURA_URL/noticias" "root"
 # Prévia como o WhatsApp vê (precisa existir ao menos um perfil ativo)

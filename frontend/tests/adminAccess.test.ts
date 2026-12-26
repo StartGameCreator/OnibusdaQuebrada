@@ -7,8 +7,8 @@ const sites = readdirSync(root).filter((d) => existsSync(new URL(`${d}/src/compo
 const read = (site: string, file: string) => readFileSync(new URL(`${site}/src/components/${file}`, root), 'utf8')
 
 describe('atalho do painel no menu lateral', () => {
-  it('está no menu dos 14 sites, com o mesmo arquivo', () => {
-    expect(sites).toHaveLength(14)
+  it('está no menu dos 15 sites, com o mesmo arquivo', () => {
+    expect(sites).toHaveLength(15)
     for (const s of sites) {
       expect(read(s, 'Drawer.tsx'), s).toContain('<AdminAccess />')
       expect(read(s, 'AdminAccess.tsx'), s).toBe(read(sites[0]!, 'AdminAccess.tsx'))

@@ -31,6 +31,7 @@ final class MarketingCatalog
         'botecos' => 'Botecos da Quebrada',
         'mecanicos' => 'Mecânicos da Quebrada',
         'tv' => 'TV da Quebrada',
+        'delivery' => 'Delivery Food da Quebrada',
     ];
 
     /**

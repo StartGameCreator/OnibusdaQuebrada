@@ -102,6 +102,8 @@ return [
         'marcenaria_redirect_uri' => env('MARCENARIA_MP_REDIRECT_URI'),
         // Barbeiros (ADR-088): retorno do OAuth das barbearias (https://api.daquebrada.app.br/api/v1/barbeiros/mercadopago/retorno)
         'barbearia_redirect_uri' => env('BARBEARIA_MP_REDIRECT_URI'),
+        // Delivery Food (ADR-107): retorno do OAuth das lojas (https://api.daquebrada.app.br/api/v1/delivery/mercadopago/retorno)
+        'delivery_redirect_uri' => env('DELIVERY_MP_REDIRECT_URI'),
         // conta da PRÓPRIA plataforma (recarga de carteira e planos, ADR-071): credenciais de produção da aplicação
         'platform_access_token' => env('MERCADOPAGO_PLATFORM_ACCESS_TOKEN'),
         'platform_user_id' => env('MERCADOPAGO_PLATFORM_USER_ID'),

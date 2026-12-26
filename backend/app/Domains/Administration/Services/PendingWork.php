@@ -19,6 +19,11 @@ use App\Domains\Company\Enums\MemberStatus;
 use App\Domains\Company\Models\CompanyMember;
 use App\Domains\Culture\Models\CultureAdvisory;
 use App\Domains\Culture\Models\CultureReport;
+use App\Domains\Delivery\Models\Courier as DeliveryCourier;
+use App\Domains\Delivery\Models\Payment as DeliveryPayment;
+use App\Domains\Delivery\Models\Report as DeliveryReport;
+use App\Domains\Delivery\Models\Store as DeliveryStore;
+use App\Domains\Delivery\Services\DlAccess;
 use App\Domains\Events\Models\EvCoverage;
 use App\Domains\Events\Models\EvEvent;
 use App\Domains\Events\Models\EvPartner;
@@ -123,6 +128,19 @@ final class PendingWork
         }
         if (MeAccess::staff($u, 'moderation')) {
             $out['mechanic_reports'] = MechanicReport::where('status', 'open')->count();
+        }
+
+        if (DlAccess::staff($u, 'stores')) {
+            $out['delivery_stores'] = DeliveryStore::whereIn('status', ['pending', 'reviewing'])->count();
+        }
+        if (DlAccess::staff($u, 'couriers')) {
+            $out['delivery_couriers'] = DeliveryCourier::where('status', 'pending')->count();
+        }
+        if (DlAccess::staff($u, 'moderation')) {
+            $out['delivery_reports'] = DeliveryReport::where('status', 'open')->count();
+        }
+        if (DlAccess::staff($u, 'payments')) {
+            $out['delivery_payments'] = DeliveryPayment::whereNotNull('last_error')->whereIn('status', ['approved', 'refunding'])->count();
         }
 
         if (TvAccess::canApprove($u)) {

@@ -6,6 +6,7 @@ use App\Domains\Administration\Models\SystemSetting;
 use App\Domains\Botecos\Models\Place as BotecoPlace;
 use App\Domains\Carangos\Models\CarEvent;
 use App\Domains\Carangos\Models\CarListing;
+use App\Domains\Delivery\Models\Store as DeliveryStore;
 use App\Domains\Gambiras\Models\GambiraListing;
 use App\Domains\Mecanica\Models\Workshop as MechanicWorkshop;
 use Illuminate\Support\Facades\Cache;
@@ -27,6 +28,7 @@ class PrepublishModeration
         'carangos_events' => ['Encontros de antigos (Carangos)', 'Eventos divulgados por quem não é da equipe.'],
         'gambiras' => ['Anúncios do Gambiras', 'Conta nova, preço suspeito e palavras de risco.'],
         'botecos_places' => ['Cadastros do Botecos', 'Todo estabelecimento novo, antes de aparecer no guia.'],
+        'delivery_stores' => ['Cadastros do Delivery Food', 'Toda loja nova, antes de vender. Farmácia e outras categorias com licença sempre passam pela equipe.'],
         'mecanicos_workshops' => ['Cadastros do Mecânicos', 'Toda oficina nova, antes de aparecer no mapa e na busca.'],
     ];
 
@@ -55,6 +57,12 @@ class PrepublishModeration
         });
     }
 
+    /** Categoria regulada (farmácia) nunca é liberada pela chave: depende de licença conferida. */
+    private static function deliveryWaiting()
+    {
+        return DeliveryStore::whereIn('status', ['pending', 'reviewing'])->where(fn ($q) => $q->whereNotNull('license_verified_at')->orWhereDoesntHave('categories', fn ($c) => $c->where('regulated', true)));
+    }
+
     private function waiting(string $sector)
     {
         return match ($sector) {
@@ -62,6 +70,7 @@ class PrepublishModeration
             'carangos_events' => CarEvent::where('status', 'pending'),
             'gambiras' => GambiraListing::where('status', 'review'),
             'botecos_places' => BotecoPlace::where('status', 'pending'),
+            'delivery_stores' => self::deliveryWaiting(),
             'mecanicos_workshops' => MechanicWorkshop::whereIn('status', ['pending', 'reviewing']),
         };
     }
@@ -75,6 +84,7 @@ class PrepublishModeration
                 'expires_at' => DB::raw('COALESCE(expires_at, '.DB::getPdo()->quote($now->copy()->addDays((int) config('onibus.carangos.listing_days'))->toDateTimeString()).')')]),
             'carangos_events' => CarEvent::where('status', 'pending')->update(['status' => 'published', 'published_at' => DB::raw('COALESCE(published_at, '.DB::getPdo()->quote($now->toDateTimeString()).')')]),
             'gambiras' => GambiraListing::where('status', 'review')->update(['status' => 'active', 'review_reasons' => null]),
+            'delivery_stores' => self::deliveryWaiting()->update(['status' => 'approved', 'review_note' => null, 'approved_at' => DB::raw('COALESCE(approved_at, '.DB::getPdo()->quote($now->toDateTimeString()).')')]),
             'mecanicos_workshops' => MechanicWorkshop::whereIn('status', ['pending', 'reviewing'])->update(['status' => 'approved', 'review_note' => null, 'approved_at' => DB::raw('COALESCE(approved_at, '.DB::getPdo()->quote($now->toDateTimeString()).')')]),
             'botecos_places' => BotecoPlace::where('status', 'pending')->update(['status' => 'published', 'review_note' => null, 'published_at' => DB::raw('COALESCE(published_at, '.DB::getPdo()->quote($now->toDateTimeString()).')')]),
         };

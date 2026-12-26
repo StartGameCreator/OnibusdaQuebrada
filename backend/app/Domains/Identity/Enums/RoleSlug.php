@@ -2,7 +2,7 @@
 
 namespace App\Domains\Identity\Enums;
 
-/** Os 21 perfis do sistema. Slugs em inglês, rótulos em português. */
+/** Os 22 perfis do sistema. Slugs em inglês, rótulos em português. */
 enum RoleSlug: string
 {
     case SuperAdmin = 'super_admin';
@@ -24,6 +24,7 @@ enum RoleSlug: string
     case BotecoAdmin = 'boteco_admin';
     case BotecoCoordinator = 'boteco_coordinator';
     case MechanicAdmin = 'mechanic_admin';
+    case DeliveryAdmin = 'delivery_admin';
     case TvEditor = 'tv_editor';
     case TvContributor = 'tv_contributor';
 
@@ -49,6 +50,7 @@ enum RoleSlug: string
             self::BotecoAdmin => 'Administrador do Botecos da Quebrada',
             self::BotecoCoordinator => 'Coordenador municipal do Botecos',
             self::MechanicAdmin => 'Administrador do Mecânicos da Quebrada',
+            self::DeliveryAdmin => 'Administrador do Delivery Food da Quebrada',
             self::TvEditor => 'Editor da TV da Quebrada',
             self::TvContributor => 'Colaborador da TV da Quebrada',
         };
@@ -81,6 +83,7 @@ enum RoleSlug: string
             self::WoodworkAdmin => ['marcenaria.manage', 'dashboard.view'],
             self::BotecoAdmin => ['botecos.manage'],
             self::MechanicAdmin => ['mecanicos.manage'],
+            self::DeliveryAdmin => ['delivery.manage'],
             self::TvEditor => ['tv.edit'],
             // Só os próprios programas; a publicação depende da aprovação (tv_settings.require_approval)
             self::TvContributor => ['tv.contribute'],

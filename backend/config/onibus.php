@@ -220,6 +220,18 @@ return [
     // TV da Quebrada (ADR-103). O resto das configurações fica em tv_settings, editado no painel.
     'tv_frontend_url' => env('TV_FRONTEND_URL', 'http://127.0.0.1:5194'),
 
+    'delivery_frontend_url' => env('DELIVERY_FRONTEND_URL', 'http://127.0.0.1:5195'),
+
+    // Delivery Food da Quebrada (ADR-107). Limites operacionais; prazos ficam em dl_settings e valores comerciais em dl_plans e dl_commission_rules.
+    'delivery' => [
+        // Pagamento pelo site com a conta de cada loja: desligado até testar com contas de teste do Mercado Pago
+        'checkout_enabled' => (bool) env('DELIVERY_CHECKOUT_ENABLED', false),
+        'max_stores_per_owner' => 5,
+        'max_team' => 40,
+        'max_products' => 800,
+        'max_couriers' => 60,
+        'order_retention_days' => 730,       // depois disso os dados do cliente saem do pedido; valores ficam
+    ],
     // Mecânicos da Quebrada (ADR-102). Limites operacionais, sem valor comercial.
     'mecanicos' => [
         // Teto de consultas pagas por dia à Places API (busca no cadastro e nota do Google). 0 desliga.

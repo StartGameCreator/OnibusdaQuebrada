@@ -2,6 +2,8 @@
 
 Atualizado em 26/12/2026.
 
+> **26/12/2026 — horários da COOPTRO:** `php artisan onibus:import-horarios database/data/horarios-cooptro.json` cadastra a cooperativa de Cidade Ocidental com 8 linhas e 428 partidas dos Quadros de Horários da AGR-GO (página de 15/05/2026) e a tarifa de R$ 6,00 das tabelas de preços da AGR-GO de 2026. São linhas entre cidades de Goiás, por isso não estavam na planilha da ANTT. Entram no ar com o aviso "aguardando validação".
+
 > **26/12/2026 — menu do Ônibus todo em mosaico:** no menu lateral do Ônibus, as funções do app (Início, Mapa ao vivo, Linhas e horários e as outras) também aparecem em ícones, 4 por fila, como o ecossistema. A página aberta fica em amarelo. Publicar: build de `frontend`.
 
 > **26/12/2026 — página de apresentação do ecossistema (ADR-106):** `daquebrada.app.br/conheca`, com link no menu do site central e no botão principal do início. 11 espaços de vídeo do YouTube, preenchidos em `/admin/apresentacao`; espaço vazio não aparece. **Vídeos ainda não gravados; player real do YouTube não testado** (rede bloqueada no ambiente). Publicar: API (sem migração), `route:cache`, build de `hub-web` e `frontend`, e a linha `/conheca` no Nginx.

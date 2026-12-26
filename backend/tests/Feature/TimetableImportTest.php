@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
-/** Horários oficiais da ANTT (onibus:import-horarios). */
+/** Horários oficiais da ANTT e da AGR-GO (onibus:import-horarios). */
 class TimetableImportTest extends TestCase
 {
     use RefreshDatabase;
@@ -61,6 +61,26 @@ class TimetableImportTest extends TestCase
 
         $this->artisan('onibus:import-horarios')->assertSuccessful();
         $this->assertSame($ids, Schedule::orderBy('id')->pluck('id')->all());
+    }
+
+    public function test_cooptro_file_joins_the_entorno_lines_without_duplicates(): void
+    {
+        $path = ['path' => database_path('data/horarios-cooptro.json')];
+        $this->artisan('onibus:import-horarios')->assertSuccessful();
+        [$lines, $departures] = [TransitLine::count(), Schedule::count()];
+
+        $this->artisan('onibus:import-horarios', $path)->assertSuccessful();
+        $this->artisan('onibus:import-horarios', $path)->assertSuccessful();
+        $cooptro = Company::where('trade_name', 'COOPTRO')->sole();
+        $this->assertSame($lines + 8, TransitLine::count());
+        $this->assertSame($departures + 428 + 104, Schedule::count()); // 104 de domingo valem também para feriado
+        $this->assertSame(8, TransitLine::where('company_id', $cooptro->id)->where('fare_info', 'like', 'R$ 6,00%')->whereNotNull('municipality_id')->count());
+
+        // Quadro da AGR-GO: só segunda a sexta, 6h e 9h20 na ida, 15h20 e 18h40 na volta
+        $line = TransitLine::where('code', '6229.1252-01')->sole();
+        $this->getJson('/api/v1/lines?q=6229.1252')->assertOk()->assertJsonPath('data.0.id', $line->id);
+        $times = fn (int $direction) => $line->variants->firstWhere('direction', $direction)->schedules->map(fn ($s) => substr($s->departure_time, 0, 5))->sort()->values()->all();
+        $this->assertSame([['06:00', '09:20'], ['15:20', '18:40']], [$times(0), $times(1)]);
     }
 
     public function test_reimport_keeps_validation_until_the_timetable_changes(): void

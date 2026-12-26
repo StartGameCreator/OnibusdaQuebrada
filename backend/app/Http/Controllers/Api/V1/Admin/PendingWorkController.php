@@ -13,7 +13,7 @@ class PendingWorkController extends Controller
     public function __invoke(Request $request, PendingWork $pending): JsonResponse
     {
         $counts = $pending->for($request->user());
-        abort_if($counts === [] && ! $request->user()->hasRole('radio_admin', 'inspector', 'transport_company', 'fleet_manager'), 403);
+        abort_if($counts === [] && ! $request->user()->hasRole('radio_admin', 'inspector', 'transport_company', 'fleet_manager', 'tv_editor', 'tv_contributor'), 403);
 
         return response()->json(['data' => (object) $counts, 'generated_at' => now()->toIso8601String()]);
     }

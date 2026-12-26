@@ -27,6 +27,7 @@ class AdvertisingSeeder extends Seeder
             'news_feed' => 'Portal de notícias: card patrocinado no feed',
             'marceneiro_banner' => 'Marceneiros: banner patrocinado (busca e projetos prontos)',
             'marceneiro_fornecedores' => 'Marceneiros: fornecedores patrocinados no painel da marcenaria',
+            'tv_banner' => 'TV: banner patrocinado (início e páginas dos programas)',
             'mecanicos_banner' => 'Mecânicos: banner patrocinado (início e busca)',
             'botecos_banner' => 'Botecos: banner patrocinado (início e busca)',
         ];

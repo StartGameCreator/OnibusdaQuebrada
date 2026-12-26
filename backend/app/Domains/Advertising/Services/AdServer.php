@@ -35,6 +35,8 @@ final class AdServer
         'botecos_banner' => ['banner', 'card', 'offer'],
         // Mecânicos da Quebrada (mecanicos.daquebrada.app.br, ADR-102)
         'mecanicos_banner' => ['banner', 'card', 'offer'],
+        // TV da Quebrada (tv.daquebrada.app.br, ADR-103)
+        'tv_banner' => ['banner', 'card', 'offer'],
     ];
 
     /** @return array|null {type: 'own', ...} | {type: 'adsense', ...} | null */

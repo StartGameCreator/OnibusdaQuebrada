@@ -35,6 +35,7 @@ class GoogleAuthController extends Controller
         'barbeiros' => 'onibus.barbeiros_frontend_url',
         'botecos' => 'onibus.botecos_frontend_url',
         'mecanicos' => 'onibus.mecanicos_frontend_url',
+        'tv' => 'onibus.tv_frontend_url',
     ];
 
     public function __construct(private readonly GoogleLoginService $login) {}
@@ -77,7 +78,7 @@ class GoogleAuthController extends Controller
             ], 503);
         }
 
-        // ?app=hub|barbeiros|botecos|mecanicos|radio|noticias|imoveis|gambiras|carangos|cultura|profissionais|cursos|eventos|politica|motorista|marceneiro volta para o site de origem; motorista_app volta para o app Android/iOS (esquema motoristadaquebrada://). Lista fechada, guardada por 10 min.
+        // ?app=hub|barbeiros|botecos|mecanicos|tv|radio|noticias|imoveis|gambiras|carangos|cultura|profissionais|cursos|eventos|politica|motorista|marceneiro volta para o site de origem; motorista_app volta para o app Android/iOS (esquema motoristadaquebrada://). Lista fechada, guardada por 10 min.
         $app = array_key_exists((string) $request->query('app'), self::FRONTS) ? $request->query('app') : 'onibus';
 
         return Socialite::driver('google')->stateless()->scopes(['openid', 'email', 'profile'])->redirect()

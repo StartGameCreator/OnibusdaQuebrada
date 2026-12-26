@@ -30,6 +30,7 @@ final class MarketingCatalog
         'barbeiros' => 'Barbeiros da Quebrada',
         'botecos' => 'Botecos da Quebrada',
         'mecanicos' => 'Mecânicos da Quebrada',
+        'tv' => 'TV da Quebrada',
     ];
 
     /**

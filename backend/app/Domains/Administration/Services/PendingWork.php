@@ -48,6 +48,10 @@ use App\Domains\Rides\Models\RideDriver;
 use App\Domains\Rides\Models\RideDriverDoc;
 use App\Domains\Rides\Models\RideVehicle;
 use App\Domains\Transit\Models\TransitLine;
+use App\Domains\Tv\Models\TvEpisode;
+use App\Domains\Tv\Models\TvProgram;
+use App\Domains\Tv\Models\TvReport;
+use App\Domains\Tv\Services\TvAccess;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -119,6 +123,13 @@ final class PendingWork
         }
         if (MeAccess::staff($u, 'moderation')) {
             $out['mechanic_reports'] = MechanicReport::where('status', 'open')->count();
+        }
+
+        if (TvAccess::canApprove($u)) {
+            $out['tv_review'] = TvProgram::where('status', 'review')->count() + TvEpisode::where('status', 'review')->whereHas('program', fn ($q) => $q->where('status', 'published'))->count();
+        }
+        if (TvAccess::can($u, 'reports')) {
+            $out['tv_reports'] = TvReport::where('status', 'open')->count();
         }
 
         // Redação, cultura, comercial e marcenaria

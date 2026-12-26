@@ -217,6 +217,9 @@ return [
 
     'mecanicos_frontend_url' => env('MECANICOS_FRONTEND_URL', 'http://127.0.0.1:5193'),
 
+    // TV da Quebrada (ADR-103). O resto das configurações fica em tv_settings, editado no painel.
+    'tv_frontend_url' => env('TV_FRONTEND_URL', 'http://127.0.0.1:5194'),
+
     // Mecânicos da Quebrada (ADR-102). Limites operacionais, sem valor comercial.
     'mecanicos' => [
         // Teto de consultas pagas por dia à Places API (busca no cadastro e nota do Google). 0 desliga.

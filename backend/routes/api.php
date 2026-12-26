@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Tv\Services\TvImages;
 use App\Http\Controllers\Api\V1\Admin\BarbeariaAdminController;
 use App\Http\Controllers\Api\V1\Admin\BotecosAdminController;
 use App\Http\Controllers\Api\V1\Admin\BotecosContestController;
@@ -44,6 +45,9 @@ use App\Http\Controllers\Api\V1\Admin\ScheduleController;
 use App\Http\Controllers\Api\V1\Admin\SystemHealthController;
 use App\Http\Controllers\Api\V1\Admin\TrackerDeviceController;
 use App\Http\Controllers\Api\V1\Admin\TransitLineController;
+use App\Http\Controllers\Api\V1\Admin\TvAdminController;
+use App\Http\Controllers\Api\V1\Admin\TvGridController;
+use App\Http\Controllers\Api\V1\Admin\TvSetupController;
 use App\Http\Controllers\Api\V1\Admin\VehicleController;
 use App\Http\Controllers\Api\V1\Advertising\AdsController;
 use App\Http\Controllers\Api\V1\Advertising\AdvertiserController;
@@ -145,6 +149,8 @@ use App\Http\Controllers\Api\V1\RadioWeb\RadioOgController;
 use App\Http\Controllers\Api\V1\RadioWeb\RadioPublicController;
 use App\Http\Controllers\Api\V1\RealEstate\PropertyOwnerController;
 use App\Http\Controllers\Api\V1\RealEstate\PropertyPublicController;
+use App\Http\Controllers\Api\V1\Tv\TvAccountController;
+use App\Http\Controllers\Api\V1\Tv\TvController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
@@ -460,6 +466,26 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         });
     });
 
+    // ─── TV da Quebrada (ADR-103): programação, reprodução, audiência, denúncia, prévia de link e sitemap ───
+    Route::prefix('tv')->name('tv.')->middleware('throttle:240,1,tv')->controller(TvController::class)->group(function () {
+        Route::get('catalogo', 'catalog')->name('catalog');
+        Route::get('inicio', 'home')->name('home');
+        Route::get('agora', 'now')->name('now');
+        Route::get('canais/{slug}', 'show')->where('slug', '[a-z0-9-]+')->name('channels.show');
+        Route::get('programas/{slug}', 'detail')->where('slug', '[a-z0-9-]+')->name('programs.show');
+        Route::get('programacao', 'guide')->middleware('throttle:90,1,tv-guide')->name('guide');
+        Route::get('busca', 'search')->middleware('throttle:60,1,tv-search')->name('search');
+        Route::get('cartoes', 'cards')->middleware('throttle:60,1,tv-cards')->name('cards');
+        Route::get('ao-vivo/{id}', 'stream')->whereNumber('id')->name('streams.show');
+        Route::post('assistir', 'play')->middleware('throttle:40,1,tv-play')->name('play');
+        Route::post('assistir/{token}', 'beat')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1,tv-beat')->name('beat');
+        Route::post('visitas', 'visit')->middleware('throttle:60,1,tv-visit')->name('visit');
+        Route::post('denuncias', 'report')->middleware('throttle:6,60,tv-report')->name('reports.store');
+        Route::get('og/programa/{slug}/{episode?}', 'ogProgram')->where(['slug' => '[a-z0-9-]+', 'episode' => '[a-z0-9-]+'])->name('og.program');
+        Route::get('og/canal/{slug}', 'ogChannel')->where('slug', '[a-z0-9-]+')->name('og.channel');
+        Route::get('sitemap.xml', 'sitemap')->name('sitemap');
+    });
+
     // ─── Botecos da Quebrada (ADR-100): guia público, concurso, certificados, prévia de link e sitemap ───
     Route::prefix('botecos')->name('botecos.')->middleware('throttle:180,1,botecos')->group(function () {
         Route::controller(BotecosController::class)->group(function () {
@@ -567,6 +593,14 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('meus-projetos-digitais/{orderId}/arquivos/{fileId}/link', 'link')->whereNumber('orderId')->whereUuid('fileId')->middleware('throttle:30,1')->name('digital.link');
         });
         // ERP (ADR-085): suporte da plataforma para a marcenaria
+        // ─── TV da Quebrada (ADR-103): Minha TV ───
+        Route::prefix('tv/minha-tv')->name('tv.mine.')->middleware('throttle:90,1,tv-mine')->controller(TvAccountController::class)->group(function () {
+            Route::get('/', 'show')->name('show');
+            Route::put('historico', 'saveHistory')->name('history.save');
+            Route::delete('historico/{episode?}', 'clearHistory')->whereNumber('episode')->name('history.clear');
+            Route::put('lista/{slug}', 'saveList')->where('slug', '[a-z0-9-]+')->name('list.save');
+            Route::delete('lista/{slug}', 'saveList')->where('slug', '[a-z0-9-]+')->name('list.destroy');
+        });
         // ─── Mecânicos da Quebrada (ADR-102): conta do cliente e painel da oficina ───
         Route::prefix('mecanicos')->name('mecanicos.')->group(function () {
             Route::controller(MecanicosBookingController::class)->name('account.')->group(function () {
@@ -1181,6 +1215,71 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::delete('equipe/{id}', 'memberRemove')->whereNumber('id')->name('members.destroy');
             Route::get('avaliacoes', 'reviews')->name('reviews');
             Route::post('avaliacoes/{id}/resposta', 'reviewReply')->whereNumber('id')->name('reviews.reply');
+        });
+        Route::prefix('admin/tv')->name('admin.tv.')->group(function () {
+            Route::controller(TvAdminController::class)->group(function () {
+                Route::get('/', 'overview')->name('overview');
+                Route::get('programas', 'index')->name('programs');
+                Route::post('programas', 'save')->middleware('throttle:60,1,tv-programs-store')->name('programs.store');
+                Route::put('programas/ordem', 'order')->name('programs.order');
+                Route::prefix('programas/{id}')->whereNumber('id')->name('programs.')->group(function () {
+                    Route::get('/', 'show')->name('show');
+                    Route::put('/', 'save')->name('update');
+                    Route::delete('/', 'destroy')->name('destroy');
+                    Route::post('acao', 'act')->name('act');
+                    Route::post('duplicar', 'duplicate')->middleware('throttle:30,1,tv-duplicate')->name('duplicate');
+                    Route::post('episodios', 'saveEpisode')->name('episodes.store');
+                    Route::put('episodios/ordem', 'orderEpisodes')->name('episodes.order');
+                    Route::put('episodios/{episode}', 'saveEpisode')->whereNumber('episode')->name('episodes.update');
+                    Route::delete('episodios/{episode}', 'destroyEpisode')->whereNumber('episode')->name('episodes.destroy');
+                    Route::post('episodios/{episode}/acao', 'actEpisode')->whereNumber('episode')->name('episodes.act');
+                });
+                Route::get('pessoas', 'people')->name('people');
+                Route::post('pessoas', 'savePerson')->middleware('throttle:60,1,tv-people-store')->name('people.store');
+                Route::put('pessoas/{id}', 'savePerson')->whereNumber('id')->name('people.update');
+                Route::delete('pessoas/{id}', 'destroyPerson')->whereNumber('id')->name('people.destroy');
+                Route::post('imagens/{type}/{id}', 'image')->whereIn('type', array_keys(TvImages::TYPES))->whereNumber('id')->middleware('throttle:60,1,tv-images')->name('images.store');
+                Route::delete('imagens/{type}/{id}', 'image')->whereIn('type', array_keys(TvImages::TYPES))->whereNumber('id')->name('images.destroy');
+            });
+            Route::controller(TvGridController::class)->group(function () {
+                Route::get('grade', 'index')->name('grid');
+                Route::post('grade', 'save')->name('grid.store');
+                Route::post('grade/copiar', 'copy')->name('grid.copy');
+                Route::put('grade/{id}', 'save')->whereNumber('id')->name('grid.update');
+                Route::delete('grade/{id}', 'destroy')->whereNumber('id')->name('grid.destroy');
+                Route::get('transmissoes', 'streams')->name('streams');
+                Route::post('transmissoes', 'saveStream')->name('streams.store');
+                Route::put('transmissoes/{id}', 'saveStream')->whereNumber('id')->name('streams.update');
+                Route::delete('transmissoes/{id}', 'destroyStream')->whereNumber('id')->name('streams.destroy');
+                Route::post('transmissoes/{id}/acao', 'actStream')->whereNumber('id')->middleware('throttle:30,1,tv-stream-act')->name('streams.act');
+            });
+            Route::controller(TvSetupController::class)->group(function () {
+                Route::get('canais', 'categories')->name('categories');
+                Route::post('canais', 'saveCategory')->name('categories.store');
+                Route::put('canais/ordem', 'orderCategories')->name('categories.order');
+                Route::put('canais/{id}', 'saveCategory')->whereNumber('id')->name('categories.update');
+                Route::delete('canais/{id}', 'deleteCategory')->whereNumber('id')->name('categories.destroy');
+                Route::get('banners', 'banners')->name('banners');
+                Route::post('banners', 'saveBanner')->name('banners.store');
+                Route::put('banners/ordem', 'orderBanners')->name('banners.order');
+                Route::put('banners/{id}', 'saveBanner')->whereNumber('id')->name('banners.update');
+                Route::delete('banners/{id}', 'deleteBanner')->whereNumber('id')->name('banners.destroy');
+                Route::get('blocos', 'blocks')->name('blocks');
+                Route::post('blocos', 'saveBlock')->name('blocks.store');
+                Route::put('blocos/ordem', 'orderBlocks')->name('blocks.order');
+                Route::put('blocos/{id}', 'saveBlock')->whereNumber('id')->name('blocks.update');
+                Route::delete('blocos/{id}', 'deleteBlock')->whereNumber('id')->name('blocks.destroy');
+                Route::get('audiencia', 'stats')->name('stats');
+                Route::get('audiencia.csv', 'statsCsv')->middleware('throttle:20,1,tv-csv')->name('stats.csv');
+                Route::get('denuncias', 'reports')->name('reports');
+                Route::post('denuncias/{id}', 'decideReport')->whereNumber('id')->name('reports.decide');
+                Route::get('equipe', 'team')->name('team');
+                Route::post('equipe', 'addMember')->middleware('throttle:30,1,tv-team-store')->name('team.store');
+                Route::delete('equipe/{id}', 'removeMember')->whereNumber('id')->name('team.destroy');
+                Route::get('configuracoes', 'settings')->name('settings');
+                Route::put('configuracoes', 'saveSettings')->name('settings.update');
+                Route::get('auditoria', 'audit')->name('audit');
+            });
         });
         Route::prefix('admin/mecanicos')->name('admin.mecanicos.')->controller(MecanicosAdminController::class)->group(function () {
             Route::get('/', 'overview')->name('overview');

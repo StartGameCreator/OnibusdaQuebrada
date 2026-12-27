@@ -225,6 +225,8 @@ Alcance: API, banco, rotinas, 19 sites, app Roku, app do motorista, robô do Wha
 8. **Telas no celular:** conteúdo passando da largura em Imóveis, site central, rádio, Profissionais e Cultura; botões sem nome para leitor de tela no Marceneiros.
 9. **CI:** a suíte passa a rodar também em PostgreSQL, com os motores, o robô do WhatsApp e os 12 sites que não eram conferidos.
 
+10. **Mensagem de formulário sem tradução** (achado ao conferir os sites depois da publicação): `APP_LOCALE=pt_BR` sem a pasta `lang/`, então a pessoa lia `validation.required`. Criados `lang/pt_BR/validation.php` e `lang/pt_BR.json`; o `ValidationLanguageTest` confere que toda regra tem frase. Campo novo de tela pública entra em `attributes`.
+
 ### Pendências (não corrigidas aqui)
 - **Baixar meus dados (`GET /me/export`)** traz só perfil, vínculos, sistemas ligados e operações. Falta o que a pessoa tem nos outros sites (LGPD, direito de acesso).
 - **Lojas da Quebrada** (repositório separado, regra 10, só leitura): 75 avisos de segurança em bibliotecas, 10 de gravidade alta, com versões corrigidas disponíveis. Pela leitura do código: cancelar pedido pago não devolve nem avisa se a loja desligou a conta de recebimento; o raio de entrega não é conferido ao fechar o pedido; trocar a senha pelo painel não derruba as entradas abertas. Só 1 arquivo de teste.

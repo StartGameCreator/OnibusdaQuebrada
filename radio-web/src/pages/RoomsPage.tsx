@@ -13,7 +13,7 @@ export function RoomsPage() {
       {q.isLoading ? <Loading /> : (
         <ul className="grid gap-3 px-4 sm:grid-cols-2">
           {q.data?.data.map((r) => (
-            <li key={r.slug}>
+            <li key={r.slug} className="min-w-0">
               <Link to={`/salas/${r.slug}`} className="flex items-center gap-3 rounded-2xl bg-white/5 p-4 hover:bg-white/10">
                 <span className="text-3xl" aria-hidden="true">{r.emoji ?? '💬'}</span>
                 <span className="min-w-0 flex-1">

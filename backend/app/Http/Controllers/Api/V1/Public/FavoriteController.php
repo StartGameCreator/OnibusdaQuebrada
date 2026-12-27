@@ -38,7 +38,7 @@ class FavoriteController extends Controller
         $data = $request->validate([
             'type' => ['required', Rule::in(['line', 'stop'])],
             'ref_id' => ['required', 'integer', $request->input('type') === 'stop' ? 'exists:bus_stops,id' : 'exists:transit_lines,id'],
-            'line_id' => ['nullable', 'exists:transit_lines,id'],
+            'line_id' => ['nullable', 'integer', 'exists:transit_lines,id'],
         ]);
         abort_if(Favorite::where('device_hash', $hash)->count() >= 30, 422, 'Limite de 30 favoritos.');
 

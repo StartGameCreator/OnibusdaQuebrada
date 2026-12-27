@@ -22,7 +22,7 @@ class BarbeirosHooksController extends Controller
     {
         $out = $booking->webhook(['x-signature' => $r->header('x-signature'), 'x-request-id' => $r->header('x-request-id')], $r->query(), (array) $r->json()->all());
 
-        return response()->json(['ok' => true, 'status' => $out], $out === 'invalid_signature' ? 401 : 200);
+        return response()->json(['ok' => $out !== 'retry', 'status' => $out], ['invalid_signature' => 401, 'retry' => 500][$out] ?? 200);
     }
 
     /** GET /barbeiros/mercadopago/retorno?code&state — volta do OAuth: liga a conta e manda para o painel. */

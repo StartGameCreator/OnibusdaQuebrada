@@ -198,6 +198,45 @@ Fontes: `laravel.log` dos últimos 7 dias, `error.log`/`access.log` do nginx, lo
 - `wa_messages.agent_id` e `wa_notes.agent_id` sem índice: as tabelas são do WhatsApp CRM (dono `wacrm`), o índice entra pelo esquema do CRM.
 - Erros só durante publicações (502 momentâneo do Reverb e do CRM ao reiniciar, "storage sem escrita" na troca de pastas, `view:cache` sem `resources/views`) não afetam o uso.
 
+## Auditoria geral de ponta a ponta (27/12/2026)
+
+Alcance: API, banco, rotinas, 19 sites, app Roku, app do motorista, robô do WhatsApp, painel, mais os repositórios Academias e Lojas (só leitura). Tudo rodou em PostgreSQL 17, como na produção, e não só no SQLite dos testes. O que a auditoria do mesmo dia já tinha conferido dentro do servidor (seção acima) não foi repetido.
+
+| Verificação | Resultado |
+|---|---|
+| Suíte do servidor em SQLite e em PostgreSQL | ✓ 658 testes em cada um |
+| Compilação e testes dos 19 sites, `npm audit` | ✓ sem falha, 0 avisos (7 sites não têm teste próprio) |
+| 46 rotinas agendadas no PostgreSQL (rede simulada) | ✓ sem erro |
+| 1.821 rotas: acesso de visitante, usuário e administrador | ✓ nenhuma área restrita aberta |
+| Isolamento do ERP (`audit-tenant.py`), motores (`*-selftest.php`) | ✓ 474 métodos, 0 achados / ✓ 173 casos |
+| 10.920 pedidos com dado quebrado | ✓ 0 respostas 500 depois da correção |
+| 19 sites no navegador em 390 px (visitante, usuário, administrador) | ✓ sem erro de JavaScript nem tela cortada nas páginas abertas |
+| Segredos nos três repositórios, cópias idênticas, regras permanentes | ✓ |
+| Academias: 653 testes, site e gateway | ✓ |
+
+### Erros corrigidos
+1. **Excluir a conta deixava quase tudo para trás.** `onibus:process-deletions` só limpava Mecânicos, Delivery e TV. Nos outros sites ficavam telefone, CPF, placa, fotos, documentos enviados (CNH, selfie), chaves do Google e do Mercado Pago, e os anúncios de Imóveis, Carangos e Gambiras seguiam no ar. Agora `Identity/Services/EcosystemPrivacy` cobre todos. O registro que também é de outra pessoa (corrida, venda, avaliação) fica sem identificar quem saiu. `AccountDeletionTest` semeia dados marcados em todas as áreas e varre o banco inteiro atrás deles. **Contas já excluídas antes disto precisam de um repasse: `php artisan onibus:process-deletions --again`** (conferir antes com `--dry-run`).
+2. **Aviso de pagamento perdido** (Marceneiros e Barbeiros): se o Mercado Pago ficasse fora do ar na consulta, a API respondia 200 e, no Marceneiros, ainda ignorava a repetição. O pedido pago ficaria em "aguardando pagamento". Agora a falha passageira responde 500 e é processada quando o aviso volta; recusa definitiva (valor diferente) continua em 200. O pagamento pela internet vem desligado de fábrica; não conferi no servidor se algum foi ligado.
+3. **Endereço com id fora do formato respondia 500 no PostgreSQL** (texto no lugar de número, número longo demais, UUID inválido em operação e ocorrência). O `RejectMalformedInput` responde 404, ou 422 para texto com byte inválido. No SQLite isso não aparecia.
+4. **Lista no lugar de texto** (`?q[]=1`) respondia 500: agora 422. Dez validações `exists` ganharam `integer` antes.
+5. **Recusa normal de regra de negócio era gravada como ERROR** no `laravel.log`, escondendo erro de verdade.
+6. **Cabeçalhos de segurança:** a página inicial do site central e do Barbeiros perdia todos, e oito sites não tinham `X-Frame-Options`. Corrigido em `production.conf` e `nginx-radio.conf`; **no servidor o Nginx é adaptado à mão, então a publicação precisa levar isso para lá**.
+7. **Bibliotecas do `composer.lock`** atualizadas dentro da mesma versão maior: `commonmark`, `phpseclib`, `pki-framework` e `carbon`. `composer audit` sem avisos.
+8. **Telas no celular:** conteúdo passando da largura em Imóveis, site central, rádio, Profissionais e Cultura; botões sem nome para leitor de tela no Marceneiros.
+9. **CI:** a suíte passa a rodar também em PostgreSQL, com os motores, o robô do WhatsApp e os 12 sites que não eram conferidos.
+
+### Pendências (não corrigidas aqui)
+- **Baixar meus dados (`GET /me/export`)** traz só perfil, vínculos, sistemas ligados e operações. Falta o que a pessoa tem nos outros sites (LGPD, direito de acesso).
+- **Lojas da Quebrada** (repositório separado, regra 10, só leitura): 75 avisos de segurança em bibliotecas, 10 de gravidade alta, com versões corrigidas disponíveis. Pela leitura do código: cancelar pedido pago não devolve nem avisa se a loja desligou a conta de recebimento; o raio de entrega não é conferido ao fechar o pedido; trocar a senha pelo painel não derruba as entradas abertas. Só 1 arquivo de teste.
+- `Pillow` 13.0.0 do robô do WhatsApp tem o CVE-2026-137940, ainda sem versão corrigida publicada. Atualizar assim que sair.
+- App do motorista: 3 avisos moderados em ferramentas de compilação do Expo; a correção muda a versão maior.
+- `GET /admin/calendars` (calendários de serviço, sem dado pessoal) responde a qualquer pessoa com conta.
+
+### O que não foi conferido
+- Por dentro do servidor (já conferido no mesmo dia, seção acima) e, de fora, os endereços que a rede daqui não alcança: notícias, imóveis, gambiras, carangos, cultura, profissionais, cursos, eventos, política, marceneiro, barbeiros, botecos, tv e deliveryfood. O código deles foi compilado e aberto aqui.
+- Ações de quem está com a conta aberta (publicar, comprar, agendar) clicando no navegador: foram conferidas pelos testes da API.
+- Integrações com credencial real (Mercado Pago, Google, WhatsApp, YouTube), aparelhos e a maioria das rotas listadas em `docs/ROTAS_SEM_TESTE.md`, que segue sem teste de comportamento.
+
 ## Pontos de atenção
 1. `php artisan install:broadcasting` pode tentar reescrever `bootstrap/app.php` e `routes/channels.php`: recusar a sobrescrita.
 2. As versões das dependências foram fixadas em majors conhecidas e estáveis (ex.: React Router 7, Vite 7, TypeScript 5.9), não nas mais recentes do registro npm (React Router 8, Vite 8, TypeScript 7). Atualizar depois de rodar os testes.

@@ -33,7 +33,7 @@ export function HomePage() {
           <form onSubmit={(e) => { e.preventDefault(); navigate(`/busca${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`) }} data-tour="home-search" className="mt-8 flex max-w-2xl gap-2 rounded-2xl bg-white p-2 text-ink shadow-xl" role="search">
             <label className="sr-only" htmlFor="q">O que você precisa?</label>
             <input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cozinha planejada, guarda-roupa, painel de TV…" className="min-h-12 min-w-0 flex-1 rounded-xl px-3 text-base outline-none" />
-            <button className="btn-dark"><Search size={18} /> <span className="hidden sm:inline">Buscar</span></button>
+            <button className="btn-dark" aria-label="Buscar"><Search size={18} /> <span className="hidden sm:inline">Buscar</span></button>
           </form>
           <p data-tour="home-assistant" className="mt-3 text-sm text-white/85">Não sabe por onde começar? <Link to="/assistente" className="font-bold text-brand underline">Descreva o móvel no assistente</Link>.</p>
           {!!h?.counts.workshops && <p className="mt-3 text-sm text-white/80">{h.counts.workshops.toLocaleString('pt-BR')} vitrines publicadas</p>}

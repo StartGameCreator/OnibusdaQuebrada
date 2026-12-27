@@ -21,7 +21,7 @@ class BusStopController extends Controller
         abort_unless($request->user()->hasPermission('stops.manage'), 403);
 
         $data = $request->validate([
-            'municipality_id' => ['required', 'exists:municipalities,id'],
+            'municipality_id' => ['required', 'integer', 'exists:municipalities,id'],
             'code' => ['nullable', 'string', 'max:40'],
             'name' => ['required', 'string', 'max:255'],
             'lat' => ['required', 'numeric', 'between:-90,90'],

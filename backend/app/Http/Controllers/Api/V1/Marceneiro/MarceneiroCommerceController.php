@@ -204,7 +204,7 @@ class MarceneiroCommerceController extends Controller
         $headers = ['x-signature' => $r->header('x-signature'), 'x-request-id' => $r->header('x-request-id')];
         $out = $this->commerce->webhook($headers, $r->query(), (array) $r->json()->all());
 
-        return response()->json(['ok' => true, 'status' => $out['status']], $out['status'] === 'invalid_signature' ? 401 : 200);
+        return response()->json(['ok' => $out['status'] !== 'retry', 'status' => $out['status']], ['invalid_signature' => 401, 'retry' => 500][$out['status']] ?? 200);
     }
 
     // ------------------------------------------------------------------ cliente

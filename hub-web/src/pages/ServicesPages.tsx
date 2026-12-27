@@ -20,7 +20,7 @@ export function ServicesPage() {
             const Icon = c.icon
             const items = byCategory(c.id)
             return (
-              <Link key={c.id} to={`/servicos/${c.id}`} className="soft-card group flex flex-col p-8 transition-shadow duration-300 hover:shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_48px_-24px_rgb(0_0_0/0.25)] md:p-10">
+              <Link key={c.id} to={`/servicos/${c.id}`} className="soft-card group flex min-w-0 flex-col p-8 transition-shadow duration-300 hover:shadow-[0_1px_2px_rgb(0_0_0/0.04),0_24px_48px_-24px_rgb(0_0_0/0.25)] md:p-10">
                 <div className="flex items-center justify-between">
                   <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand transition-transform duration-300 group-hover:-rotate-6"><Icon className="h-5 w-5" aria-hidden /></span>
                   <span className="text-sm font-semibold text-neutral-400">0{i + 1}</span>

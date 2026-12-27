@@ -35,10 +35,10 @@ class PassengerAlertController extends Controller
         $hash = DeviceKey::fromRequest($request);
         $data = $request->validate([
             'event' => ['required', Rule::in(['arrival', 'departure', 'approaching'])],
-            'terminal_id' => ['required_unless:event,approaching', 'nullable', 'exists:terminals,id'],
-            'bus_stop_id' => ['required_if:event,approaching', 'nullable', 'exists:bus_stops,id'],
+            'terminal_id' => ['required_unless:event,approaching', 'nullable', 'integer', 'exists:terminals,id'],
+            'bus_stop_id' => ['required_if:event,approaching', 'nullable', 'integer', 'exists:bus_stops,id'],
             'minutes_before' => ['nullable', 'integer', 'between:1,30'],
-            'line_id' => ['nullable', 'exists:transit_lines,id'],
+            'line_id' => ['nullable', 'integer', 'exists:transit_lines,id'],
             'destination' => ['nullable', 'string', 'max:255'],
             'repeat' => ['sometimes', 'boolean'],
         ]);

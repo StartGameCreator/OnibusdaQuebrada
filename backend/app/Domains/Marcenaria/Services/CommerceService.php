@@ -267,11 +267,13 @@ class CommerceService
         $requestId = (string) ($headers['x-request-id'] ?? '');
         $dataId = (string) ($query['data.id'] ?? $query['data_id'] ?? ($body['data']['id'] ?? ''));
         $topic = (string) ($query['type'] ?? $body['type'] ?? $query['topic'] ?? 'unknown');
-        if ($requestId === '' || PaymentWebhook::where('request_id', $requestId)->exists()) {
+        $key = mb_substr($requestId, 0, 80);
+        // Só o aviso já resolvido é repetido; o que falhou no meio (processed_at vazio) é tentado de novo
+        if ($requestId === '' || PaymentWebhook::where('request_id', $key)->whereNotNull('processed_at')->exists()) {
             return ['status' => 'ignored'];
         }
         $valid = MpSignature::verify($headers['x-signature'] ?? null, $requestId, $dataId, (string) config('services.mercadopago.webhook_secret'));
-        $hook = PaymentWebhook::create(['provider' => 'mercadopago', 'request_id' => mb_substr($requestId, 0, 80), 'topic' => mb_substr($topic, 0, 30),
+        $hook = PaymentWebhook::updateOrCreate(['request_id' => $key], ['provider' => 'mercadopago', 'topic' => mb_substr($topic, 0, 30),
             'resource_id' => mb_substr($dataId, 0, 60), 'signature_valid' => $valid, 'payload' => ['query' => $query, 'body' => $body]]);
         if (! $valid) {
             $hook->update(['error' => 'assinatura inválida']);
@@ -285,10 +287,7 @@ class CommerceService
 
                 return ['status' => $known ? 'processed' : 'ignored'];
             } catch (Throwable $e) {
-                $hook->update(['error' => mb_substr($e->getMessage(), 0, 300)]);
-                Log::warning('marcenaria.webhook_failed', ['request_id' => $requestId, 'error' => $e->getMessage()]);
-
-                return ['status' => 'error'];
+                return $this->webhookFailed($hook, $e);
             }
         }
         if ($topic !== 'payment' || $dataId === '') {
@@ -320,11 +319,21 @@ class CommerceService
 
             return ['status' => 'processed'];
         } catch (Throwable $e) {
-            $hook->update(['error' => mb_substr($e->getMessage(), 0, 300)]);
-            Log::warning('marcenaria.webhook_failed', ['request_id' => $requestId, 'error' => $e->getMessage()]);
-
-            return ['status' => 'error'];
+            return $this->webhookFailed($hook, $e);
         }
+    }
+
+    /**
+     * Recusa definitiva (valor diferente, conta desconhecida) encerra o aviso. Falha passageira (API fora do ar,
+     * banco) fica sem processed_at e responde 500: é assim que o Mercado Pago sabe que precisa mandar de novo.
+     */
+    private function webhookFailed(PaymentWebhook $hook, Throwable $e): array
+    {
+        $final = $e instanceof TrackingException && $e->status < 500;
+        $hook->update(['error' => mb_substr($e->getMessage(), 0, 300), 'processed_at' => $final ? now() : null]);
+        Log::warning('marcenaria.webhook_failed', ['request_id' => $hook->request_id, 'error' => $e->getMessage(), 'retry' => ! $final]);
+
+        return ['status' => $final ? 'error' : 'retry'];
     }
 
     /** Aplica o estado do pagamento vindo da API (pública para teste com dados simulados). */

@@ -277,6 +277,29 @@ class MarcenariaFlowTest extends TestCase
         unset($acc);
     }
 
+    public function test_webhook_that_fails_midway_is_retried_and_approves(): void
+    {
+        config(['services.mercadopago.webhook_secret' => 'segredo']);
+        $o = $this->pricedQuoteAccepted();
+        PaymentAccount::create(['workshop_id' => $o->workshop_id, 'mp_user_id' => '999', 'access_token' => 'TEST-token', 'status' => 'connected', 'expires_at' => now()->addDays(100)]);
+        $pay = Payment::create(['order_id' => $o->id, 'workshop_id' => $o->workshop_id, 'idempotency_key' => (string) Str::uuid(), 'status' => 'pending',
+            'amount_cents' => $o->total_cents, 'marketplace_fee_cents' => $o->commission_cents]);
+        Http::fakeSequence('api.mercadopago.com/v1/payments/600')->pushStatus(503)->push(['id' => 600, 'status' => 'approved', 'external_reference' => $pay->idempotency_key,
+            'transaction_amount' => $o->total_cents / 100, 'currency_id' => 'BRL', 'payment_type_id' => 'bank_transfer', 'installments' => 1]);
+        $ts = (string) time();
+        $send = fn () => $this->withHeaders(['x-signature' => "ts={$ts},v1=".hash_hmac('sha256', "id:600;request-id:req-9;ts:{$ts};", 'segredo'), 'x-request-id' => 'req-9'])
+            ->postJson('/api/v1/marceneiro/mercadopago/webhook?data.id=600&type=payment', ['type' => 'payment', 'user_id' => '999', 'data' => ['id' => '600']]);
+
+        // Mercado Pago fora do ar na consulta: responde 500 para ele mandar de novo
+        $send()->assertStatus(500)->assertJsonPath('status', 'retry');
+        $this->assertSame('awaiting_payment', $o->fresh()->status);
+
+        $send()->assertOk()->assertJsonPath('status', 'processed');
+        $this->assertSame('paid', $o->fresh()->status);
+        $this->assertSame(1, PaymentWebhook::where('request_id', 'req-9')->count());
+        $send()->assertOk()->assertJsonPath('status', 'ignored');
+    }
+
     // ------------------------------------------------------------------ agenda de montagem e anexos (ADR-067)
 
     public function test_assembly_scheduling_only_after_ready(): void

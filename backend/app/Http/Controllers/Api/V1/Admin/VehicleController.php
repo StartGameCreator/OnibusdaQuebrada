@@ -69,7 +69,7 @@ class VehicleController extends Controller
             'year' => ['nullable', 'integer', 'between:1980,'.(now()->year + 1)],
             'capacity' => ['nullable', 'integer', 'between:1,400'],
             'is_accessible' => ['boolean'],
-            'default_line_id' => ['nullable', Rule::exists('transit_lines', 'id')->where('company_id', $companyId)],
+            'default_line_id' => ['nullable', 'integer', Rule::exists('transit_lines', 'id')->where('company_id', $companyId)],
             'status' => ['sometimes', Rule::in([Vehicle::STATUS_PENDING, Vehicle::STATUS_ACTIVE, Vehicle::STATUS_MAINTENANCE, Vehicle::STATUS_INACTIVE])],
             'is_demo' => ['sometimes', 'boolean'],
         ]);

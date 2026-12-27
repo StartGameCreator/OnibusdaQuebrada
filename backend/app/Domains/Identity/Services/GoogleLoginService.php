@@ -26,6 +26,7 @@ final class GoogleLoginService
 
         // E-mail sempre em minúsculas: no PostgreSQL a comparação de texto diferencia maiúsculas
         $google['email'] = mb_strtolower(trim($google['email']));
+        $google['avatar'] = self::avatar($google['avatar'] ?? null);
         $user = User::withTrashed()->where('google_id', $google['id'])->first()
             ?? User::withTrashed()->whereRaw('LOWER(email) = ?', [$google['email']])->first();
 
@@ -73,6 +74,14 @@ final class GoogleLoginService
         $user->forceFill(['last_login_at' => now()])->save();
 
         return $user;
+    }
+
+    /** Foto do Google só https e dentro do tamanho da coluna (500); senão fica sem foto, em vez de barrar o cadastro. */
+    public static function avatar(?string $url): ?string
+    {
+        $url = trim((string) $url);
+
+        return $url !== '' && strlen($url) <= 500 && str_starts_with($url, 'https://') ? $url : null;
     }
 
     private function createPassenger(string $name, string $email, ?string $googleId, ?string $avatar): User

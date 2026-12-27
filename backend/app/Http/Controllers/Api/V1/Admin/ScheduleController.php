@@ -38,7 +38,7 @@ class ScheduleController extends Controller
         $this->authorize('update', $variant->line);
 
         $data = $request->validate([
-            'service_calendar_id' => ['required', 'exists:service_calendars,id'],
+            'service_calendar_id' => ['required', 'integer', 'exists:service_calendars,id'],
             'departures' => ['present', 'array', 'max:500'],
             'departures.*' => ['date_format:H:i', 'distinct'],
             'source' => ['required', 'string', 'max:60'],

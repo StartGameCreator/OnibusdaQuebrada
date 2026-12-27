@@ -46,6 +46,12 @@ class NewsTest extends TestCase
         ])->assertCreated()->json('data.id');
     }
 
+    public function test_places_map_answers_without_and_with_state(): void
+    {
+        $this->getJson('/api/v1/news/places')->assertOk()->assertJsonPath('data.national', 0)->assertJsonPath('data.states', []);
+        $this->getJson('/api/v1/news/places?uf=DF')->assertOk()->assertJsonPath('data.uf', 'DF')->assertJsonPath('data.state_total', 0);
+    }
+
     public function test_reporter_writes_editor_publishes_and_public_sees_only_published(): void
     {
         $id = $this->draft();

@@ -27,7 +27,7 @@ export function MyRequestsPage() {
     <Gate text="Entre para ver seus pedidos e propostas.">
       <div className="mx-auto max-w-4xl px-4 py-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl font-black tracking-tight">Meus pedidos</h1><Link to="/pedir" className="btn-primary"><Send size={18} /> Novo pedido</Link></div>
-        <nav className="mb-4 flex gap-2 text-sm font-bold"><span className="chip chip-active">Pedidos de orçamento</span><Link to="/meus-servicos" className="chip">Serviços contratados</Link><Link to="/favoritos" className="chip">Favoritos</Link></nav>
+        <nav className="mb-4 flex flex-wrap gap-2 text-sm font-bold"><span className="chip chip-active">Pedidos de orçamento</span><Link to="/meus-servicos" className="chip">Serviços contratados</Link><Link to="/favoritos" className="chip">Favoritos</Link></nav>
         {q.data?.data.length === 0 && <Empty title="Você ainda não pediu orçamento."><Link to="/pedir" className="btn-dark mt-3">Pedir orçamento grátis</Link></Empty>}
         <ul className="space-y-3">{q.data?.data.map((r) => (
           <li key={r.id}><Link to={`/meus-pedidos/${r.id}`} className="block rounded-3xl bg-white p-4 shadow-[var(--shadow-fluent)] hover:-translate-y-0.5">
@@ -155,7 +155,7 @@ export function MyOrdersPage() {
     <Gate text="Entre para ver seus serviços contratados.">
       <div className="mx-auto max-w-4xl px-4 py-8">
         <h1 className="mb-5 text-3xl font-black tracking-tight">Serviços contratados</h1>
-        <nav className="mb-4 flex gap-2 text-sm font-bold"><Link to="/meus-pedidos" className="chip">Pedidos de orçamento</Link><span className="chip chip-active">Serviços contratados</span><Link to="/favoritos" className="chip">Favoritos</Link></nav>
+        <nav className="mb-4 flex flex-wrap gap-2 text-sm font-bold"><Link to="/meus-pedidos" className="chip">Pedidos de orçamento</Link><span className="chip chip-active">Serviços contratados</span><Link to="/favoritos" className="chip">Favoritos</Link></nav>
         <ErrorNote error={act.error} />
         {q.data?.data.length === 0 && <Empty title="Nenhum serviço contratado ainda."><Link to="/buscar" className="btn-dark mt-3">Encontrar profissionais</Link></Empty>}
         <ul className="space-y-3">{q.data?.data.map((o) => (

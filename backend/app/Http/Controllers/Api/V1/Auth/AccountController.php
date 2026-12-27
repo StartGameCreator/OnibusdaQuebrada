@@ -34,10 +34,10 @@ class AccountController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:20'],
             'requested_profile' => ['required', Rule::in(array_map(fn ($r) => $r->value, RoleSlug::selfRequestable()))],
-            'municipality_id' => ['required', 'exists:municipalities,id'],
+            'municipality_id' => ['required', 'integer', 'exists:municipalities,id'],
             'administrative_region_id' => [
                 'nullable',
-                Rule::exists('administrative_regions', 'id')->where('municipality_id', $request->input('municipality_id')),
+                'integer', Rule::exists('administrative_regions', 'id')->where('municipality_id', $request->integer('municipality_id')),
             ],
         ]);
 
@@ -61,7 +61,7 @@ class AccountController extends Controller
         }
 
         $data = $request->validate([
-            'company_id' => ['required', 'exists:companies,id'],
+            'company_id' => ['required', 'integer', 'exists:companies,id'],
             'position' => ['required', Rule::in([MemberPosition::Driver->value, MemberPosition::Conductor->value, MemberPosition::FleetManager->value, MemberPosition::Inspector->value])],
             'employee_code' => ['nullable', 'string', 'max:40'],
             'invite_code' => ['nullable', 'string', 'max:12'],
@@ -150,6 +150,6 @@ class AccountController extends Controller
         $user->forceFill(['deletion_requested_at' => now()])->save();
         $this->audit->log('lgpd.deletion_requested', $user);
 
-        return response()->json(['message' => 'Solicitação de exclusão registrada. Você receberá a confirmação por e-mail.'], 202);
+        return response()->json(['message' => 'Solicitação de exclusão registrada. Em 15 dias seus dados pessoais serão apagados e o que você publicou sairá do ar.'], 202);
     }
 }

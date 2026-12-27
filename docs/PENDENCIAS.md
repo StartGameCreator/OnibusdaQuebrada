@@ -32,7 +32,8 @@
 | ERP Fase 1 (ADR-073) | Código, motor `Kpi` testado aqui; telas conferidas com API simulada | `php artisan migrate` (000058) e `php artisan test --filter=ErpFoundation` no servidor. Fases 2–8 do `ERP_PDV_ARQUITETURA.md` |
 | Dependências (composer/npm) | **Não instaladas** por decisão do responsável | `composer install` e `npm install`; depois rodar todos os testes. Neste ambiente o Packagist estava bloqueado pela rede |
 | Versões mais novas | Fixadas em majors estáveis conhecidas | Avaliar React Router 8, Vite 8, TypeScript 7, Vitest 5, MapLibre 6 após os testes passarem |
-| Exclusão de conta (LGPD) | Anonimização automática após 15 dias (`onibus:process-deletions`) | Validar prazo e hipóteses de guarda com o encarregado de dados |
+| Exclusão de conta (LGPD) | Limpeza automática após 15 dias em todos os sites (`onibus:process-deletions`, `EcosystemPrivacy`) | Rodar uma vez `--again` após publicar (contas excluídas antes de 27/12/2026). Validar com o encarregado de dados o prazo e o que ficou guardado: razão social e documento do anunciante e da marcenaria, o cadastro que a marcenaria mantém dos próprios clientes e a trilha de auditoria |
+| Baixar meus dados (LGPD) | Perfil, vínculos, sistemas ligados e operações | Incluir o que a pessoa tem nos outros sites |
 | Termos de uso e Política de privacidade | Rascunhos publicados em /privacidade e /termos | Redação jurídica |
 | Código de convite de empresa | ✓ Feito (8 caracteres, regenerável) | — |
 | Cadastro de pontos e sequência de paradas | ✓ Tela no painel + importação GTFS | — |

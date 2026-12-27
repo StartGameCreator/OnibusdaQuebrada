@@ -30,7 +30,7 @@ export function Layout() {
           <div className="ml-auto flex items-center gap-1">
             <Link to="/favoritos" aria-label="Favoritos" className="rounded-lg p-2 hover:bg-black/5"><Heart size={22} /></Link>
             <Link to={token ? '/painel' : '/entrar'} aria-label={token ? 'Meus anúncios' : 'Entrar'} className="rounded-lg p-2 hover:bg-black/5"><User size={22} /></Link>
-            <Link to="/anunciar" className="btn-primary ml-1 min-h-10 px-3 text-sm"><Plus size={18} /><span className="hidden sm:inline">Anunciar imóvel</span><span className="sm:hidden">Anunciar</span></Link>
+            <Link to="/anunciar" aria-label="Anunciar imóvel" className="btn-primary ml-1 min-h-10 shrink-0 px-3 text-sm"><Plus size={18} /><span className="hidden sm:inline">Anunciar imóvel</span><span className="hidden min-[430px]:inline sm:hidden">Anunciar</span></Link>
           </div>
         </div>
       </header>

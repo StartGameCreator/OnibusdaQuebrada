@@ -93,8 +93,8 @@ class CompanyAlertRuleController extends Controller
         return $request->validate([
             'name' => [$req, 'string', 'max:120'],
             'event' => [$req, Rule::in(CompanyAlertRule::EVENTS)],
-            'terminal_id' => ['nullable', 'exists:terminals,id'],
-            'transit_line_id' => ['nullable', Rule::exists('transit_lines', 'id')->where('company_id', $company->id)],
+            'terminal_id' => ['nullable', 'integer', 'exists:terminals,id'],
+            'transit_line_id' => ['nullable', 'integer', Rule::exists('transit_lines', 'id')->where('company_id', $company->id)],
             'message' => [$req, 'string', 'max:500'],
             'notify_driver' => ['sometimes', 'boolean'],
             'notify_company' => ['sometimes', 'boolean'],

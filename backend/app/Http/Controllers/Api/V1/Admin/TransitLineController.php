@@ -86,8 +86,8 @@ class TransitLineController extends Controller
             'origin' => ['required', 'string', 'max:255'],
             'destination' => ['required', 'string', 'max:255'],
             'headsign' => ['nullable', 'string', 'max:255', $this->uniqueHeadsign($line->id, (int) $request->input('direction'))],
-            'origin_terminal_id' => ['nullable', 'exists:terminals,id'],
-            'destination_terminal_id' => ['nullable', 'exists:terminals,id'],
+            'origin_terminal_id' => ['nullable', 'integer', 'exists:terminals,id'],
+            'destination_terminal_id' => ['nullable', 'integer', 'exists:terminals,id'],
             'itinerary_text' => ['nullable', 'string', 'max:5000'],
             ...$this->routeRules(),
         ]);
@@ -170,8 +170,8 @@ class TransitLineController extends Controller
     private function validated(Request $request, ?TransitLine $line = null): array
     {
         return $request->validate([
-            'company_id' => ['nullable', 'exists:companies,id'],
-            'municipality_id' => ['nullable', 'exists:municipalities,id'],
+            'company_id' => ['nullable', 'integer', 'exists:companies,id'],
+            'municipality_id' => ['nullable', 'integer', 'exists:municipalities,id'],
             'code' => ['required', 'string', 'max:30'],
             'name' => ['required', 'string', 'max:255'],
             'service_type' => ['required', Rule::in(['urban', 'metropolitan', 'interstate', 'express', 'rural'])],

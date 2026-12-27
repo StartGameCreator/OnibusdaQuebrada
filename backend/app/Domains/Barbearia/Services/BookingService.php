@@ -292,10 +292,13 @@ class BookingService
         try {
             $this->apply($this->mp->payment($account, $dataId));
         } catch (Throwable $e) {
-            Cache::forget('bb:mp:req:'.sha1($requestId));   // deixa o Mercado Pago reenviar
             Log::warning('barbearia.webhook_failed', ['request_id' => $requestId, 'error' => $e->getMessage()]);
+            if ($e instanceof TrackingException && $e->status < 500) {
+                return 'error';   // recusa definitiva: reenviar não muda nada
+            }
+            Cache::forget('bb:mp:req:'.sha1($requestId));
 
-            return 'error';
+            return 'retry';   // o controller responde 500 e o Mercado Pago manda de novo
         }
 
         return 'processed';

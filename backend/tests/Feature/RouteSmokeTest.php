@@ -6,6 +6,7 @@ use App\Domains\Identity\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Routing\Middleware\ThrottleRequestsWithRedis;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -72,6 +73,7 @@ class RouteSmokeTest extends TestCase
         $this->withoutMiddleware([ThrottleRequests::class, ThrottleRequestsWithRedis::class]);
 
         $actors = ['visitante' => null, 'usuário' => User::factory()->create(), 'superadmin' => User::factory()->withRole('super_admin')->create()];
+        $level = DB::transactionLevel();
         $failures = [];
         foreach ($this->apiRoutes() as $r) {
             if (in_array($r->uri(), self::UNNAMED_ALLOWED, true)) {
@@ -84,12 +86,18 @@ class RouteSmokeTest extends TestCase
                     if ($user) {
                         Sanctum::actingAs($user);
                     }
+                    // Um savepoint por pedido: no PostgreSQL um erro de SQL aborta a transação do teste e derrubaria as rotas seguintes
+                    DB::beginTransaction();
                     try {
                         $status = $this->json($method, $path, [])->baseResponse->getStatusCode();
                     } catch (\Throwable $e) {
                         $failures[] = "{$who} {$method} {$path}: ".get_class($e).': '.mb_substr($e->getMessage(), 0, 200);
 
                         continue;
+                    } finally {
+                        while (DB::transactionLevel() > $level) {
+                            DB::rollBack();
+                        }
                     }
                     if ($status >= 500 && $status !== 503) {
                         $failures[] = "{$who} {$method} {$path}: HTTP {$status}";
@@ -99,6 +107,59 @@ class RouteSmokeTest extends TestCase
         }
 
         $this->assertSame([], $failures, implode("\n", $failures));
+    }
+
+    /** Id que não existe em tipo nenhum (texto, número maior que um bigint) e campo com lista ou byte nulo: 4xx, nunca 500. */
+    public function test_malformed_ids_and_input_never_answer_500(): void
+    {
+        $this->seedBase();
+        Http::fake(['*' => Http::response(['error' => 'down'], 503)]);
+        Mail::fake();
+        Notification::fake();
+        Storage::fake('local');
+        Storage::fake('public');
+        $this->withoutMiddleware([ThrottleRequests::class, ThrottleRequestsWithRedis::class]);
+        $admin = User::factory()->withRole('super_admin')->create();
+        $level = DB::transactionLevel();
+        $failures = [];
+        foreach ($this->apiRoutes() as $r) {
+            if (in_array($r->uri(), self::UNNAMED_ALLOWED, true)) {
+                continue;
+            }
+            foreach (['abc' => ['q' => ['x']], '99999999999999999999' => ['q' => "a\0b"]] as $bad => $input) {
+                $path = '/'.preg_replace_callback('/\{(\w+)\??\}/', function ($m) use ($r, $bad) {
+                    $where = $r->wheres[$m[1]] ?? null;
+
+                    return $where === null || preg_match('#^(?:'.$where.')$#u', (string) $bad) ? (string) $bad : $this->sampleParam($where);
+                }, $r->uri());
+                $method = $r->methods()[0];
+                $this->app['auth']->forgetGuards();
+                Sanctum::actingAs($admin);
+                DB::beginTransaction();
+                try {
+                    $status = $this->json($method, $method === 'GET' ? $path.'?'.http_build_query($input) : $path, $method === 'GET' ? [] : $input)->baseResponse->getStatusCode();
+                } finally {
+                    while (DB::transactionLevel() > $level) {
+                        DB::rollBack();
+                    }
+                }
+                if ($status >= 500 && $status !== 503) {
+                    $failures[] = "{$method} {$path}: HTTP {$status}";
+                }
+            }
+        }
+
+        $this->assertSame([], $failures, implode("\n", $failures));
+    }
+
+    public function test_malformed_input_answers_404_or_422_with_clear_message(): void
+    {
+        $this->getJson('/api/v1/lines/abc')->assertNotFound();
+        $this->getJson('/api/v1/lines/99999999999999999999')->assertNotFound();
+        $this->getJson('/api/v1/tv/busca?q=%C3%28')->assertStatus(422)->assertJsonPath('error', 'malformed_input');
+        $this->getJson('/api/v1/news/places?uf[]=DF')->assertStatus(422)->assertJsonPath('error', 'malformed_input');
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson('/api/v1/operational/sessions/999999/overview')->assertNotFound();
     }
 
     /** @return list<\Illuminate\Routing\Route> */

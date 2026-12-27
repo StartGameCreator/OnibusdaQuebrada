@@ -75,8 +75,8 @@ export function SearchPage() {
       <form onSubmit={(e) => { e.preventDefault(); set('q', q.trim() || null) }} data-tour="search-input" className="flex gap-2" role="search">
         <label className="sr-only" htmlFor="sq">Buscar</label>
         <input id="sq" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nome, especialidade, móvel…" className="field" />
-        <button className="btn-dark"><Search size={18} /></button>
-        <button data-tour="search-filters-toggle" type="button" onClick={() => setShowFilters((v) => !v)} className="btn-ghost lg:hidden" aria-expanded={showFilters}><Filter size={18} /></button>
+        <button className="btn-dark" aria-label="Buscar"><Search size={18} /></button>
+        <button data-tour="search-filters-toggle" type="button" onClick={() => setShowFilters((v) => !v)} className="btn-ghost lg:hidden" aria-expanded={showFilters} aria-label="Filtros"><Filter size={18} /></button>
       </form>
       <AdBanner className="mt-4" />
       <div className="mt-5 grid gap-6 lg:grid-cols-[300px_1fr]">

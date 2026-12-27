@@ -32,6 +32,62 @@ jobs:
       - run: vendor/bin/pint --test
       - run: php artisan test
 
+  backend-postgres:
+    name: Backend no PostgreSQL (o banco da produção)
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: backend }
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: teste }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env: { DB_CONNECTION: pgsql, DB_HOST: 127.0.0.1, DB_PORT: 5432, DB_DATABASE: teste, DB_USERNAME: postgres, DB_PASSWORD: postgres }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, pdo_pgsql, zip, redis, bcmath
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan test
+      - name: Contas feitas à mão e isolamento entre empresas
+        working-directory: .
+        run: |
+          for t in marcenaria barbearia botecos delivery mecanicos tv; do php scripts/$t-selftest.php; done
+          python3 scripts/audit-tenant.py
+          node --experimental-strip-types scripts/pos-pricing-check.mjs
+
+  whatsapp-crm:
+    name: WhatsApp CRM
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: whatsapp-crm }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg   # conversão de áudio
+      - run: pip install -q -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  demais-sites:
+    name: Demais sites (compilar e testar)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          for s in barbeiros carangos cultura cursos eventos gambiras hub imoveis marceneiro motorista politica profissionais; do
+            echo "::group::$s-web"
+            (cd $s-web && npm ci --no-audit --no-fund && npm test --if-present && npm run build) || exit 1
+            echo "::endgroup::"
+          done
+
   frontend:
     name: Frontend (React PWA)
     runs-on: ubuntu-latest

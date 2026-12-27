@@ -50,8 +50,8 @@ class DataManagementController extends Controller
     {
         $this->guard($request);
         $data = $request->validate([
-            'municipality_id' => ['required', 'exists:municipalities,id'],
-            'administrative_region_id' => ['nullable', 'exists:administrative_regions,id'],
+            'municipality_id' => ['required', 'integer', 'exists:municipalities,id'],
+            'administrative_region_id' => ['nullable', 'integer', 'exists:administrative_regions,id'],
             'name' => ['required', 'string', 'max:255'],
             'lat' => ['required', 'numeric', 'between:-90,90'],
             'lng' => ['required', 'numeric', 'between:-180,180'],
@@ -121,8 +121,8 @@ class DataManagementController extends Controller
             'date' => ['required', 'date'],
             'name' => ['required', 'string', 'max:120'],
             'scope' => ['required', Rule::in(['national', 'state', 'municipal'])],
-            'state_id' => ['nullable', 'exists:states,id'],
-            'municipality_id' => ['nullable', 'required_if:scope,municipal', 'exists:municipalities,id'],
+            'state_id' => ['nullable', 'integer', 'exists:states,id'],
+            'municipality_id' => ['nullable', 'required_if:scope,municipal', 'integer', 'exists:municipalities,id'],
             'source' => ['required', 'string', 'max:120'],
         ]);
         $holiday = Holiday::create($data);
@@ -157,8 +157,8 @@ class DataManagementController extends Controller
         $data = $request->validate([
             'file' => ['required', 'file', 'mimes:zip', 'max:204800'], // até 200 MB
             'source' => ['required', 'string', 'max:120'],
-            'municipality_id' => ['required', 'exists:municipalities,id'],
-            'company_id' => ['nullable', 'exists:companies,id'],
+            'municipality_id' => ['required', 'integer', 'exists:municipalities,id'],
+            'company_id' => ['nullable', 'integer', 'exists:companies,id'],
         ]);
 
         $path = $request->file('file')->store('imports', 'local');

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Domains\Barbearia\Models\Appointment;
 use App\Domains\Barbearia\Models\Integration;
 use App\Domains\Barbearia\Models\Notice;
+use App\Domains\Barbearia\Models\PaymentAccount;
 use App\Domains\Barbearia\Models\Post;
 use App\Domains\Geolocation\Models\Municipality;
 use App\Domains\Identity\Models\User;
@@ -275,5 +276,20 @@ class BarbeirosTest extends TestCase
         config(['services.mercadopago.webhook_secret' => 'segredo']);
         $this->postJson(self::P.'/mercadopago/webhook?type=payment&data.id=123', ['type' => 'payment', 'data' => ['id' => '123']],
             ['x-signature' => 'ts=1,v1=abc', 'x-request-id' => 'req-1'])->assertStatus(401);
+    }
+
+    public function test_webhook_asks_for_retry_when_mercado_pago_is_down(): void
+    {
+        config(['services.mercadopago.webhook_secret' => 'segredo']);
+        $this->shopReady();
+        PaymentAccount::create(['shop_id' => $this->shop, 'mp_user_id' => '777', 'access_token' => 'TEST-token', 'status' => 'connected', 'expires_at' => now()->addDays(100)]);
+        Http::fakeSequence('api.mercadopago.com/v1/payments/600')->pushStatus(503)->push(['id' => 600, 'status' => 'pending', 'external_reference' => 'x']);
+        $ts = (string) time();
+        $send = fn () => $this->postJson(self::P.'/mercadopago/webhook?type=payment&data.id=600', ['type' => 'payment', 'user_id' => '777', 'data' => ['id' => '600']],
+            ['x-signature' => "ts={$ts},v1=".hash_hmac('sha256', "id:600;request-id:req-9;ts:{$ts};", 'segredo'), 'x-request-id' => 'req-9']);
+
+        $send()->assertStatus(500)->assertJsonPath('status', 'retry');
+        $send()->assertOk()->assertJsonPath('status', 'processed');
+        $send()->assertOk()->assertJsonPath('status', 'ignored');
     }
 }

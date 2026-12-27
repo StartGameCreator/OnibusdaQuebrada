@@ -59,7 +59,7 @@ class AdvertiserController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email'],
             'address' => ['nullable', 'string', 'max:255'],
-            'municipality_id' => ['nullable', 'exists:municipalities,id'],
+            'municipality_id' => ['nullable', 'integer', 'exists:municipalities,id'],
         ], ['document.regex' => 'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos).']);
 
         $adv = Advertiser::updateOrCreate(['user_id' => $request->user()->id], $data);

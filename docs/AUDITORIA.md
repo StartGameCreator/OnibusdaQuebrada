@@ -175,6 +175,29 @@ Ambiente: PHP 8.3.6 com `vendor/` instalado, `php artisan route:list`, reflexão
 - **Idioma dos caminhos misturado:** Ônibus, Admin, Cultura, Gambiras, Carangos e Imóveis usam caminhos em inglês (`/me/listings`), enquanto Barbeiros, Marceneiro, Motorista e Eventos usam português (`/painel/servicos`, `/coberturas`). Não foi alterado porque mudar URI quebra os apps publicados; manter a escolha de cada módulo e decidir o padrão para módulos novos.
 - Nomes de ação fora do CRUD (`save` para gravação única, `toggle`, `decide`, etc.) foram mantidos por descreverem a ação.
 
+## Auditoria da produção: banco e erros registrados (27/12/2026)
+
+Fontes: `laravel.log` dos últimos 7 dias, `error.log`/`access.log` do nginx, log do PostgreSQL, `php artisan db:audit`, `migrate:status`, `failed_jobs`, Supervisor e timers do systemd. Academias sem nenhum erro registrado.
+
+| Verificação | Resultado |
+|---|---|
+| Serviços (Supervisor, nginx, PHP-FPM, PostgreSQL, Redis) | ✓ todos rodando |
+| Migrações pendentes / filas que falharam | ✓ 0 / ✓ 0 |
+| Conexões, consultas demoradas, autovacuum, cache | ✓ 9 de 100, nenhuma, em dia, 100% |
+| Disco e memória | ✓ 20% do disco, 5 GB livres |
+
+### Erros corrigidos
+1. **Backup noturno do banco parou em 27/12** (`daquebrada-backup.service` falhou): `infrastructure/backup/backup-banco.sh` estava no Git sem permissão de execução e a publicação de 27/12 apagou o `chmod +x` feito à mão. O arquivo agora vai executável no Git.
+2. **`GET /news/places` (mapa de notícias por estado) respondia 500 no PostgreSQL** (44 vezes em 7 dias): o agrupamento mudava a consulta antes da contagem do nacional, que herdava `ORDER BY total`. No SQLite dos testes passava porque `"total"` desconhecido vira texto. A contagem agora vem antes.
+3. **Cadastro pelo Google barrado com foto de perfil longa** (`users.avatar_url` com 500 caracteres): a foto passa a ser guardada só se for https e couber; senão a conta é criada sem foto.
+4. **API sem sessão respondia 500 "Route [login] not defined"** quando o pedido não mandava `Accept: application/json`: visitante na API agora recebe 401 em JSON (`redirectGuestsTo`).
+5. **`db:audit` crítico:** `Delivery\Models\Push` herdava o cast de `last_used_at`, coluna que `dl_push` não tem.
+6. **4 chaves estrangeiras sem índice** (`bb_follows.user_id`, `bb_post_likes.user_id`, `integration_settings.updated_by`, `mc_cutting_plans.finalized_by_user_id`): migração `000089_fk_indexes`.
+
+### Pendências (não corrigidas aqui)
+- `wa_messages.agent_id` e `wa_notes.agent_id` sem índice: as tabelas são do WhatsApp CRM (dono `wacrm`), o índice entra pelo esquema do CRM.
+- Erros só durante publicações (502 momentâneo do Reverb e do CRM ao reiniciar, "storage sem escrita" na troca de pastas, `view:cache` sem `resources/views`) não afetam o uso.
+
 ## Pontos de atenção
 1. `php artisan install:broadcasting` pode tentar reescrever `bootstrap/app.php` e `routes/channels.php`: recusar a sobrescrita.
 2. As versões das dependências foram fixadas em majors conhecidas e estáveis (ex.: React Router 7, Vite 7, TypeScript 5.9), não nas mais recentes do registro npm (React Router 8, Vite 8, TypeScript 7). Atualizar depois de rodar os testes.

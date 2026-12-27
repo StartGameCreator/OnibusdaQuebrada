@@ -27,6 +27,22 @@ class AuthExchangeTest extends TestCase
         $this->assertSame([], $user->approvedCompanyIds(), 'Login Google não comprova vínculo profissional');
     }
 
+    public function test_google_photo_too_long_does_not_block_signup(): void
+    {
+        $user = app(GoogleLoginService::class)->resolveUser([
+            'id' => 'g-456', 'email' => 'joao@example.com', 'name' => 'João', 'avatar' => 'https://lh3.googleusercontent.com/'.str_repeat('a', 600), 'email_verified' => true,
+        ]);
+
+        $this->assertNull($user->avatar_url);
+        $this->assertSame('https://x.test/f.jpg', GoogleLoginService::avatar(' https://x.test/f.jpg '));
+        $this->assertNull(GoogleLoginService::avatar('http://x.test/f.jpg'));
+    }
+
+    public function test_guest_on_api_gets_json_401_even_without_accept_header(): void
+    {
+        $this->get('/api/v1/me')->assertStatus(401)->assertJsonStructure(['message']);
+    }
+
     public function test_exchange_code_is_single_use(): void
     {
         $user = User::factory()->create();

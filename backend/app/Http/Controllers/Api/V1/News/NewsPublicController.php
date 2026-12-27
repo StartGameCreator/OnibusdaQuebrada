@@ -68,8 +68,11 @@ class NewsPublicController extends Controller
         $data = Cache::remember($key, 300, function () use ($uf, $since) {
             $q = NewsArticle::public()->portal($this->portal())->where('published_at', '>=', $since);
             if (! preg_match('/^[A-Z]{2}$/', $uf)) {
+                // Conta o nacional antes: o agrupamento abaixo muda $q (ordem por "total", que não existe no COUNT)
+                $national = (clone $q)->where('geo_scope', 'nacional')->count();
+
                 return ['states' => $q->whereNotNull('state_uf')->selectRaw('state_uf AS uf, COUNT(*) AS total')->groupBy('state_uf')->orderByDesc('total')->get(),
-                    'national' => (clone $q)->where('geo_scope', 'nacional')->count()];
+                    'national' => $national];
             }
 
             return ['uf' => $uf, 'state_total' => (clone $q)->where('state_uf', $uf)->count(),

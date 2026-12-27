@@ -6,9 +6,11 @@ export const km = (v: number) => (v < 1 ? `${Math.max(50, Math.round((v * 1000) 
 export const DAYS: [string, string][] = [['mon', 'Segunda'], ['tue', 'Terça'], ['wed', 'Quarta'], ['thu', 'Quinta'], ['fri', 'Sexta'], ['sat', 'Sábado'], ['sun', 'Domingo']]
 const SHORT = Object.fromEntries(DAYS.map(([k, l]) => [k, l.toLowerCase()]))
 export const todayKey = () => ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][new Date().getDay()]!
-export const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-export const date = (iso: string) => new Date(iso).toLocaleDateString('pt-BR')
-export const hour = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+/** As lojas ficam em Goiás: a hora é sempre a de Brasília, mesmo em aparelho com outro fuso. */
+const TZ = { timeZone: 'America/Sao_Paulo' }
+export const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { ...TZ, dateStyle: 'short', timeStyle: 'short' })
+export const date = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', TZ)
+export const hour = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { ...TZ, hour: '2-digit', minute: '2-digit' })
 export const eta = (e: { min: number; max: number }) => (e.min === e.max ? `${e.max} min` : `${e.min}–${e.max} min`)
 
 /** "12,50" → 1250; vazio → null; texto inválido → undefined. */

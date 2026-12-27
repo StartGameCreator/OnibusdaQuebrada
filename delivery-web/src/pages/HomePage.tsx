@@ -30,7 +30,7 @@ export function HomePage() {
   return (
     <>
       <section className="bg-ink text-paper"><div className="wrap grid gap-6 py-10 sm:py-14 lg:grid-cols-[1.4fr_1fr] lg:items-end">
-        <div><h1 className="display max-w-3xl text-4xl sm:text-6xl">Bateu a fome? <span className="text-brand">O bairro entrega.</span></h1><p className="mt-4 max-w-xl text-lg text-neutral-300">Peça das lojas daqui, com entrega ou retirada, e acompanhe cada passo até a sua porta.</p></div>
+        <div><h1 className="display max-w-3xl text-4xl sm:text-6xl">Bateu a fome? <span className="block text-brand">O bairro entrega.</span></h1><p className="mt-4 max-w-xl text-lg text-neutral-300">Peça das lojas daqui, com entrega ou retirada, e acompanhe cada passo até a sua porta.</p></div>
         <button type="button" onClick={show} className="flex w-full items-center gap-3 rounded-2xl bg-brand p-4 text-left text-ink hover:bg-brand-strong"><MapPin className="size-6 shrink-0" aria-hidden /><span className="min-w-0 flex-1"><span className="block text-sm">{place ? 'Entregar em' : 'Veja taxa e tempo de entrega'}</span><b className="block truncate text-lg">{place?.label ?? 'Informar meu endereço'}</b></span><ArrowRight className="size-5 shrink-0" aria-hidden /></button>
       </div></section>
       {r.isLoading && <Spinner />}

@@ -118,6 +118,19 @@ VITE_REVERB_SCHEME=https
 - [ ] App Roku (ADR-104): publicar a API com `?aparelho=roku` (sem migração), limpar o cache da aplicação e abrir `https://api.daquebrada.app.br/api/v1/tv/inicio?aparelho=roku`. O app não fica na VPS
 - [ ] Envio de vídeo (ADR-105): `php artisan migrate --force` (000087), refazer `config` e `route`, build do `frontend`. As chaves entram depois pelo painel; sem elas, o botão não aparece
 
+### Delivery Food da Quebrada (ADR-107)
+
+- [ ] DNS: registro A `deliveryfood` → `189.24.31.219` respondendo
+- [ ] Domínio na linha do Caddyfile e bloco do Nginx (`docs/PRODUCAO_VPS.md`, seção 2), `nginx -t` e recarregar
+- [ ] `DELIVERY_FRONTEND_URL=https://deliveryfood.daquebrada.app.br` no `backend/.env` e `VITE_API_URL` no `delivery-web/.env.production`. O `APP_URL` da API continua o de sempre
+- [ ] `php artisan migrate --force` (000088) e `php artisan db:seed --class=RolesAndPermissionsSeeder --force`. Se as quatro cidades não aparecerem, `php artisan db:seed --class=DeliveryRegionSeeder --force`
+- [ ] Refazer `config`, `route` e `event`, reiniciar Horizon, Reverb e o agendador
+- [ ] Build do `delivery-web` e, só depois, dos outros sites (o link já aparece neles)
+- [ ] Entrar com Google pelo site novo, cadastrar uma loja, aprovar em `/admin/delivery`, fazer um pedido pago na entrega até "Entregue" e apagar a loja de teste
+- [ ] Dar o papel em `/admin/delivery`, aba Usuários
+- [ ] 🟡 Mercado Pago: aplicação, URL de retorno, webhook e chaves (`docs/DELIVERY_FOOD_DA_QUEBRADA.md`); testar com contas de teste antes de `DELIVERY_CHECKOUT_ENABLED=true`
+- [ ] 🟡 Avisos no aparelho: chaves `WEBPUSH_VAPID_*`; e-mail: `MAIL_*`
+
 ### Mecânicos da Quebrada (ADR-102), nesta ordem
 - [x] Conferir que `mecanicos.daquebrada.app.br` já resolve para o IP da VPS (o DNS foi registrado) e ampliar o certificado (no servidor: domínio acrescentado na linha do Caddyfile, 26/12)
 - [x] `MECANICOS_FRONTEND_URL=https://mecanicos.daquebrada.app.br` no `backend/.env` e `VITE_API_URL` no `mecanicos-web/.env.production`. O `APP_URL` da API continua o de sempre: ela é a mesma de todos os sites

@@ -14,8 +14,8 @@ export interface Card {
 }
 export interface Option { id: number; name: string; price_cents: number; max_qty: number; active?: boolean }
 export interface Group { id: number; name: string; kind: string; min: number; max: number; pricing: 'sum' | 'max' | 'average'; options: Option[] }
-export interface Product { id: number; name: string; description: string | null; kind: 'simple' | 'combo'; section_id: number | null; price_cents: number; promo_cents: number | null; photo: string | null; available: boolean; max_qty: number | null; allow_note: boolean; adults_only: boolean; prep_min: number | null; sold_count: number; groups: Group[] }
-export interface Offer { id: number; name: string; description: string | null; price_cents: number; promo_cents: number | null; photo: string | null; available: boolean; store: { slug: string; name: string; open: boolean } }
+export interface Product { id: number; name: string; description: string | null; kind: 'simple' | 'combo'; section_id: number | null; price_cents: number; promo_cents: number | null; extra_cents?: number; price_varies?: boolean; photo: string | null; available: boolean; max_qty: number | null; allow_note: boolean; adults_only: boolean; prep_min: number | null; sold_count: number; groups: Group[] }
+export interface Offer { id: number; name: string; description: string | null; price_cents: number; promo_cents: number | null; extra_cents?: number; price_varies?: boolean; photo: string | null; available: boolean; store: { slug: string; name: string; open: boolean } }
 export interface Method { key: PayKey; label: string }
 export interface Loyalty { points_per_real: number; reward_points: number; reward_cents: number }
 export interface Coupon { id: number; code: string; title: string; kind: string; value: number; min_cents: number; max_discount_cents: number | null; first_order: boolean; stackable: boolean; rule: string; ends_at: string | null; store: { slug: string; name: string } | null; category: string | null }

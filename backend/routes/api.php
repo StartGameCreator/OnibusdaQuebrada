@@ -445,23 +445,23 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('mercadopago/callback', 'mpCallback')->middleware('throttle:30,1')->name('mp.callback');
     });
 
-    // ─── Delivery Food da Quebrada (ADR-107): vitrine, página da loja, cotação, prévia de link, sitemap e Mercado Pago ───
-    Route::prefix('delivery')->name('delivery.')->middleware('throttle:240,1,delivery')->group(function () {
+    // ─── Delivery Food da Quebrada (ADR-107): vitrine, página da loja, cotação, prévia de link, sitemap e Mercado Pago. Limite próprio: muita gente do bairro sai pelo mesmo IP da operadora ───
+    Route::prefix('delivery')->name('delivery.')->withoutMiddleware('throttle:api')->middleware('throttle:1200,1,delivery')->group(function () {
         Route::controller(DeliveryController::class)->group(function () {
             Route::get('catalogo', 'catalog')->name('catalog');
-            Route::get('inicio', 'home')->middleware('throttle:60,1,dl-home')->name('home');
-            Route::get('lojas', 'search')->middleware('throttle:90,1,dl-search')->name('stores.index');
-            Route::get('produtos', 'products')->middleware('throttle:60,1,dl-products')->name('products.index');
-            Route::get('mapa', 'map')->middleware('throttle:60,1,dl-map')->name('map');
+            Route::get('inicio', 'home')->middleware('throttle:600,1,dl-home')->name('home');
+            Route::get('lojas', 'search')->middleware('throttle:600,1,dl-search')->name('stores.index');
+            Route::get('produtos', 'products')->middleware('throttle:600,1,dl-products')->name('products.index');
+            Route::get('mapa', 'map')->middleware('throttle:300,1,dl-map')->name('map');
             Route::get('cidades/{slug}', 'city')->where('slug', '[a-z0-9-]+')->name('cities.show');
             Route::get('bairros', 'neighborhoods')->name('neighborhoods');
             Route::get('cupons', 'coupons')->name('coupons');
             Route::prefix('lojas/{slug}')->where(['slug' => '[a-z0-9-]+'])->name('stores.')->group(function () {
                 Route::get('/', 'show')->name('show');
                 Route::get('avaliacoes', 'reviews')->name('reviews');
-                Route::post('cotacao', 'quote')->middleware('throttle:90,1,dl-quote')->name('quote');
-                Route::post('toque', 'touch')->middleware('throttle:60,1,dl-touch')->name('touch');
-                Route::get('ir/{target}', 'go')->whereIn('target', ['whatsapp', 'rota'])->middleware('throttle:60,1,dl-go')->name('go');
+                Route::post('cotacao', 'quote')->middleware('throttle:600,1,dl-quote')->name('quote');
+                Route::post('toque', 'touch')->middleware('throttle:600,1,dl-touch')->name('touch');
+                Route::get('ir/{target}', 'go')->whereIn('target', ['whatsapp', 'rota'])->middleware('throttle:300,1,dl-go')->name('go');
             });
             Route::get('og/loja/{slug}', 'ogStore')->where('slug', '[a-z0-9-]+')->name('og.store');
             Route::get('og/cidade/{slug}', 'ogCity')->where('slug', '[a-z0-9-]+')->name('og.city');
@@ -470,7 +470,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         });
     });
     // Fora do limite geral: o Mercado Pago manda muitos avisos do mesmo endereço
-    Route::controller(DeliveryHooksController::class)->prefix('delivery/mercadopago')->name('delivery.mercadopago.')->group(function () {
+    Route::controller(DeliveryHooksController::class)->prefix('delivery/mercadopago')->name('delivery.mercadopago.')->withoutMiddleware('throttle:api')->group(function () {
         Route::post('webhook', 'webhook')->middleware('throttle:1200,1,dl-webhook')->name('webhook');
         Route::get('retorno', 'mpReturn')->middleware('throttle:20,1,dl-mp-return')->name('return');
     });

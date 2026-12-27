@@ -37,6 +37,10 @@ return [
     // média de 5,00 e 11,00 = 8,00 → 30 + 12 + 8 = 50,00
     'delivery_pizza_media_dos_sabores' => fn () => $eq(Pricing::unit($pizza('average'), [2 => 1, 3 => 1, 4 => 1])['unit'], 5000),
     'delivery_adicional_repetido_soma' => fn () => $eq(Pricing::unit(['price' => 2000, 'groups' => [$group(['max' => 3, 'options' => [$opt(1, 350, 3)]])]], [1 => 3])['unit'], 3050),
+    // Vitrine da pizza sem preço base: 1 sabor obrigatório, o mais barato custa 45,00 → "a partir de 45,00"
+    'delivery_preco_a_partir_de' => fn () => $eq(Pricing::from([['min' => 1, 'pricing' => 'max', 'options' => [['price_cents' => 5200, 'max_qty' => 1], ['price_cents' => 4500, 'max_qty' => 1]]], ['min' => 0, 'pricing' => 'sum', 'options' => [['price_cents' => 800, 'max_qty' => 1]]]]), ['extra' => 4500, 'varies' => true]),
+    // 3 obrigatórios somando: o de 2,00 aceita 2 vezes e o de 3,00 completa = 7,00
+    'delivery_preco_minimo_repetido' => fn () => $eq(Pricing::from([['min' => 3, 'pricing' => 'sum', 'options' => [['price_cents' => 300, 'max_qty' => 1], ['price_cents' => 200, 'max_qty' => 2]]]]), ['extra' => 700, 'varies' => true]),
     'delivery_opcao_obrigatoria' => fn () => $eq($err(fn () => Pricing::unit($pizza(), [3 => 1])), 'option_required'),
     'delivery_limite_do_grupo' => fn () => $eq($err(fn () => Pricing::unit(['price' => 100, 'groups' => [$group(['max' => 2, 'options' => [$opt(1, 0, 5)]])]], [1 => 3])), 'option_limit'),
     'delivery_opcao_de_outro_produto' => fn () => $eq($err(fn () => Pricing::unit($pizza(), [1 => 1, 3 => 1, 99 => 1])), 'option_gone'),

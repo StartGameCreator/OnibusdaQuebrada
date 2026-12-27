@@ -61,8 +61,10 @@ export function StoreCard({ s }: { s: Card }) {
 export const StoreGrid = ({ list }: { list: Card[] }) => <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{list.map((s) => <li key={s.id}><StoreCard s={s} /></li>)}</ul>
 export const StoreRow = ({ list }: { list: Card[] }) => <ul className="no-bar -mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-2">{list.map((s) => <li key={s.id} className="w-72 shrink-0 snap-start"><StoreCard s={s} /></li>)}</ul>
 
-export function Price({ p, className = '' }: { p: { price_cents: number; promo_cents: number | null }; className?: string }) {
-  return p.promo_cents != null ? <span className={className}><b className="text-ok">{brl(p.promo_cents)}</b> <s className="text-sm text-muted">{brl(p.price_cents)}</s></span> : <b className={className}>{brl(p.price_cents)}</b>
+/** Preço de vitrine: já soma o mais barato das escolhas obrigatórias (tamanho, sabor). */
+export function Price({ p, className = '' }: { p: { price_cents: number; promo_cents: number | null; extra_cents?: number; price_varies?: boolean }; className?: string }) {
+  const x = p.extra_cents ?? 0
+  return <span className={className}>{p.price_varies && <span className="text-sm">A partir de </span>}{p.promo_cents != null ? <><b className="text-ok">{brl(p.promo_cents + x)}</b> <s className="text-sm text-muted">{brl(p.price_cents + x)}</s></> : <b>{brl(p.price_cents + x)}</b>}</span>
 }
 
 export function OfferCard({ p }: { p: Offer }) {

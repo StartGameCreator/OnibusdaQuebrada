@@ -19,7 +19,7 @@ export function ErrorNote({ error }: { error: unknown }) {
 }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
-  return <div className="surface px-6 py-12 text-center"><p className="display text-2xl">{title}</p>{children && <div className="mx-auto mt-3 max-w-md text-sm text-muted">{children}</div>}</div>
+  return <div className="surface mt-3 px-6 py-12 text-center"><p className="display text-2xl">{title}</p>{children && <div className="mx-auto mt-3 max-w-md text-sm text-muted">{children}</div>}</div>
 }
 
 export function Section({ title, action, children, className = '' }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {

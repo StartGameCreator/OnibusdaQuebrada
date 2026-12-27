@@ -130,7 +130,7 @@ class MarketService
 
     private function offer(Product $p, array $i): array
     {
-        return array_intersect_key(DlView::product($p), array_flip(['id', 'name', 'description', 'price_cents', 'promo_cents', 'photo', 'available'])) + ['store' => ['slug' => $i['s']->slug, 'name' => $i['s']->name, 'open' => $i['open']['ok']]];
+        return array_intersect_key(DlView::product($p), array_flip(['id', 'name', 'description', 'price_cents', 'promo_cents', 'extra_cents', 'price_varies', 'photo', 'available'])) + ['store' => ['slug' => $i['s']->slug, 'name' => $i['s']->name, 'open' => $i['open']['ok']]];
     }
 
     /** Seções do início. Seção vazia não aparece no site. */

@@ -298,6 +298,14 @@ Medidas em milímetros (inteiros), dinheiro em centavos, percentuais em pontos-b
 - Agenda: `me_resources`, `me_blocks`, `me_bookings` (código, `request_key` única, horários em UTC, dados do cliente criptografados, `sync_status` none/pending/synced/error/conflict), `me_booking_events` (histórico), `me_google_connections` (uma por oficina e finalidade, tokens criptografados), `me_google_busy` e `me_sync_logs` (60 dias).
 - Reputação e uso: `me_reviews` (uma por pessoa e oficina, cinco notas, ligada ao agendamento quando houve), `me_reports` (cópia do conteúdo denunciado), `me_notifications` (canal e resultado do envio), `me_metrics` (soma do dia, sem pessoa).
 
+### Migração 000088 (Delivery Food da Quebrada, ADR-107)
+- Base: `dl_settings`, `dl_categories`, `dl_cities` (município atendido, rede de entregadores e valores), `dl_plans`, `dl_banners`.
+- Loja: `dl_stores` (responsável e documento criptografados, regra de taxa, horários, pausa), `dl_store_category`, `dl_members` (função na loja), `dl_zones` (taxa ou recusa por bairro), `dl_sections`, `dl_products` (preço em centavos, estoque), `dl_option_groups` e `dl_options`.
+- Pagamento: `dl_payment_accounts` (conta Mercado Pago de uma loja, tokens criptografados), `dl_payments`, `dl_payment_events` (aviso recebido, único por evento), `dl_commission_rules`, `dl_subscriptions`, `dl_ledger` (acerto com a loja, só lançamentos novos).
+- Pedido: `dl_orders` (código, chave única por pessoa, valores, cópia da regra de comissão, contato e endereço criptografados), `dl_order_items` (cópia de nome, preço e opções), `dl_order_events` (quem mudou e quando), `dl_coupons`, `dl_coupon_uses`, `dl_promotions`.
+- Entrega: `dl_couriers` (CPF criptografado, só a última posição), `dl_courier_docs` (arquivo privado, apagado após a decisão), `dl_store_couriers`, `dl_deliveries`, `dl_delivery_offers`.
+- Relação: `dl_addresses`, `dl_reviews`, `dl_reports`, `dl_favorites`, `dl_loyalty`, `dl_tickets`, `dl_ticket_messages`, `dl_notices` (canal e resultado do envio), `dl_push`, `dl_metrics` (soma do dia, sem pessoa).
+
 ### Migração 000086 (TV da Quebrada, ADR-103)
 - Conteúdo: `tv_categories` (canais, com `parent_id` nulo, e categorias; os seis canais pedidos entram na migração), `tv_people`, `tv_media` (provedor youtube/mp4/hls + referência, duração, responsável, base do direito e prazo; nunca o arquivo), `tv_programs` (`status` draft/review/rejected/published/unpublished, `publish_at`, classificação, destaque, patrocinador), `tv_program_people`, `tv_seasons`, `tv_episodes`. Programa avulso é um programa com um episódio.
 - `tv_uploads` (000087): vídeo enviado pelo painel ao serviço externo: código no serviço, título, tamanhos, duração, situação (`uploading`, `processing`, `ready`, `failed`) e quem enviou. O arquivo nunca fica no nosso servidor.

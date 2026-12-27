@@ -103,7 +103,7 @@ class ReportService
     /** Agora: o que o painel mostra no topo. */
     public function now(Store $s): array
     {
-        $n = DB::table('dl_orders')->where('store_id', $s->id)->whereIn('status', OrderFlow::OPEN)->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status')->map(intval(...));
+        $n = DB::table('dl_orders')->where('store_id', $s->id)->whereIn('status', OrderFlow::OPEN)->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n);
 
         return ['by_status' => $n, 'open' => $n->sum(), 'refunds' => DB::table('dl_orders')->where('store_id', $s->id)->where('status', 'refund_requested')->count(), 'tickets' => DB::table('dl_tickets')->where('store_id', $s->id)->where('status', 'open')->count(),
             'low_stock' => DB::table('dl_products')->where('store_id', $s->id)->whereNull('deleted_at')->where('active', true)->where('track_stock', true)->where('stock', '<=', 5)->count(), 'unanswered_reviews' => DB::table('dl_reviews')->where('store_id', $s->id)->where('status', 'visible')->whereNull('reply')->count()];

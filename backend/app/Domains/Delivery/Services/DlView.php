@@ -3,6 +3,7 @@
 namespace App\Domains\Delivery\Services;
 
 use App\Domains\Botecos\Services\BtMedia;
+use App\Domains\Delivery\Engine\Pricing;
 use App\Domains\Delivery\Engine\Freight;
 use App\Domains\Delivery\Engine\OrderFlow;
 use App\Domains\Delivery\Models\Coupon;
@@ -90,9 +91,12 @@ final class DlView
 
     public static function product(Product $p): array
     {
+        $groups = $p->groups->map(fn ($g) => $g->only('id', 'name', 'kind', 'min', 'max', 'pricing') + ['options' => $g->options->where('active', true)->map->only('id', 'name', 'price_cents', 'max_qty')->values()])->filter(fn ($g) => count($g['options']) > 0)->values();
+        $from = Pricing::from($groups);
+
         return ['id' => $p->id, 'name' => $p->name, 'description' => $p->description, 'kind' => $p->kind, 'section_id' => $p->section_id, 'price_cents' => $p->price_cents, 'promo_cents' => $p->promo(), 'photo' => self::img($p->photo_path), 'available' => $p->available(),
             'max_qty' => $p->track_stock ? min($p->max_qty ?? 99, max(0, $p->stock)) : $p->max_qty, 'allow_note' => $p->allow_note, 'adults_only' => $p->adults_only, 'prep_min' => $p->prep_min, 'sold_count' => $p->sold_count,
-            'groups' => $p->groups->map(fn ($g) => $g->only('id', 'name', 'kind', 'min', 'max', 'pricing') + ['options' => $g->options->where('active', true)->map->only('id', 'name', 'price_cents', 'max_qty')->values()])->filter(fn ($g) => count($g['options']) > 0)->values()];
+            'extra_cents' => $from['extra'], 'price_varies' => $from['varies'], 'groups' => $groups];
     }
 
     public static function manageProduct(Product $p): array

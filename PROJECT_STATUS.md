@@ -1,6 +1,8 @@
 # PROJECT_STATUS — Ônibus da Quebrada
 
-Atualizado em 26/12/2026.
+Atualizado em 27/12/2026.
+
+> **27/12/2026 — Delivery Food da Quebrada (ADR-107):** site novo em `delivery-web/` com lojas, cardápio, sacola, pedido e acompanhamento, painel da loja, área do entregador e painel da equipe em `/admin/delivery`. Cada loja liga a própria conta do Mercado Pago. **Mercado Pago não testado com credenciais reais; o pagamento pelo site começa desligado** e as lojas recebem na entrega. Falta publicar: `php artisan migrate` (000088), papéis, `DELIVERY_FRONTEND_URL` e domínio. Guia em `docs/DELIVERY_FOOD_DA_QUEBRADA.md`.
 
 > **26/12/2026 — horários da COOPTRO:** `php artisan onibus:import-horarios database/data/horarios-cooptro.json` cadastra a cooperativa de Cidade Ocidental com 8 linhas e 428 partidas dos Quadros de Horários da AGR-GO (página de 15/05/2026) e a tarifa de R$ 6,00 das tabelas de preços da AGR-GO de 2026. São linhas entre cidades de Goiás, por isso não estavam na planilha da ANTT. Entram no ar com o aviso "aguardando validação".
 

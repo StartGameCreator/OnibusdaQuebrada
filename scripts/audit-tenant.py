@@ -16,6 +16,8 @@ CTRL = ROOT / 'backend/app/Http/Controllers/Api/V1/Marceneiro'
 
 # métodos públicos que recebem $workshop mas, por desenho, não exigem vínculo (revisados à mão)
 REVIEWED = {
+    # o entregador confirma o que recebeu: só mexe nas entregas da própria pessoa (DispatchService::confirmPay)
+    ('DeliveryCourierController.php', 'confirmPay'),
 }
 
 def methods(src: str):
@@ -36,14 +38,15 @@ def methods(src: str):
 
 findings = []
 checked = 0
-# (pasta, parâmetro): marcenarias (ADR-084), barbearias (ADR-088) e oficinas mecânicas (ADR-102)
+# (pasta, parâmetro): marcenarias (ADR-084), barbearias (ADR-088) oficinas mecânicas (ADR-102) e lojas do Delivery (ADR-107)
 TARGETS = [(CTRL, 'workshop'), (ROOT / 'backend/app/Http/Controllers/Api/V1/Barbeiros', 'shop'),
-           (ROOT / 'backend/app/Http/Controllers/Api/V1/Mecanicos', 'workshop')]
+           (ROOT / 'backend/app/Http/Controllers/Api/V1/Mecanicos', 'workshop'),
+           (ROOT / 'backend/app/Http/Controllers/Api/V1/Delivery', 'store')]
 for ctrl, param in TARGETS:
   for f in sorted(ctrl.glob('*.php')):
       src = f.read_text()
       ms = methods(src)
-      guards = {name for name, vis, params, body in ms if vis != 'public' and re.search(r'\$this->access->(?:member|workshop)\(', body)}
+      guards = {name for name, vis, params, body in ms if vis != 'public' and re.search(r'\$this->access->(?:member|workshop|store)\(', body)}
       # helpers que chamam outros helpers guardados
       changed = True
       while changed:
@@ -56,7 +59,7 @@ for ctrl, param in TARGETS:
           if vis != 'public' or name == '__construct' or not re.search(r'int \$' + param + r'\b', params):
               continue
           checked += 1
-          ok = re.search(r'\$this->access->(?:member|workshop)\(', body) or any(re.search(r'\$this->' + g + r'\(', body) for g in guards)
+          ok = re.search(r'\$this->access->(?:member|workshop|store)\(', body) or any(re.search(r'\$this->' + g + r'\(', body) for g in guards)
           if not ok and (f.name, name) not in REVIEWED:
               findings.append(f'{f.name}::{name} recebe ${param} sem passar pelo controle de acesso')
 
@@ -79,7 +82,7 @@ for line in api.splitlines():
     if r and stack and stack[-1][1] in ctrl_methods and r.group(1) not in ctrl_methods[stack[-1][1]]:
         findings.append(f'rota aponta para {stack[-1][1]}::{r.group(1)}, que não existe')
 
-print(f'Métodos com $workshop ou $shop conferidos: {checked} · Achados: {len(findings)}')
+print(f'Métodos com $workshop, $shop ou $store conferidos: {checked} · Achados: {len(findings)}')
 for x in findings:
     print('  [isolamento] ' + x)
 sys.exit(1 if findings else 0)

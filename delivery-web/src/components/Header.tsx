@@ -30,7 +30,7 @@ export function Header() {
   // No painel e na área do entregador fica só o menu; as páginas de busca já têm o campo
   const work = pathname.startsWith('/painel') || pathname.startsWith('/entregador')
   const shop = !work && !/^\/(sacola|finalizar|pedido\/|conta|auth)/.test(pathname)
-  const search = shop && !/^\/(lojas|mapa|categoria|cidade)/.test(pathname)
+  const search = shop && !/^\/(lojas|busca|mapa|categoria|cidade)/.test(pathname)
   const submit = (e: FormEvent) => { e.preventDefault(); void nav(`/lojas${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`) }
   const icon = 'relative grid h-11 w-10 shrink-0 place-items-center rounded-lg hover:bg-black/10 sm:w-11'
   const badge = 'absolute right-0 top-0.5 grid min-w-5 place-items-center rounded-full px-1 text-xs font-bold'

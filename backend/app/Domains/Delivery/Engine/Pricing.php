@@ -8,6 +8,37 @@ final class Pricing
     public const RULES = ['sum' => 'Soma os escolhidos', 'max' => 'Cobra o mais caro', 'average' => 'Média dos escolhidos'];
 
     /**
+     * O menos que se paga além do preço base por causa das escolhas obrigatórias, para a vitrine não mostrar R$ 0,00.
+     *
+     * @param  iterable<array{min:int, pricing:string, options: iterable<array{price_cents:int, max_qty:int}>}>  $groups
+     * @return array{extra:int, varies:bool}
+     */
+    public static function from(iterable $groups): array
+    {
+        $extra = 0;
+        $varies = false;
+        foreach ($groups as $g) {
+            if ($g['min'] < 1) {
+                continue;
+            }
+            $prices = [];
+            foreach ($g['options'] as $o) {
+                array_push($prices, ...array_fill(0, max(1, min($g['min'], $o['max_qty'])), $o['price_cents']));
+            }
+            sort($prices);
+            $varies = $varies || ($prices && end($prices) !== $prices[0]);
+            $pick = array_slice($prices, 0, $g['min']);
+            $extra += ! $pick ? 0 : match ($g['pricing']) {
+                'max' => max($pick),
+                'average' => (int) round(array_sum($pick) / count($pick)),
+                default => array_sum($pick),
+            };
+        }
+
+        return ['extra' => $extra, 'varies' => $varies];
+    }
+
+    /**
      * @param  array{price:int, groups: list<array{id:int, name:string, min:int, max:int, pricing:string, options: list<array{id:int, name:string, price:int, max_qty:int}>}>}  $product
      * @param  array<int,int>  $picked  id da opção => quantidade
      * @return array{unit:int, options: list<array{group:string, name:string, qty:int, price_cents:int}>}

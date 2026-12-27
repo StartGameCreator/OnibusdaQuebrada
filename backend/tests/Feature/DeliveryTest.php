@@ -200,6 +200,15 @@ class DeliveryTest extends TestCase
         }
     }
 
+    public function test_public_pages_and_webhook_stay_out_of_the_general_limit(): void
+    {
+        $chain = fn (string $name) => $this->app['router']->gatherRouteMiddleware($this->app['router']->getRoutes()->getByName($name));
+        $general = fn (string $name) => (bool) array_filter($chain($name), fn ($m) => is_string($m) && str_ends_with($m, ':api'));
+        $this->assertFalse($general('api.v1.delivery.home'));
+        $this->assertFalse($general('api.v1.delivery.mercadopago.webhook'));
+        $this->assertTrue($general('api.v1.delivery.account.orders.store'));
+    }
+
     // ------------------------------------------------------------------ loja e vitrine
 
     public function test_store_goes_from_signup_to_approval(): void
@@ -348,6 +357,7 @@ class DeliveryTest extends TestCase
 
         $this->as($this->owner)->getJson($this->panel($s, '/pedidos'))->assertOk()->assertJsonPath('data.0.customer', 'Beto Alves')->assertJsonPath('data.0.items.0.note', 'sem cebola');
         $this->postJson($this->panel($s, "/pedidos/{$id}/preparar"))->assertStatus(409)->assertJsonPath('error', 'invalid_transition');
+        $this->as($this->owner)->getJson($this->panel($s))->assertOk()->assertJsonPath('data.now.by_status.received', 1);
         $this->moveTo($s, $id, 'aceitar', 'preparar', 'pronto');
         $this->postJson($this->panel($s, "/pedidos/{$id}/entregador"), ['courier_id' => $leo->id])->assertOk()->assertJsonPath('data.status', 'courier_assigned');
         $job = $this->as($leo->user)->getJson(self::API.'/entregador')->assertJsonPath('data.jobs.0.collect_cents', 4500)->assertJsonPath('data.jobs.0.address.street', 'Rua das Flores')->json('data.jobs.0.id');

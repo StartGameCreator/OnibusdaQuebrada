@@ -2,6 +2,8 @@
 
 Atualizado em 27/12/2026.
 
+> **27/12/2026 — Academias no menu dos sites:** o Academias da Quebrada, já publicado, entra no mosaico de todos os sites e no site central. Publicar: build de todos os sites com o mosaico e do `hub-web`. Sem mudança no backend.
+
 > **27/12/2026 — entrada do Academias da Quebrada pela conta central (ADR-108):** novo cliente `academias` na conta central. Sem migração e sem mudança nos sites. Só passa a valer com `CONNECT_ACADEMIAS_SECRET` e `CONNECT_ACADEMIAS_REDIRECT_URI` no `backend/.env` e `config:cache`.
 
 > **27/12/2026 — Delivery Food da Quebrada (ADR-107):** site novo em `delivery-web/` com lojas, cardápio, sacola, pedido e acompanhamento, painel da loja, área do entregador e painel da equipe em `/admin/delivery`. Cada loja liga a própria conta do Mercado Pago. **Mercado Pago não testado com credenciais reais; o pagamento pelo site começa desligado** e as lojas recebem na entrega. Falta publicar: `php artisan migrate` (000088), papéis, `DELIVERY_FRONTEND_URL` e domínio. Guia em `docs/DELIVERY_FOOD_DA_QUEBRADA.md`.

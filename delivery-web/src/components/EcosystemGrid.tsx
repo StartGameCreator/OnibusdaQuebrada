@@ -1,4 +1,4 @@
-import { Beer, Bike, Building2, Bus, CarFront, CarTaxiFront, Cog, GraduationCap, Hammer, Landmark, Megaphone, Music, Newspaper, PartyPopper, Radio, Repeat2, Scissors, ShoppingBag, Tv, Wrench, type LucideIcon } from 'lucide-react'
+import { Beer, Bike, Building2, Bus, CarFront, CarTaxiFront, Cog, Dumbbell, GraduationCap, Hammer, Landmark, Megaphone, Music, Newspaper, PartyPopper, Radio, Repeat2, Scissors, ShoppingBag, Tv, Wrench, type LucideIcon } from 'lucide-react'
 import { ECOSYSTEM } from '@/ecosystem'
 
 /**
@@ -27,6 +27,7 @@ const TILES: Record<Key, [LucideIcon, string]> = {
   barbeiros: [Scissors, 'Barbeiros'],
   botecos: [Beer, 'Botecos'],
   mecanicos: [Cog, 'Mecânicos'],
+  academias: [Dumbbell, 'Academias'],
   delivery: [Bike, 'Delivery'],
   tv: [Tv, 'TV'],
   anuncie: [Megaphone, 'Anuncie'],

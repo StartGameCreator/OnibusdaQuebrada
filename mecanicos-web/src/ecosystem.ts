@@ -21,6 +21,7 @@ export const ECOSYSTEM = {
   barbeiros: { name: 'Barbeiros da Quebrada', url: 'https://barbeiros.daquebrada.app.br', tagline: 'Barbearias perto de você, horário marcado e fila no celular' },
   botecos: { name: 'Botecos da Quebrada', url: 'https://botecos.daquebrada.app.br', tagline: 'Bares, restaurantes e o concurso de comida de boteco' },
   mecanicos: { name: 'Mecânicos da Quebrada', url: 'https://mecanicos.daquebrada.app.br', tagline: 'Oficinas no mapa, avaliações e horário marcado' },
+  academias: { name: 'Academias da Quebrada', url: 'https://academias.daquebrada.app.br', tagline: 'Academias perto de você, com horários e modalidades' },
   delivery: { name: 'Delivery Food da Quebrada', url: 'https://deliveryfood.daquebrada.app.br', tagline: 'Comida, mercado e farmácia do seu bairro na sua porta' },
   tv: { name: 'TV da Quebrada', url: 'https://tv.daquebrada.app.br', tagline: 'Programas, shows e transmissões ao vivo da comunidade' },
   anuncie: { name: 'Anuncie na Daquebrada', url: 'https://onibus.daquebrada.app.br/anuncie', tagline: 'Seu negócio no app, na rádio e no portal' },

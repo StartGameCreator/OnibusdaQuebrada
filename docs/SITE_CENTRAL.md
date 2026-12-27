@@ -46,7 +46,9 @@ Cada site continua com o próprio token, e o login direto em cada site continua 
 
 ## Entrar com Daquebrada em outros sistemas (ADR-090)
 
-Vale para a Lojas da Quebrada (`lojas`) e a Loja na Rua (`lojanarua`). Está desligado até ser testado com cada sistema.
+Vale para a Lojas da Quebrada (`lojas`), a Loja na Rua (`lojanarua`) e o Academias da Quebrada (`academias`, repositório próprio, ADR-108). Cada sistema só funciona depois de ter o segredo e o endereço de retorno no `.env`.
+
+O Academias usa `CONNECT_ACADEMIAS_REDIRECT_URI=https://academias.daquebrada.app.br/api/v1/auth/callback`.
 
 1. O sistema cria `state` e `code_verifier` aleatórios, guarda os dois na sessão da pessoa e abre:
    `https://daquebrada.app.br/auth/conectar?client=lojas&state=…&code_challenge=…&code_challenge_method=S256`

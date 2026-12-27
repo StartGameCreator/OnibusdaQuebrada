@@ -120,6 +120,16 @@ class ConnectTest extends TestCase
         $this->assertCount(2, ConnectLink::pluck('subject')->unique());
     }
 
+    public function test_academias_uses_its_own_secret_and_address(): void
+    {
+        config(['connect.clients.academias.secret' => 'segredo-academias', 'connect.clients.academias.redirect_uri' => 'https://academias.example/api/v1/auth/callback']);
+        $u = $this->user();
+        $this->getJson('/api/v1/auth/connect/academias')->assertOk()->assertJson(['name' => 'Academias da Quebrada', 'consented' => false]);
+        $this->assertStringStartsWith('https://academias.example/api/v1/auth/callback?code=', $this->authorizeAs('academias')->json('url'));
+        $this->redeem($this->code('academias'), [], 'academias')->assertUnauthorized(); // segredo da Lojas não serve
+        $this->redeem($this->code('academias'), ['client_secret' => 'segredo-academias'], 'academias')->assertOk()->assertJson(['email' => $u->email, 'email_verified' => true]);
+    }
+
     public function test_unverified_suspended_or_leaving_accounts_are_refused(): void
     {
         foreach ([['email_verified_at' => null], ['status' => 'suspended'], ['deletion_requested_at' => now()]] as $attrs) {

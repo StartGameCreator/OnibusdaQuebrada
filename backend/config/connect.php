@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Conta central para sistemas externos (ADR-090): "Entrar com Daquebrada" na Lojas da Quebrada e na Loja na Rua.
+ * Conta central para sistemas externos (ADR-090): "Entrar com Daquebrada" na Lojas da Quebrada, na Loja na Rua e no
+ * Academias da Quebrada (sistema próprio, com banco próprio; ADR-108).
  * Desligado por padrão. Um sistema só funciona com o interruptor geral ligado, o segredo e o endereço de retorno.
  */
 return [
@@ -21,6 +22,11 @@ return [
             'name' => 'Loja na Rua',
             'secret' => env('CONNECT_LOJANARUA_SECRET'),
             'redirect_uri' => env('CONNECT_LOJANARUA_REDIRECT_URI'),
+        ],
+        'academias' => [
+            'name' => 'Academias da Quebrada',
+            'secret' => env('CONNECT_ACADEMIAS_SECRET'),
+            'redirect_uri' => env('CONNECT_ACADEMIAS_REDIRECT_URI'),
         ],
     ],
 ];

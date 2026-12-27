@@ -3,9 +3,9 @@
 namespace App\Domains\Delivery\Services;
 
 use App\Domains\Botecos\Services\BtMedia;
-use App\Domains\Delivery\Engine\Pricing;
 use App\Domains\Delivery\Engine\Freight;
 use App\Domains\Delivery\Engine\OrderFlow;
+use App\Domains\Delivery\Engine\Pricing;
 use App\Domains\Delivery\Models\Coupon;
 use App\Domains\Delivery\Models\Courier;
 use App\Domains\Delivery\Models\Delivery;

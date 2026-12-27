@@ -53,6 +53,7 @@ SITES = [
     ('barbeiros.daquebrada.app.br', 'barbeiros-web/', 'Barbeiros da Quebrada (barbearias, agenda, fila, feed e loja Nuvemshop)'),
     ('botecos.daquebrada.app.br', 'botecos-web/', 'Botecos da Quebrada (guia gastronômico e concurso Comida de Boteco)'),
     ('mecanicos.daquebrada.app.br', 'mecanicos-web/', 'Mecânicos da Quebrada (oficinas no mapa, avaliações e agendamento)'),
+    ('deliveryfood.daquebrada.app.br', 'delivery-web/', 'Delivery Food da Quebrada (cardápios, pedidos, entregas e painel da loja)'),
     ('tv.daquebrada.app.br', 'tv-web/', 'TV da Quebrada (programas, grade e transmissões ao vivo)'),
     ('—', 'tv-roku/', 'App da TV da Quebrada para televisores Roku'),
     ('—', 'mobile/', 'App nativo do Ônibus (Capacitor)'),

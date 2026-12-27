@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             GeographySeeder::class,
             BotecosRegionSeeder::class,
             MecanicosRegionSeeder::class,
+            DeliveryRegionSeeder::class,
             ServiceCalendarSeeder::class,
             HolidaySeeder::class,
             AdvertisingSeeder::class,

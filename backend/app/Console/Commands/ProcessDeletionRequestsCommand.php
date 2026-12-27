@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Domains\Administration\Services\AuditLogger;
 use App\Domains\Company\Enums\MemberStatus;
+use App\Domains\Delivery\Services\DeliveryPrivacy;
 use App\Domains\Identity\Models\ConnectLink;
 use App\Domains\Identity\Models\User;
 use App\Domains\Mecanica\Services\MechanicPrivacy;
@@ -46,6 +47,7 @@ class ProcessDeletionRequestsCommand extends Command
                 $user->roles()->detach();
                 ConnectLink::where('user_id', $user->id)->delete();
                 app(MechanicPrivacy::class)->forget($user);
+                app(DeliveryPrivacy::class)->forget($user);
                 app(TvPrivacy::class)->forget($user);
 
                 $user->forceFill([

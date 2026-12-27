@@ -324,11 +324,19 @@ def parse_models():
             for r in re.finditer(r'->(belongsTo|hasMany|hasOne|belongsToMany)\((\w+)::class(?:,\s*\'([a-z0-9_]+)\')?(?:,\s*\'([a-z0-9_]+)\')?(?:,\s*\'([a-z0-9_]+)\')?', src):
                 fn_name = re.findall(r'function (\w+)\(', src[:r.start()])
                 info['rels'].append((fn_name[-1] if fn_name else '?', r.group(1), r.group(2), r.group(3), r.group(4), r.group(5)))
-            models[cls] = info
+            models[ns + '\\' + cls] = info
+
+
+def model_of(m, name):
+    """Vários domínios têm models de mesmo nome (Store, Product): vale o `use` do arquivo, depois o mesmo namespace."""
+    u = re.search(r'use ([\w\\]+\\' + name + r');', m['src'])
+    same = m['fqcn'].rsplit('\\', 1)[0] + '\\' + name
+    return models.get(u.group(1) if u else same)
 
 
 def check_models():
-    for cls, m in sorted(models.items()):
+    for m in sorted(models.values(), key=lambda x: x['fqcn']):
+        cls = m['cls']
         t = m['table']
         if t not in tables:
             add('model', m['file'], f"{cls}: tabela '{t}' não existe nas migrações")
@@ -346,7 +354,7 @@ def check_models():
         if m['soft'] and 'deleted_at' not in cols:
             add('model', m['file'], f"{cls}: SoftDeletes sem deleted_at em {t}")
         for name, kind, other, a, b, c in m['rels']:
-            o = models.get(other)
+            o = model_of(m, other)
             if not o or o['table'] not in tables:
                 continue
             ot = o['table']
@@ -384,7 +392,7 @@ def check_queries():
             p = os.path.join(dp, fn)
             rel = os.path.relpath(p, ROOT)
             src = strip_comments(open(p).read())
-            imported = {c: m for c, m in models.items() if re.search(r'\buse\s+' + re.escape(m['fqcn']) + r';', src) or (rel.startswith(os.path.dirname(m['file'])) and re.search(r'\b' + c + r'::', src))}
+            imported = {m['cls']: m for c, m in ((x['cls'], x) for x in models.values()) if re.search(r'\buse\s+' + re.escape(m['fqcn']) + r';', src) or (rel.startswith(os.path.dirname(m['file'])) and re.search(r'\b' + c + r'::', src))}
             # 1) 'tabela.coluna'
             for line in src.split('\n'):
                 if 'hasPermission' in line or '->log(' in line or 'can(' in line:

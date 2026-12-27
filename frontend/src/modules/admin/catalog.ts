@@ -1,5 +1,5 @@
 import {
-  Activity, AudioLines, BadgePercent, Beer, BellRing, Building, Building2, Bus, BusFront, CalendarClock, Camera, CarFront,
+  Activity, AudioLines, BadgePercent, Beer, BellRing, Bike, Building, Building2, Bus, BusFront, CalendarClock, Camera, CarFront,
   CarTaxiFront, ChartColumn, ChartNoAxesCombined, ClipboardList, Clock, Cog, Container, CreditCard, Database, Disc3,
   FileText, FileUp, FolderUp, Gavel, Globe, GraduationCap, Hammer, Headphones, HeartPulse, History, IdCard, Image,
   ImageOff, KeyRound, Landmark, LayoutDashboard, LayoutTemplate, LifeBuoy, Lightbulb, ListChecks, ListMusic,
@@ -27,6 +27,9 @@ const RADIO = ['radio_admin']
 const NEWS = ['news_editor', 'news_reporter']
 const WOOD = ['woodwork_admin']
 const MECANICO = ['mechanic_admin']
+const DELIVERY = ['delivery_admin']
+const DELIVERY_ADS = ['delivery_admin', 'commercial_manager']
+const DELIVERY_MOD = ['delivery_admin', 'moderator']
 const TV = ['tv_editor', 'tv_contributor']
 const TV_EDIT = ['tv_editor']
 const BOTECO = ['boteco_admin']
@@ -158,6 +161,18 @@ export const SECTORS: Sector[] = [
     ],
   },
   {
+    key: 'delivery', group: 'Vendas e anúncios', label: 'Delivery Food', short: 'Delivery', icon: Bike, site: ECOSYSTEM.delivery.url, screens: [
+      { to: '/admin/delivery', icon: Bike, label: 'Lojas, pedidos e entregas', roles: ['delivery_admin', 'moderator', 'commercial_manager'], words: 'ifood comida restaurante farmácia mercado motoboy', tabs: [
+        { aba: 'resumo', icon: ChartColumn, label: 'Indicadores do Delivery' }, { aba: 'lojas', icon: Store, label: 'Lojas do Delivery', words: 'aprovar suspender licença destaque restaurante' },
+        { aba: 'entregadores', icon: IdCard, label: 'Entregadores e documentos', roles: DELIVERY_MOD, words: 'motoboy cnh aprovar bloquear' }, { aba: 'pedidos', icon: ClipboardList, label: 'Pedidos do Delivery', roles: DELIVERY, words: 'cancelar histórico' },
+        { aba: 'atendimento', icon: MessageCircle, label: 'Atendimento de pedidos', roles: DELIVERY_MOD, words: 'ajuda reclamação' }, { aba: 'avaliacoes', icon: Star, label: 'Avaliações de lojas', roles: DELIVERY_MOD, words: 'nota comentário ocultar' }, { aba: 'denuncias', icon: ShieldAlert, label: 'Denúncias do Delivery', roles: DELIVERY_MOD, words: 'moderação' },
+        { aba: 'categorias', icon: Tags, label: 'Categorias e cidades do Delivery', roles: DELIVERY, words: 'municípios luziânia ocidental valparaíso novo gama rede entregadores taxa' }, { aba: 'pagamentos', icon: CreditCard, label: 'Pagamentos do Delivery', roles: DELIVERY, words: 'mercado pago reembolso contestação conciliação' },
+        { aba: 'comercial', icon: Scale, label: 'Comissão, planos e acerto', roles: DELIVERY, words: 'mensalidade porcentagem taxa' }, { aba: 'divulgacao', icon: BadgePercent, label: 'Cupons e banners do Delivery', roles: DELIVERY_ADS, words: 'promoção desconto' }, { aba: 'relatorios', icon: FileText, label: 'Relatórios do Delivery', roles: DELIVERY_ADS, words: 'planilha csv vendas' },
+        { aba: 'usuarios', icon: Users, label: 'Lojistas, clientes e administradores', roles: DELIVERY }, { aba: 'integracoes', icon: KeyRound, label: 'Integrações do Delivery', roles: DELIVERY, words: 'mercado pago whatsapp uber push e-mail' }, { aba: 'configuracoes', icon: Settings, label: 'Configurações do Delivery', roles: SUPER, words: 'prazos split' }, { aba: 'auditoria', icon: ScrollText, label: 'Auditoria do Delivery', roles: SUPER, words: 'registro ações' },
+      ] },
+    ],
+  },
+  {
     key: 'comercial', group: 'Vendas e anúncios', label: 'Comercial e publicidade', short: 'Comercial', icon: Megaphone, site: ECOSYSTEM.anuncie.url, screens: [
       { to: '/admin/comercial', icon: Megaphone, label: 'Anúncios e faturamento', roles: MONEY, words: 'publicidade patrocinado receita', tabs: [
         { aba: 'resumo', icon: ChartColumn, label: 'Resumo comercial' }, { aba: 'planos', icon: CreditCard, label: 'Planos e preços de anúncio' }, { aba: 'espacos', icon: LayoutTemplate, label: 'Espaços e AdSense', words: 'banner' },
@@ -244,6 +259,10 @@ export const PENDING: Record<string, { sector: string; label: string; to: string
   workshops: { sector: 'marceneiros', label: 'Marcenarias aguardando análise', to: '/admin/marcenaria?aba=vitrines' },
   wood_suppliers: { sector: 'marceneiros', label: 'Fornecedores aguardando análise', to: '/admin/marcenaria?aba=fornecedores' },
   wood_support: { sector: 'marceneiros', label: 'Chamados de suporte abertos', to: '/admin/marcenaria?aba=suporte' },
+  delivery_stores: { sector: 'delivery', label: 'Lojas do Delivery para aprovar', to: '/admin/delivery?aba=lojas' },
+  delivery_couriers: { sector: 'delivery', label: 'Entregadores para aprovar', to: '/admin/delivery?aba=entregadores' },
+  delivery_reports: { sector: 'delivery', label: 'Denúncias no Delivery', to: '/admin/delivery?aba=denuncias' },
+  delivery_payments: { sector: 'delivery', label: 'Pagamentos do Delivery com problema', to: '/admin/delivery?aba=pagamentos' },
   mechanic_workshops: { sector: 'mecanicos', label: 'Oficinas mecânicas para aprovar', to: '/admin/mecanicos?aba=oficinas' },
   mechanic_reports: { sector: 'mecanicos', label: 'Denúncias no Mecânicos', to: '/admin/mecanicos?aba=denuncias' },
   tv_review: { sector: 'tv', label: 'Programas da TV para aprovar', to: '/admin/tv?aba=programas' },

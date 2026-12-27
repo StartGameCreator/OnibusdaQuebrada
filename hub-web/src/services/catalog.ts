@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Beer, Briefcase, Building2, Bus, Car, CarTaxiFront, Cog, GraduationCap, Hammer, Landmark, Megaphone, Music, Newspaper, PartyPopper, Radio, Repeat2, Scissors, ShoppingBag, Tv, Wrench } from 'lucide-react'
+import { Beer, Bike, Briefcase, Building2, Bus, Car, CarTaxiFront, Cog, GraduationCap, Hammer, Landmark, Megaphone, Music, Newspaper, PartyPopper, Radio, Repeat2, Scissors, ShoppingBag, Tv, Wrench } from 'lucide-react'
 
 /**
  * Catálogo do site central. Endereços iguais aos de `ecosystem.ts` dos outros sites.
@@ -27,8 +27,8 @@ export const CATEGORIES: Category[] = [
     title: 'Chegar aonde precisa, sem adivinhação', text: 'Ônibus acompanhados em tempo real, horários das linhas e motoristas da própria região para corridas, entregas e fretes.' },
   { id: 'informacao', name: 'Informação', hint: 'Notícias, política e rádio', icon: Newspaper,
     title: 'A quebrada contada por quem vive nela', text: 'Jornalismo local do DF e Entorno, política explicada sem complicação e uma rádio que toca o que a gente ouve.' },
-  { id: 'compra', name: 'Compra e venda', hint: 'Lojas, desapegos, carros e imóveis', icon: ShoppingBag,
-    title: 'O dinheiro girando perto de casa', text: 'Lojas da região, classificados para vender, trocar e doar, carros e imóveis para quem quer comprar ou alugar.' },
+  { id: 'compra', name: 'Compra e venda', hint: 'Lojas, delivery, desapegos, carros e imóveis', icon: ShoppingBag,
+    title: 'O dinheiro girando perto de casa', text: 'Lojas da região, comida e mercado entregues em casa, classificados para vender, trocar e doar, carros e imóveis para quem quer comprar ou alugar.' },
   { id: 'trabalho', name: 'Trabalho e serviços', hint: 'Contratar, aprender e trabalhar', icon: Wrench,
     title: 'Quem faz encontra quem precisa', text: 'Profissionais da região com orçamento grátis, marceneiros para móveis planejados, barbearias e oficinas com horário marcado e cursos gratuitos para aprender uma profissão.' },
   { id: 'cultura', name: 'Cultura e lazer', hint: 'Artistas, festas, bares e agenda', icon: Music,
@@ -50,6 +50,8 @@ export const SERVICES: Service[] = [
     features: ['Câmaras, prefeituras, estados e Congresso', 'Filtro por estado e cidade', 'Política explicada sem complicação'] },
   { id: 'radio', app: 'radio', name: 'Rádio da Quebrada', url: 'https://radio.daquebrada.app.br', tagline: 'Ao vivo, pedidos e bate-papo', icon: Radio, category: 'informacao',
     features: ['Rádio ao vivo, 24 horas', 'Peça sua música', 'Bate-papo com quem está ouvindo'] },
+  { id: 'delivery', app: 'delivery', name: 'Delivery Food da Quebrada', url: 'https://deliveryfood.daquebrada.app.br', tagline: 'Comida, mercado e farmácia do seu bairro na sua porta', icon: Bike, category: 'compra',
+    features: ['Cardápio, taxa e tempo antes de pedir', 'Acompanhe o pedido até a sua porta', 'Tem loja ou faz entregas? Cadastre-se'] },
   { id: 'gambiras', app: 'gambiras', name: 'Gambiras da Quebrada', url: 'https://gambiras.daquebrada.app.br', tagline: 'Compra, vende, troca e desapega', icon: Repeat2, category: 'compra',
     features: ['Venda o que não usa mais', 'Faça gambira: troque com o vizinho', 'Doe e ache serviços da quebrada'] },
   { id: 'carangos', app: 'carangos', name: 'Carangos da Quebrada', url: 'https://carangos.daquebrada.app.br', tagline: 'Carros, motos e utilitários', icon: Car, category: 'compra',

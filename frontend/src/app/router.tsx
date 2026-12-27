@@ -46,6 +46,7 @@ const CulturaNewsPage = lazy(() => import('@/modules/admin/CulturaNewsPage').the
 const ProfissionaisOnlinePage = lazy(() => import('@/modules/admin/ProfissionaisOnlinePage').then((m) => ({ default: m.ProfissionaisOnlinePage })))
 const AtendimentoPage = lazy(() => import('@/modules/atendimento/AtendimentoPage').then((m) => ({ default: m.AtendimentoPage })))
 const BotecosAdminPage = lazy(() => import('@/modules/admin/BotecosAdminPage').then((m) => ({ default: m.BotecosAdminPage })))
+const DeliveryAdminPage = lazy(() => import('@/modules/admin/DeliveryAdminPage').then((m) => ({ default: m.DeliveryAdminPage })))
 const MecanicosAdminPage = lazy(() => import('@/modules/admin/MecanicosAdminPage').then((m) => ({ default: m.MecanicosAdminPage })))
 const TvAdminPage = lazy(() => import('@/modules/admin/TvAdminPage').then((m) => ({ default: m.TvAdminPage })))
 const BotecosContestPage = lazy(() => import('@/modules/admin/BotecosContestPage').then((m) => ({ default: m.BotecosContestPage })))
@@ -162,6 +163,7 @@ export const router = createBrowserRouter([
       { path: 'marcenaria', element: s(<MarcenariaAdminPage />) },
       { path: 'barbeiros', element: s(<BarbeariaAdminPage />) },
       { path: 'botecos', element: s(<BotecosAdminPage />) },
+      { path: 'delivery', element: s(<DeliveryAdminPage />) },
       { path: 'mecanicos', element: s(<MecanicosAdminPage />) },
       { path: 'tv', element: s(<TvAdminPage />) },
       { path: 'botecos/concurso', element: s(<BotecosContestPage />) },

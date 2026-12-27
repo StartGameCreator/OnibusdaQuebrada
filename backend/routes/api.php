@@ -18,6 +18,8 @@ use App\Http\Controllers\Api\V1\Admin\CulturaAdminController;
 use App\Http\Controllers\Api\V1\Admin\CulturaNewsAdminController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\DataManagementController;
+use App\Http\Controllers\Api\V1\Admin\DeliveryAdminController;
+use App\Http\Controllers\Api\V1\Admin\DeliveryCommercialController;
 use App\Http\Controllers\Api\V1\Admin\EventosAdminController;
 use App\Http\Controllers\Api\V1\Admin\FleetMonitorController;
 use App\Http\Controllers\Api\V1\Admin\GambirasModerationController;
@@ -75,6 +77,12 @@ use App\Http\Controllers\Api\V1\Cultura\CulturaMeController;
 use App\Http\Controllers\Api\V1\Cultura\CulturaProjectsController;
 use App\Http\Controllers\Api\V1\Cultura\CulturaPublicController;
 use App\Http\Controllers\Api\V1\Cursos\CoursesController;
+use App\Http\Controllers\Api\V1\Delivery\DeliveryAccountController;
+use App\Http\Controllers\Api\V1\Delivery\DeliveryController;
+use App\Http\Controllers\Api\V1\Delivery\DeliveryCourierController;
+use App\Http\Controllers\Api\V1\Delivery\DeliveryHooksController;
+use App\Http\Controllers\Api\V1\Delivery\DeliveryOrdersController;
+use App\Http\Controllers\Api\V1\Delivery\DeliveryPanelController;
 use App\Http\Controllers\Api\V1\Eventos\EventosMeController;
 use App\Http\Controllers\Api\V1\Eventos\EventosPublicController;
 use App\Http\Controllers\Api\V1\Gambiras\GambirasMeController;
@@ -437,6 +445,36 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('mercadopago/callback', 'mpCallback')->middleware('throttle:30,1')->name('mp.callback');
     });
 
+    // ─── Delivery Food da Quebrada (ADR-107): vitrine, página da loja, cotação, prévia de link, sitemap e Mercado Pago. Limite próprio: muita gente do bairro sai pelo mesmo IP da operadora ───
+    Route::prefix('delivery')->name('delivery.')->withoutMiddleware('throttle:api')->middleware('throttle:1200,1,delivery')->group(function () {
+        Route::controller(DeliveryController::class)->group(function () {
+            Route::get('catalogo', 'catalog')->name('catalog');
+            Route::get('inicio', 'home')->middleware('throttle:600,1,dl-home')->name('home');
+            Route::get('lojas', 'search')->middleware('throttle:600,1,dl-search')->name('stores.index');
+            Route::get('produtos', 'products')->middleware('throttle:600,1,dl-products')->name('products.index');
+            Route::get('mapa', 'map')->middleware('throttle:300,1,dl-map')->name('map');
+            Route::get('cidades/{slug}', 'city')->where('slug', '[a-z0-9-]+')->name('cities.show');
+            Route::get('bairros', 'neighborhoods')->name('neighborhoods');
+            Route::get('cupons', 'coupons')->name('coupons');
+            Route::prefix('lojas/{slug}')->where(['slug' => '[a-z0-9-]+'])->name('stores.')->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::get('avaliacoes', 'reviews')->name('reviews');
+                Route::post('cotacao', 'quote')->middleware('throttle:600,1,dl-quote')->name('quote');
+                Route::post('toque', 'touch')->middleware('throttle:600,1,dl-touch')->name('touch');
+                Route::get('ir/{target}', 'go')->whereIn('target', ['whatsapp', 'rota'])->middleware('throttle:300,1,dl-go')->name('go');
+            });
+            Route::get('og/loja/{slug}', 'ogStore')->where('slug', '[a-z0-9-]+')->name('og.store');
+            Route::get('og/cidade/{slug}', 'ogCity')->where('slug', '[a-z0-9-]+')->name('og.city');
+            Route::get('og/categoria/{slug}', 'ogCategory')->where('slug', '[a-z0-9-]+')->name('og.category');
+            Route::get('sitemap.xml', 'sitemap')->name('sitemap');
+        });
+    });
+    // Fora do limite geral: o Mercado Pago manda muitos avisos do mesmo endereço
+    Route::controller(DeliveryHooksController::class)->prefix('delivery/mercadopago')->name('delivery.mercadopago.')->withoutMiddleware('throttle:api')->group(function () {
+        Route::post('webhook', 'webhook')->middleware('throttle:1200,1,dl-webhook')->name('webhook');
+        Route::get('retorno', 'mpReturn')->middleware('throttle:20,1,dl-mp-return')->name('return');
+    });
+
     // ─── Mecânicos da Quebrada (ADR-102): oficinas, mapa, contatos, agendamento pelo site, prévia de link e sitemap ───
     Route::prefix('mecanicos')->name('mecanicos.')->middleware('throttle:180,1,mecanicos')->group(function () {
         Route::controller(MecanicosController::class)->group(function () {
@@ -608,6 +646,180 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::put('lista/{slug}', 'saveList')->where('slug', '[a-z0-9-]+')->name('list.save');
             Route::delete('lista/{slug}', 'saveList')->where('slug', '[a-z0-9-]+')->name('list.destroy');
         });
+        // ─── Delivery Food da Quebrada (ADR-107): conta do cliente, painel da loja e entregador ───
+        Route::prefix('delivery')->name('delivery.')->group(function () {
+            Route::controller(DeliveryAccountController::class)->name('account.')->group(function () {
+                Route::get('minha-conta', 'me')->name('show');
+                Route::get('enderecos', 'addresses')->name('addresses');
+                Route::post('enderecos', 'saveAddress')->middleware('throttle:30,1,dl-addresses')->name('addresses.store');
+                Route::put('enderecos/{id}', 'saveAddress')->whereNumber('id')->name('addresses.update');
+                Route::delete('enderecos/{id}', 'deleteAddress')->whereNumber('id')->name('addresses.destroy');
+                Route::post('lojas/{slug}/pedidos', 'store')->where('slug', '[a-z0-9-]+')->middleware('throttle:15,1,dl-orders-store')->name('orders.store');
+                Route::get('pedidos', 'orders')->name('orders');
+                Route::prefix('pedidos/{code}')->where(['code' => 'DF-[A-Z0-9]{8}'])->name('orders.')->group(function () {
+                    Route::get('/', 'show')->name('show');
+                    Route::post('pagar', 'pay')->middleware('throttle:10,1,dl-pay')->name('pay');
+                    Route::post('conferir', 'check')->middleware('throttle:20,1,dl-check')->name('check');
+                    Route::post('cancelar', 'cancel')->middleware('throttle:10,1,dl-cancel')->name('cancel');
+                    Route::post('reembolso', 'refund')->middleware('throttle:10,1,dl-refund')->name('refund');
+                    Route::get('repetir', 'repeat')->name('repeat');
+                    Route::post('avaliacao', 'review')->middleware('throttle:10,1,dl-review')->name('review');
+                    Route::get('ajuda', 'ticket')->name('tickets');
+                    Route::post('ajuda', 'say')->middleware('throttle:20,1,dl-say')->name('tickets.store');
+                });
+                Route::get('favoritos', 'favorites')->name('favorites');
+                Route::put('favoritos', 'favorite')->middleware('throttle:60,1,dl-favorite')->name('favorites.save');
+                Route::post('lojas/{slug}/denuncias', 'report')->where('slug', '[a-z0-9-]+')->middleware('throttle:10,60,dl-report')->name('reports.store');
+                Route::get('avisos', 'notices')->name('notices');
+                Route::post('avisos/lidos', 'readNotices')->name('notices.read');
+                Route::post('avisos/aparelho', 'subscribe')->middleware('throttle:20,1,dl-push')->name('push.store');
+                Route::delete('avisos/aparelho', 'unsubscribe')->name('push.destroy');
+            });
+            Route::controller(DeliveryCourierController::class)->prefix('entregador')->name('courier.')->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::put('/', 'save')->middleware('throttle:20,1,dl-courier-save')->name('save');
+                Route::post('documentos/{kind}', 'doc')->whereIn('kind', ['identity', 'selfie', 'cnh', 'crlv'])->middleware('throttle:20,1,dl-courier-doc')->name('docs.store');
+                Route::post('enviar', 'submit')->name('submit');
+                Route::post('disponivel', 'online')->middleware('throttle:30,1,dl-courier-online')->name('online');
+                Route::post('posicao', 'position')->middleware('throttle:40,1,dl-courier-position')->name('position');
+                Route::post('lojas/{id}', 'answerLink')->whereNumber('id')->name('links.answer');
+                Route::post('ofertas/{id}', 'answerOffer')->whereNumber('id')->name('offers.answer');
+                Route::get('historico', 'history')->name('history');
+                Route::post('entregas/{id}/retirar', 'pickup')->whereNumber('id')->name('jobs.pickup');
+                Route::post('entregas/{id}/desistir', 'release')->whereNumber('id')->name('jobs.release');
+                Route::post('entregas/{id}/concluir', 'finish')->whereNumber('id')->middleware('throttle:15,1,dl-courier-finish')->name('jobs.finish');
+                Route::post('recebimentos/{store}', 'confirmPay')->whereNumber('store')->name('pay.confirm');
+            });
+            Route::post('convites/{id}', [DeliveryPanelController::class, 'answerInvite'])->whereNumber('id')->name('invites.answer');
+            Route::prefix('painel')->name('panel.')->group(function () {
+                Route::get('/', [DeliveryPanelController::class, 'mine'])->name('mine');
+                Route::post('/', [DeliveryPanelController::class, 'create'])->middleware('throttle:10,60,dl-store-create')->name('store');
+                Route::prefix('{store}')->whereNumber('store')->group(function () {
+                    Route::controller(DeliveryPanelController::class)->group(function () {
+                        Route::get('/', 'show')->name('show');
+                        Route::patch('/', 'update')->middleware('throttle:60,1,dl-update')->name('update');
+                        Route::delete('/', 'destroy')->name('destroy');
+                        Route::patch('funcionamento', 'operation')->middleware('throttle:60,1,dl-operation')->name('operation');
+                        Route::put('bairros', 'zones')->name('zones');
+                        Route::post('enviar', 'submit')->name('submit');
+                        Route::post('pausar', 'pause')->name('pause');
+                        Route::post('imagem/{which}', 'image')->whereIn('which', ['logo', 'capa'])->middleware('throttle:20,1,dl-image')->name('image');
+                        Route::get('cardapio', 'menu')->name('menu');
+                        Route::put('cardapio/ordem', 'reorder')->name('menu.reorder');
+                        Route::post('secoes', 'saveSection')->name('sections.store');
+                        Route::put('secoes/{id}', 'saveSection')->whereNumber('id')->name('sections.update');
+                        Route::delete('secoes/{id}', 'deleteSection')->whereNumber('id')->name('sections.destroy');
+                        Route::post('produtos', 'saveProduct')->middleware('throttle:60,1,dl-products-store')->name('products.store');
+                        Route::put('produtos/{id}', 'saveProduct')->whereNumber('id')->name('products.update');
+                        Route::patch('produtos/{id}', 'quickProduct')->whereNumber('id')->name('products.quick');
+                        Route::post('produtos/{id}/foto', 'productPhoto')->whereNumber('id')->middleware('throttle:60,1,dl-products-photo')->name('products.photo');
+                        Route::post('produtos/{id}/duplicar', 'duplicateProduct')->whereNumber('id')->name('products.duplicate');
+                        Route::delete('produtos/{id}', 'deleteProduct')->whereNumber('id')->name('products.destroy');
+                        Route::get('promocoes', 'promos')->name('promos');
+                        Route::post('promocoes', 'savePromotion')->name('promotions.store');
+                        Route::put('promocoes/{id}', 'savePromotion')->whereNumber('id')->name('promotions.update');
+                        Route::delete('promocoes/{id}', 'deletePromotion')->whereNumber('id')->name('promotions.destroy');
+                        Route::post('cupons', 'saveCoupon')->name('coupons.store');
+                        Route::put('cupons/{id}', 'saveCoupon')->whereNumber('id')->name('coupons.update');
+                        Route::delete('cupons/{id}', 'deleteCoupon')->whereNumber('id')->name('coupons.destroy');
+                        Route::get('pagamentos', 'payments')->name('payments');
+                        Route::post('pagamentos/conectar', 'connect')->middleware('throttle:10,1,dl-mp-connect')->name('payments.connect');
+                        Route::delete('pagamentos/conta', 'disconnect')->name('payments.disconnect');
+                        Route::get('avaliacoes', 'reviews')->name('reviews');
+                        Route::put('avaliacoes/{id}/resposta', 'reply')->whereNumber('id')->name('reviews.reply');
+                        Route::get('relatorios', 'reports')->middleware('throttle:30,1,dl-reports')->name('reports');
+                        Route::get('relatorios/{what}.csv', 'export')->whereIn('what', ['orders', 'products', 'payments'])->middleware('throttle:20,1,dl-export')->name('reports.export');
+                        Route::get('equipe', 'team')->name('team');
+                        Route::post('equipe', 'invite')->middleware('throttle:20,60,dl-team')->name('team.invite');
+                        Route::delete('equipe/{id}', 'removeMember')->whereNumber('id')->name('team.destroy');
+                    });
+                    Route::controller(DeliveryOrdersController::class)->group(function () {
+                        Route::get('pedidos', 'index')->name('orders');
+                        Route::prefix('pedidos/{id}')->whereNumber('id')->name('orders.')->group(function () {
+                            Route::get('/', 'show')->name('show');
+                            Route::post('aceitar', 'accept')->name('accept');
+                            Route::post('cancelar', 'cancel')->name('cancel');
+                            Route::post('preparar', 'prepare')->name('prepare');
+                            Route::post('pronto', 'ready')->name('ready');
+                            Route::post('entregador', 'assign')->name('assign');
+                            Route::post('entrega-externa', 'external')->name('external');
+                            Route::post('rede', 'network')->name('network');
+                            Route::post('saiu', 'send')->name('send');
+                            Route::post('concluir', 'finish')->middleware('throttle:30,1,dl-orders-finish')->name('finish');
+                            Route::post('reembolso', 'refund')->middleware('throttle:20,1,dl-orders-refund')->name('refund');
+                        });
+                        Route::get('entregadores', 'couriers')->name('couriers');
+                        Route::post('entregadores', 'linkCourier')->middleware('throttle:20,1,dl-couriers-link')->name('couriers.store');
+                        Route::delete('entregadores/{id}', 'unlinkCourier')->whereNumber('id')->name('couriers.destroy');
+                        Route::post('entregadores/{id}/pago', 'payCourier')->whereNumber('id')->name('couriers.paid');
+                        Route::get('atendimento', 'tickets')->name('tickets');
+                        Route::post('atendimento/{id}', 'answerTicket')->whereNumber('id')->name('tickets.answer');
+                    });
+                });
+            });
+        });
+        Route::prefix('admin/delivery')->name('admin.delivery.')->group(function () {
+            Route::controller(DeliveryAdminController::class)->group(function () {
+                Route::get('/', 'overview')->name('overview');
+                Route::get('lojas', 'stores')->name('stores');
+                Route::post('lojas', 'createStore')->middleware('throttle:30,1,dl-admin-stores')->name('stores.store');
+                Route::get('lojas/{id}', 'store')->whereNumber('id')->name('stores.show');
+                Route::delete('lojas/{id}', 'deleteStore')->whereNumber('id')->name('stores.destroy');
+                Route::post('lojas/{id}/decidir', 'decideStore')->whereNumber('id')->name('stores.decide');
+                Route::post('lojas/{id}/licenca', 'license')->whereNumber('id')->name('stores.license');
+                Route::post('lojas/{id}/destaque', 'feature')->whereNumber('id')->name('stores.feature');
+                Route::get('entregadores', 'couriers')->name('couriers');
+                Route::get('entregadores/{id}', 'courier')->whereNumber('id')->name('couriers.show');
+                Route::post('entregadores/{id}/decidir', 'decideCourier')->whereNumber('id')->name('couriers.decide');
+                Route::get('documentos/{id}', 'courierDoc')->whereNumber('id')->name('couriers.doc');
+                Route::get('pedidos', 'orders')->name('orders');
+                Route::get('pedidos/{id}', 'order')->whereNumber('id')->name('orders.show');
+                Route::post('pedidos/{id}/cancelar', 'cancelOrder')->whereNumber('id')->name('orders.cancel');
+                Route::get('atendimento', 'tickets')->name('tickets');
+                Route::post('atendimento/{id}', 'answerTicket')->whereNumber('id')->name('tickets.answer');
+                Route::get('avaliacoes', 'reviews')->name('reviews');
+                Route::post('conteudo/{target}/{id}/ocultar', 'hide')->whereIn('target', ['review', 'product'])->whereNumber('id')->name('content.hide');
+                Route::get('denuncias', 'reports')->name('reports');
+                Route::post('denuncias/{id}', 'decideReport')->whereNumber('id')->name('reports.decide');
+                Route::get('categorias', 'categories')->name('categories');
+                Route::post('categorias', 'saveCategory')->name('categories.store');
+                Route::put('categorias/ordem', 'orderCategories')->name('categories.order');
+                Route::put('categorias/{id}', 'saveCategory')->whereNumber('id')->name('categories.update');
+                Route::delete('categorias/{id}', 'deleteCategory')->whereNumber('id')->name('categories.destroy');
+                Route::get('cidades', 'cities')->name('cities');
+                Route::post('cidades', 'saveCity')->name('cities.store');
+                Route::put('cidades/{id}', 'saveCity')->whereNumber('id')->name('cities.update');
+                Route::get('usuarios', 'people')->name('people');
+                Route::post('administradores', 'addAdmin')->middleware('throttle:30,1,dl-admins')->name('admins.store');
+                Route::delete('administradores/{id}', 'removeAdmin')->whereNumber('id')->name('admins.destroy');
+                Route::get('auditoria', 'audit')->name('audit');
+            });
+            Route::controller(DeliveryCommercialController::class)->group(function () {
+                Route::get('pagamentos', 'payments')->name('payments');
+                Route::post('pagamentos/{id}/conferir', 'recheck')->whereNumber('id')->middleware('throttle:30,1,dl-recheck')->name('payments.recheck');
+                Route::get('integracoes', 'integrations')->name('integrations');
+                Route::get('comercial', 'commercial')->name('commercial');
+                Route::post('comissoes', 'saveRule')->name('rules.store');
+                Route::put('comissoes/{id}', 'saveRule')->whereNumber('id')->name('rules.update');
+                Route::post('planos', 'savePlan')->name('plans.store');
+                Route::put('planos/{id}', 'savePlan')->whereNumber('id')->name('plans.update');
+                Route::get('lojas/{store}/acerto', 'ledger')->whereNumber('store')->name('ledger');
+                Route::post('lojas/{store}/acerto', 'ledgerAct')->whereNumber('store')->name('ledger.act');
+                Route::get('cupons', 'coupons')->name('coupons');
+                Route::post('cupons', 'saveCoupon')->name('coupons.store');
+                Route::put('cupons/{id}', 'saveCoupon')->whereNumber('id')->name('coupons.update');
+                Route::delete('cupons/{id}', 'deleteCoupon')->whereNumber('id')->name('coupons.destroy');
+                Route::get('banners', 'banners')->name('banners');
+                Route::post('banners', 'saveBanner')->name('banners.store');
+                Route::post('banners/{id}', 'saveBanner')->whereNumber('id')->name('banners.update');
+                Route::delete('banners/{id}', 'deleteBanner')->whereNumber('id')->name('banners.destroy');
+                Route::get('configuracoes', 'settings')->name('settings');
+                Route::put('configuracoes', 'saveSettings')->name('settings.update');
+                Route::get('relatorios', 'report')->middleware('throttle:30,1,dl-admin-report')->name('report');
+                Route::get('relatorios/{what}.csv', 'export')->whereIn('what', ['orders', 'products', 'payments'])->middleware('throttle:20,1,dl-admin-export')->name('report.export');
+            });
+        });
+
         // ─── Mecânicos da Quebrada (ADR-102): conta do cliente e painel da oficina ───
         Route::prefix('mecanicos')->name('mecanicos.')->group(function () {
             Route::controller(MecanicosBookingController::class)->name('account.')->group(function () {

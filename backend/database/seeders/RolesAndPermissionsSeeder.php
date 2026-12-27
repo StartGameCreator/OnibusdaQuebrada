@@ -34,6 +34,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'botecos.coordinate' => 'Coordenar o Botecos da Quebrada em um município (cadastros, visitas e notícias locais)',
         'tv.edit' => 'Editar programas e a grade da TV da Quebrada',
         'tv.contribute' => 'Enviar programas para a TV da Quebrada',
+        'delivery.manage' => 'Administrar o Delivery Food da Quebrada (lojas, entregadores, pedidos e comissões)',
         'mecanicos.manage' => 'Administrar o Mecânicos da Quebrada (oficinas, moderação e agendamentos)',
         'botecos.manage' => 'Administrar o Botecos da Quebrada (guia, patrocinadores e concurso)',
         'culture.advise' => 'Atender projetos de incentivo à cultura (assessoria)',

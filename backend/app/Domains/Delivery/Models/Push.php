@@ -1,0 +1,13 @@
+<?php
+
+namespace App\Domains\Delivery\Models;
+
+use App\Domains\Notification\Models\PushSubscription;
+
+/** Aviso no aparelho (Web Push) ligado à conta, só para o Delivery. O navegador renova a cada visita. */
+class Push extends PushSubscription
+{
+    protected $table = 'dl_push';
+
+    protected $fillable = ['user_id', 'endpoint', 'endpoint_hash', 'public_key', 'auth_token'];
+}

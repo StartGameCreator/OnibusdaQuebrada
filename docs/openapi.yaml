@@ -2632,6 +2632,105 @@ paths:
     post: { tags: [Botecos], summary: 'Conta a visita de uma página (soma do dia)', responses: { '200': { description: OK } } }
   /botecos/sitemap.xml:
     get: { tags: [Botecos], summary: 'Sitemap', responses: { '200': { description: OK } } }
+  /admin/delivery:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin overview', responses: { '200': { description: OK } } }
+  /admin/delivery/administradores:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin admins store', responses: { '200': { description: OK } } }
+  /admin/delivery/administradores/{id}:
+    delete: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin admins destroy', responses: { '200': { description: OK } } }
+  /admin/delivery/atendimento:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin tickets', responses: { '200': { description: OK } } }
+  /admin/delivery/atendimento/{id}:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin tickets answer', responses: { '200': { description: OK } } }
+  /admin/delivery/auditoria:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin audit', responses: { '200': { description: OK } } }
+  /admin/delivery/avaliacoes:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin reviews', responses: { '200': { description: OK } } }
+  /admin/delivery/banners:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin banners', responses: { '200': { description: OK } } }
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin banners store', responses: { '200': { description: OK } } }
+  /admin/delivery/banners/{id}:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin banners update', responses: { '200': { description: OK } } }
+    delete: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin banners destroy', responses: { '200': { description: OK } } }
+  /admin/delivery/categorias:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin categories', responses: { '200': { description: OK } } }
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin categories store', responses: { '200': { description: OK } } }
+  /admin/delivery/categorias/ordem:
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin categories order', responses: { '200': { description: OK } } }
+  /admin/delivery/categorias/{id}:
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin categories update', responses: { '200': { description: OK } } }
+    delete: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin categories destroy', responses: { '200': { description: OK } } }
+  /admin/delivery/cidades:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin cities', responses: { '200': { description: OK } } }
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin cities store', responses: { '200': { description: OK } } }
+  /admin/delivery/cidades/{id}:
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin cities update', responses: { '200': { description: OK } } }
+  /admin/delivery/comercial:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin commercial', responses: { '200': { description: OK } } }
+  /admin/delivery/comissoes:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin rules store', responses: { '200': { description: OK } } }
+  /admin/delivery/comissoes/{id}:
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin rules update', responses: { '200': { description: OK } } }
+  /admin/delivery/configuracoes:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin settings', responses: { '200': { description: OK } } }
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin settings update', responses: { '200': { description: OK } } }
+  /admin/delivery/conteudo/{target}/{id}/ocultar:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin content hide', responses: { '200': { description: OK } } }
+  /admin/delivery/cupons:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin coupons', responses: { '200': { description: OK } } }
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin coupons store', responses: { '200': { description: OK } } }
+  /admin/delivery/cupons/{id}:
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin coupons update', responses: { '200': { description: OK } } }
+    delete: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin coupons destroy', responses: { '200': { description: OK } } }
+  /admin/delivery/denuncias:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin reports', responses: { '200': { description: OK } } }
+  /admin/delivery/denuncias/{id}:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin reports decide', responses: { '200': { description: OK } } }
+  /admin/delivery/documentos/{id}:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin couriers doc', responses: { '200': { description: OK } } }
+  /admin/delivery/entregadores:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin couriers', responses: { '200': { description: OK } } }
+  /admin/delivery/entregadores/{id}:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin couriers show', responses: { '200': { description: OK } } }
+  /admin/delivery/entregadores/{id}/decidir:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin couriers decide', responses: { '200': { description: OK } } }
+  /admin/delivery/integracoes:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin integrations', responses: { '200': { description: OK } } }
+  /admin/delivery/lojas:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin stores', responses: { '200': { description: OK } } }
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin stores store', responses: { '200': { description: OK } } }
+  /admin/delivery/lojas/{id}:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin stores show', responses: { '200': { description: OK } } }
+    delete: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin stores destroy', responses: { '200': { description: OK } } }
+  /admin/delivery/lojas/{id}/decidir:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin stores decide', responses: { '200': { description: OK } } }
+  /admin/delivery/lojas/{id}/destaque:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin stores feature', responses: { '200': { description: OK } } }
+  /admin/delivery/lojas/{id}/licenca:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin stores license', responses: { '200': { description: OK } } }
+  /admin/delivery/lojas/{store}/acerto:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin ledger', responses: { '200': { description: OK } } }
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin ledger act', responses: { '200': { description: OK } } }
+  /admin/delivery/pagamentos:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin payments', responses: { '200': { description: OK } } }
+  /admin/delivery/pagamentos/{id}/conferir:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin payments recheck', responses: { '200': { description: OK } } }
+  /admin/delivery/pedidos:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin orders', responses: { '200': { description: OK } } }
+  /admin/delivery/pedidos/{id}:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin orders show', responses: { '200': { description: OK } } }
+  /admin/delivery/pedidos/{id}/cancelar:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin orders cancel', responses: { '200': { description: OK } } }
+  /admin/delivery/planos:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin plans store', responses: { '200': { description: OK } } }
+  /admin/delivery/planos/{id}:
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin plans update', responses: { '200': { description: OK } } }
+  /admin/delivery/relatorios:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin report', responses: { '200': { description: OK } } }
+  /admin/delivery/relatorios/{what}.csv:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin report export', responses: { '200': { description: OK } } }
+  /admin/delivery/usuarios:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'admin people', responses: { '200': { description: OK } } }
   /admin/mecanicos:
     get: { tags: [Mecânicos], security: [{ bearer: [] }], summary: 'admin overview', responses: { '200': { description: OK } } }
   /admin/mecanicos/administradores:
@@ -2975,3 +3074,210 @@ paths:
     get: { tags: [TV], summary: 'tv sitemap', responses: { '200': { description: OK } } }
   /tv/visitas:
     post: { tags: [TV], summary: 'tv visit', responses: { '200': { description: OK } } }
+  /delivery/avisos:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account notices', responses: { '200': { description: OK } } }
+  /delivery/avisos/aparelho:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account push store', responses: { '200': { description: OK } } }
+    delete: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account push destroy', responses: { '200': { description: OK } } }
+  /delivery/avisos/lidos:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account notices read', responses: { '200': { description: OK } } }
+  /delivery/bairros:
+    get: { tags: [Delivery], summary: 'neighborhoods', responses: { '200': { description: OK } } }
+  /delivery/catalogo:
+    get: { tags: [Delivery], summary: 'catalog', responses: { '200': { description: OK } } }
+  /delivery/cidades/{slug}:
+    get: { tags: [Delivery], summary: 'cities show', responses: { '200': { description: OK } } }
+  /delivery/convites/{id}:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'invites answer', responses: { '200': { description: OK } } }
+  /delivery/cupons:
+    get: { tags: [Delivery], summary: 'coupons', responses: { '200': { description: OK } } }
+  /delivery/enderecos:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account addresses', responses: { '200': { description: OK } } }
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account addresses store', responses: { '200': { description: OK } } }
+  /delivery/enderecos/{id}:
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account addresses update', responses: { '200': { description: OK } } }
+    delete: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account addresses destroy', responses: { '200': { description: OK } } }
+  /delivery/entregador:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'courier show', responses: { '200': { description: OK } } }
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'courier save', responses: { '200': { description: OK } } }
+  /delivery/entregador/disponivel:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'courier online', responses: { '200': { description: OK } } }
+  /delivery/entregador/documentos/{kind}:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'courier docs store', responses: { '200': { description: OK } } }
+  /delivery/entregador/entregas/{id}/concluir:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'courier jobs finish', responses: { '200': { description: OK } } }
+  /delivery/entregador/entregas/{id}/desistir:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'courier jobs release', responses: { '200': { description: OK } } }
+  /delivery/entregador/entregas/{id}/retirar:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'courier jobs pickup', responses: { '200': { description: OK } } }
+  /delivery/entregador/enviar:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'courier submit', responses: { '200': { description: OK } } }
+  /delivery/entregador/historico:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'courier history', responses: { '200': { description: OK } } }
+  /delivery/entregador/lojas/{id}:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'courier links answer', responses: { '200': { description: OK } } }
+  /delivery/entregador/ofertas/{id}:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'courier offers answer', responses: { '200': { description: OK } } }
+  /delivery/entregador/posicao:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'courier position', responses: { '200': { description: OK } } }
+  /delivery/entregador/recebimentos/{store}:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'courier pay confirm', responses: { '200': { description: OK } } }
+  /delivery/favoritos:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account favorites', responses: { '200': { description: OK } } }
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account favorites save', responses: { '200': { description: OK } } }
+  /delivery/inicio:
+    get: { tags: [Delivery], summary: 'home', responses: { '200': { description: OK } } }
+  /delivery/lojas:
+    get: { tags: [Delivery], summary: 'stores index', responses: { '200': { description: OK } } }
+  /delivery/lojas/{slug}:
+    get: { tags: [Delivery], summary: 'stores show', responses: { '200': { description: OK } } }
+  /delivery/lojas/{slug}/avaliacoes:
+    get: { tags: [Delivery], summary: 'stores reviews', responses: { '200': { description: OK } } }
+  /delivery/lojas/{slug}/cotacao:
+    post: { tags: [Delivery], summary: 'stores quote', responses: { '200': { description: OK } } }
+  /delivery/lojas/{slug}/denuncias:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account reports store', responses: { '200': { description: OK } } }
+  /delivery/lojas/{slug}/ir/{target}:
+    get: { tags: [Delivery], summary: 'stores go', responses: { '200': { description: OK } } }
+  /delivery/lojas/{slug}/pedidos:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account orders store', responses: { '200': { description: OK } } }
+  /delivery/lojas/{slug}/toque:
+    post: { tags: [Delivery], summary: 'stores touch', responses: { '200': { description: OK } } }
+  /delivery/mapa:
+    get: { tags: [Delivery], summary: 'map', responses: { '200': { description: OK } } }
+  /delivery/mercadopago/retorno:
+    get: { tags: [Delivery], summary: 'mercadopago return', responses: { '200': { description: OK } } }
+  /delivery/mercadopago/webhook:
+    post: { tags: [Delivery], summary: 'mercadopago webhook', responses: { '200': { description: OK } } }
+  /delivery/minha-conta:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account show', responses: { '200': { description: OK } } }
+  /delivery/og/categoria/{slug}:
+    get: { tags: [Delivery], summary: 'og category', responses: { '200': { description: OK } } }
+  /delivery/og/cidade/{slug}:
+    get: { tags: [Delivery], summary: 'og city', responses: { '200': { description: OK } } }
+  /delivery/og/loja/{slug}:
+    get: { tags: [Delivery], summary: 'og store', responses: { '200': { description: OK } } }
+  /delivery/painel:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel mine', responses: { '200': { description: OK } } }
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel store', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel show', responses: { '200': { description: OK } } }
+    patch: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel update', responses: { '200': { description: OK } } }
+    delete: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel destroy', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/atendimento:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel tickets', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/atendimento/{id}:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel tickets answer', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/avaliacoes:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel reviews', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/avaliacoes/{id}/resposta:
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel reviews reply', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/bairros:
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel zones', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/cardapio:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel menu', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/cardapio/ordem:
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel menu reorder', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/cupons:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel coupons store', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/cupons/{id}:
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel coupons update', responses: { '200': { description: OK } } }
+    delete: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel coupons destroy', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/entregadores:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel couriers', responses: { '200': { description: OK } } }
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel couriers store', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/entregadores/{id}:
+    delete: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel couriers destroy', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/entregadores/{id}/pago:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel couriers paid', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/enviar:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel submit', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/equipe:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel team', responses: { '200': { description: OK } } }
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel team invite', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/equipe/{id}:
+    delete: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel team destroy', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/funcionamento:
+    patch: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel operation', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/imagem/{which}:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel image', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pagamentos:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel payments', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pagamentos/conectar:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel payments connect', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pagamentos/conta:
+    delete: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel payments disconnect', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pausar:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel pause', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pedidos:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel orders', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pedidos/{id}:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel orders show', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pedidos/{id}/aceitar:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel orders accept', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pedidos/{id}/cancelar:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel orders cancel', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pedidos/{id}/concluir:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel orders finish', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pedidos/{id}/entrega-externa:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel orders external', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pedidos/{id}/entregador:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel orders assign', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pedidos/{id}/preparar:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel orders prepare', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pedidos/{id}/pronto:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel orders ready', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pedidos/{id}/rede:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel orders network', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pedidos/{id}/reembolso:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel orders refund', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/pedidos/{id}/saiu:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel orders send', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/produtos:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel products store', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/produtos/{id}:
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel products update', responses: { '200': { description: OK } } }
+    patch: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel products quick', responses: { '200': { description: OK } } }
+    delete: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel products destroy', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/produtos/{id}/duplicar:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel products duplicate', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/produtos/{id}/foto:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel products photo', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/promocoes:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel promos', responses: { '200': { description: OK } } }
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel promotions store', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/promocoes/{id}:
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel promotions update', responses: { '200': { description: OK } } }
+    delete: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel promotions destroy', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/relatorios:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel reports', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/relatorios/{what}.csv:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel reports export', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/secoes:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel sections store', responses: { '200': { description: OK } } }
+  /delivery/painel/{store}/secoes/{id}:
+    put: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel sections update', responses: { '200': { description: OK } } }
+    delete: { tags: [Delivery], security: [{ bearer: [] }], summary: 'panel sections destroy', responses: { '200': { description: OK } } }
+  /delivery/pedidos:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account orders', responses: { '200': { description: OK } } }
+  /delivery/pedidos/{code}:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account orders show', responses: { '200': { description: OK } } }
+  /delivery/pedidos/{code}/ajuda:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account orders tickets', responses: { '200': { description: OK } } }
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account orders tickets store', responses: { '200': { description: OK } } }
+  /delivery/pedidos/{code}/avaliacao:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account orders review', responses: { '200': { description: OK } } }
+  /delivery/pedidos/{code}/cancelar:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account orders cancel', responses: { '200': { description: OK } } }
+  /delivery/pedidos/{code}/conferir:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account orders check', responses: { '200': { description: OK } } }
+  /delivery/pedidos/{code}/pagar:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account orders pay', responses: { '200': { description: OK } } }
+  /delivery/pedidos/{code}/reembolso:
+    post: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account orders refund', responses: { '200': { description: OK } } }
+  /delivery/pedidos/{code}/repetir:
+    get: { tags: [Delivery], security: [{ bearer: [] }], summary: 'account orders repeat', responses: { '200': { description: OK } } }
+  /delivery/produtos:
+    get: { tags: [Delivery], summary: 'products index', responses: { '200': { description: OK } } }
+  /delivery/sitemap.xml:
+    get: { tags: [Delivery], summary: 'sitemap', responses: { '200': { description: OK } } }

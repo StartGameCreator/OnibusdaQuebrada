@@ -5,6 +5,11 @@ use App\Domains\Barbearia\Services\BookingService;
 use App\Domains\Barbearia\Store\NuvemshopStore;
 use App\Domains\Carangos\Services\CarListingService;
 use App\Domains\Carangos\Services\FipeClient;
+use App\Domains\Delivery\Services\CommercialService;
+use App\Domains\Delivery\Services\DispatchService;
+use App\Domains\Delivery\Services\DlNotifier;
+use App\Domains\Delivery\Services\OrderService as DeliveryOrderService;
+use App\Domains\Delivery\Services\PaymentService as DeliveryPaymentService;
 use App\Domains\Gambiras\Services\GambiraListingService;
 use App\Domains\Marcenaria\Erp\AutomationService;
 use App\Domains\Marcenaria\Services\PlanService;
@@ -168,6 +173,11 @@ Schedule::command('cultura:news --prune')->dailyAt('04:50')->name('cultura:news-
 Schedule::call(fn (GoogleAgenda $g) => $g->reconcile())->everyFiveMinutes()->name('mecanicos:google-sync')->withoutOverlapping();
 Schedule::call(fn (MechanicBookingService $b) => [$b->remind(), $b->expire()])->everyTenMinutes()->name('mecanicos:reminders')->withoutOverlapping();
 Schedule::call(fn (MechanicBookingService $b, MeNotifier $n) => [$b->purgeOld(), $n->prune()])->dailyAt('04:20')->name('mecanicos:retention');
+
+// Delivery Food da Quebrada (ADR-107): ofertas aos entregadores, prazos dos pedidos, conferência dos pagamentos e retenção
+Schedule::call(fn (DispatchService $d) => $d->run())->everyThirtySeconds()->name('delivery:dispatch')->withoutOverlapping(5);
+Schedule::call(fn (DeliveryPaymentService $p, DeliveryOrderService $o) => [$p->reconcile(), $o->expire()])->everyMinute()->name('delivery:payments')->withoutOverlapping(10);
+Schedule::call(fn (DeliveryOrderService $o, DlNotifier $n, CommercialService $c) => [$o->purge(), $n->prune(), $c->endPlans()])->dailyAt('04:40')->name('delivery:retention');
 
 // TV da Quebrada (ADR-103): sinal das transmissões no ar; sem sinal, o site para de dizer que é ao vivo
 Schedule::call(fn (ScheduleService $s) => $s->watch())->everyMinute()->name('tv:signal')->withoutOverlapping(5);

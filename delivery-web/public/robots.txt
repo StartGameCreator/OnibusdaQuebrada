@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /painel
+Disallow: /pedido/
+Disallow: /pedidos
+Disallow: /sacola
+Disallow: /finalizar
+Disallow: /conta
+Disallow: /favoritos
+Disallow: /auth/
+
+Sitemap: https://deliveryfood.daquebrada.app.br/sitemap.xml

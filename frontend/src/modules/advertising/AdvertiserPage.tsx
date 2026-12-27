@@ -20,6 +20,7 @@ export const PLACEMENT_LABEL: Record<string, string> = {
   radio_site_banner: 'Site da rádio: banner', radio_site_stores: 'Site da rádio: vitrine de lojistas',
   news_banner: 'Portal de notícias: banner', news_feed: 'Portal de notícias: card no feed',
   botecos_banner: 'Botecos: banner patrocinado',
+  delivery_banner: 'Delivery Food: banner patrocinado',
   mecanicos_banner: 'Mecânicos: banner patrocinado',
   tv_banner: 'TV da Quebrada: banner patrocinado',
   marceneiro_banner: 'Marceneiros: banner patrocinado', marceneiro_fornecedores: 'Marceneiros: fornecedor patrocinado no painel',

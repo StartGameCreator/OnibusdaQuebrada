@@ -23,7 +23,7 @@ const DAY = [
 const PROFILES = [
   { icon: Home, title: 'Moro na quebrada', text: 'Quero me deslocar, me informar e comprar perto de casa.', ids: ['onibus', 'noticias', 'gambiras'] },
   { icon: Briefcase, title: 'Trabalho por conta', text: 'Quero receber pedidos e aprender uma profissão.', ids: ['profissionais', 'motorista', 'cursos'] },
-  { icon: Store, title: 'Tenho um negócio', text: 'Quero ser encontrado e organizar o atendimento.', ids: ['lojas', 'botecos', 'barbeiros', 'mecanicos', 'marceneiro'] },
+  { icon: Store, title: 'Tenho um negócio', text: 'Quero ser encontrado e organizar o atendimento.', ids: ['lojas', 'delivery', 'botecos', 'barbeiros', 'mecanicos', 'marceneiro'] },
   { icon: Music, title: 'Faço cultura', text: 'Quero mostrar meu trabalho e divulgar minha agenda.', ids: ['cultura', 'eventos', 'tv'] },
 ]
 

@@ -2,6 +2,15 @@
 
 Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (MySQL ausente) · **Sem `vendor/` e sem `node_modules/`** (decisão do responsável).
 
+## 27/12/2026 — Delivery Food da Quebrada (ADR-107)
+
+- Rotas: 167 rotas `api.v1[.admin].delivery.*`, todas com controller. `audit-imports` e `audit-tenant` (que passou a conferir também as lojas, 474 métodos) sem achado do módulo. O `audit-db` confundia models de mesmo nome em domínios diferentes; corrigido, sem erro do módulo.
+- Testes: 24 de API (também no PostgreSQL 16) e 36 contas feitas à mão; 28 do painel.
+- Navegador (computador e celular): sacola, endereço com mapa, pedido, aceite, preparo, escolha do entregador, retirada, código e conclusão; todas as abas da loja e da equipe, sem rolagem lateral nem erro no console.
+- Corrigido na conferência: painel da loja quebrava com pedido em andamento; produto com preço só nas opções aparecia por R$ 0,00; vitrine e avisos do Mercado Pago caíam no limite geral da API (120 por minuto por IP).
+- Segurança: loja só enxerga o que é dela; tokens, documentos, contato e endereço criptografados e fora da API; valor sempre recalculado no servidor; pagamento só pela API do Mercado Pago após aviso assinado.
+- Não testado: Mercado Pago real, login Google no domínio novo, aviso no aparelho, e-mail, GPS e celular físicos e servidor de produção.
+
 ## 26/12/2026 — Página de apresentação do ecossistema (ADR-106)
 
 - 3 rotas novas (1 pública e 2 do painel), com controller e 3 testes no SQLite; 28 testes do painel; `audit-imports` sem achado.

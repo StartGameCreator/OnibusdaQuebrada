@@ -30,7 +30,7 @@ start queue    "$ROOT/backend"  php artisan queue:work --tries=3
 start schedule "$ROOT/backend"  php artisan schedule:work
 start web      "$ROOT/frontend" npm run dev -- --host 127.0.0.1 --port 5173
 # Demais sites (só os que já têm node_modules). Uso: scripts/dev-start.sh [app ...] para iniciar só alguns.
-SITES=(radio-web:5174 news-web:5175 imoveis-web:5176 gambiras-web:5177 carangos-web:5178 cultura-web:5179 profissionais-web:5180 cursos-web:5181 eventos-web:5182 politica-web:5183 motorista-web:5184 marceneiro-web:5185 botecos-web:5192 mecanicos-web:5193 tv-web:5194)
+SITES=(radio-web:5174 news-web:5175 imoveis-web:5176 gambiras-web:5177 carangos-web:5178 cultura-web:5179 profissionais-web:5180 cursos-web:5181 eventos-web:5182 politica-web:5183 motorista-web:5184 marceneiro-web:5185 botecos-web:5192 mecanicos-web:5193 tv-web:5194 delivery-web:5195)
 for item in "${SITES[@]}"; do
   app="${item%%:*}"; port="${item##*:}"
   if [ "$#" -gt 0 ] && [[ ! " $* " =~ " $app " ]]; then continue; fi

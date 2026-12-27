@@ -1,6 +1,6 @@
 # Documentação completa — Ecossistema Daquebrada
 
-**Gerado em 26/12/2026** a partir dos arquivos do repositório (`scripts/build-docs.py`). Não edite este arquivo: edite a fonte indicada em cada seção e gere de novo.
+**Gerado em 27/12/2026** a partir dos arquivos do repositório (`scripts/build-docs.py`). Não edite este arquivo: edite a fonte indicada em cada seção e gere de novo.
 
 ## Resumo
 
@@ -26,11 +26,12 @@ O ecossistema **Daquebrada** é um conjunto de sites e apps para a periferia do 
 | barbeiros.daquebrada.app.br | `barbeiros-web/` | Barbeiros da Quebrada (barbearias, agenda, fila, feed e loja Nuvemshop) |
 | botecos.daquebrada.app.br | `botecos-web/` | Botecos da Quebrada (guia gastronômico e concurso Comida de Boteco) |
 | mecanicos.daquebrada.app.br | `mecanicos-web/` | Mecânicos da Quebrada (oficinas no mapa, avaliações e agendamento) |
+| deliveryfood.daquebrada.app.br | `delivery-web/` | Delivery Food da Quebrada (cardápios, pedidos, entregas e painel da loja) |
 | tv.daquebrada.app.br | `tv-web/` | TV da Quebrada (programas, grade e transmissões ao vivo) |
 | — | `tv-roku/` | App da TV da Quebrada para televisores Roku |
 | — | `mobile/` | App nativo do Ônibus (Capacitor) |
 
-**Números**: 87 migrações de banco, 106 decisões de arquitetura registradas (ADRs), 1481 operações de API documentadas.
+**Números**: 88 migrações de banco, 107 decisões de arquitetura registradas (ADRs), 1648 operações de API documentadas.
 
 **Situação**: todo o código está escrito; **nada foi implantado na VPS ainda**. Dependências (Composer/npm do backend) não foram instaladas no ambiente de desenvolvimento usado, então a bateria de testes do Laravel roda pela primeira vez no servidor. Já conferido fora do servidor: sintaxe de todo o PHP, motores do Marceneiros (`php scripts/marcenaria-selftest.php`), auditoria do banco (`scripts/audit-db.py`), imports (`scripts/audit-imports.mjs`) e build/tipos dos sites.
 
@@ -227,7 +228,9 @@ Builds: `VITE_API_URL=https://api.daquebrada.app.br/api/v1` e `VITE_REVERB_HOST=
 <!-- fonte: PROJECT_STATUS.md -->
 ## PROJECT_STATUS — Ônibus da Quebrada
 
-Atualizado em 26/12/2026.
+Atualizado em 27/12/2026.
+
+> **27/12/2026 — Delivery Food da Quebrada (ADR-107):** site novo em `delivery-web/` com lojas, cardápio, sacola, pedido e acompanhamento, painel da loja, área do entregador e painel da equipe em `/admin/delivery`. Cada loja liga a própria conta do Mercado Pago. **Mercado Pago não testado com credenciais reais; o pagamento pelo site começa desligado** e as lojas recebem na entrega. Falta publicar: `php artisan migrate` (000088), papéis, `DELIVERY_FRONTEND_URL` e domínio. Guia em `docs/DELIVERY_FOOD_DA_QUEBRADA.md`.
 
 > **26/12/2026 — horários da COOPTRO:** `php artisan onibus:import-horarios database/data/horarios-cooptro.json` cadastra a cooperativa de Cidade Ocidental com 8 linhas e 428 partidas dos Quadros de Horários da AGR-GO (página de 15/05/2026) e a tarifa de R$ 6,00 das tabelas de preços da AGR-GO de 2026. São linhas entre cidades de Goiás, por isso não estavam na planilha da ANTT. Entram no ar com o aviso "aguardando validação".
 
@@ -502,7 +505,7 @@ Estas regras valem para qualquer agente ou pessoa que trabalhe neste repositóri
 - Código de negócio vive em `backend/app/Domains/<Domínio>/{Models,Services,Events,Enums,Support}`.
 - Integrações externas vivem em `backend/app/Integrations/<Provedor>` e são acessadas por interfaces.
 - Controllers HTTP ficam em `backend/app/Http/Controllers/Api/V1/{Public,Auth,Operational,Admin,Network,Advertising}` e são finos.
-- Frontend organizado por módulo em `frontend/src/modules/<módulo>`. O site da rádio fica em `radio-web/`, o portal de notícias em `news-web/` e o portal de imóveis em `imoveis-web/`, os classificados em `gambiras-web/`, o portal de veículos em `carangos-web/`, a rede da cultura em `cultura-web/` o marketplace de serviços em `profissionais-web/`, os cursos em vídeo em `cursos-web/`, as coberturas de festas em `eventos-web/` o portal de política em `politica-web/` o guia gastronômico em `botecos-web/` as oficinas mecânicas em `mecanicos-web/` a TV em `tv-web/` (visual próprio de televisão), o app da TV para Roku em `tv-roku/` e o app de corridas em `motorista-web/` (mesma API e mesmo design; o Eventos em versão noturna; o Política é o portal de notícias com `?portal=politica` e filtros do IBGE). As pastas `messenger/` e o arquivo `ecosystem.ts` são idênticos nos doze frontends; a pasta `src/marketing/` é idêntica nos 18 sites web; `LessonContent.tsx` é idêntico em cursos-web, eventos-web e no admin. Veículos e imóveis não entram no Gambiras; peças e acessórios não entram no Carangos. No Carangos, a placa completa nunca é pública (só o final) e nenhuma taxa de juros ou preço de referência é inventado: FIPE só vem da integração configurada, e o simulador usa a taxa informada por quem simula. `news-web/src/components/Markdown.tsx` e `frontend/src/modules/news/Markdown.tsx` devem ficar idênticos.
+- Frontend organizado por módulo em `frontend/src/modules/<módulo>`. O site da rádio fica em `radio-web/`, o portal de notícias em `news-web/` e o portal de imóveis em `imoveis-web/`, os classificados em `gambiras-web/`, o portal de veículos em `carangos-web/`, a rede da cultura em `cultura-web/` o marketplace de serviços em `profissionais-web/`, os cursos em vídeo em `cursos-web/`, as coberturas de festas em `eventos-web/` o portal de política em `politica-web/` o guia gastronômico em `botecos-web/` as oficinas mecânicas em `mecanicos-web/` o delivery em `delivery-web/` a TV em `tv-web/` (visual próprio de televisão), o app da TV para Roku em `tv-roku/` e o app de corridas em `motorista-web/` (mesma API e mesmo design; o Eventos em versão noturna; o Política é o portal de notícias com `?portal=politica` e filtros do IBGE). As pastas `messenger/` e o arquivo `ecosystem.ts` são idênticos nos treze frontends; a pasta `src/marketing/` é idêntica nos 19 sites web; `LessonContent.tsx` é idêntico em cursos-web, eventos-web e no admin. Veículos e imóveis não entram no Gambiras; peças e acessórios não entram no Carangos. No Carangos, a placa completa nunca é pública (só o final) e nenhuma taxa de juros ou preço de referência é inventado: FIPE só vem da integração configurada, e o simulador usa a taxa informada por quem simula. `news-web/src/components/Markdown.tsx` e `frontend/src/modules/news/Markdown.tsx` devem ficar idênticos.
 - O AzuraCast é um sistema externo em containers próprios: integrar só pela API (`app/Integrations/AzuraCast`), nunca editar o banco dele.
 
 ### Regras invioláveis
@@ -539,7 +542,7 @@ Estas regras valem para qualquer agente ou pessoa que trabalhe neste repositóri
 22. **WhatsApp CRM** (`whatsapp-crm/`, ADR-086): o robô nunca inventa resposta — texto sai de dados do ecossistema (API pública ou endpoint interno com token) ou das dúvidas frequentes; a IA só classifica e sua saída é validada; nunca criar rota de disparo em massa nem de início de conversa com número que não escreveu; todo envio passa pelo `Sender` (limites); telefone e mensagem sempre por `Crypto` (nunca em texto no banco); situação de pedido só com telefone conferido no Laravel; acesso só por atendente cadastrado (máx. 4) ou papel de administrador, sempre validando o token no `/me` do ecossistema; ação de gestão vai para `wa_audit_logs`; vendas (ADR-096): valor de negócio só o informado pela equipe, nunca estimado; tarefa nunca manda mensagem; cadastro à mão não abre conversa e o telefone do contato não é editável; exportar e apagar contato só administrador, com auditoria; coluna nova entra em `ADDED_COLUMNS`; arquivos (ADR-097) só por `wacrm/media.py`: criptografados fora da pasta pública, foto enviada sem EXIF/GPS, documento só da lista fechada, nunca guardar visualização única; ficha, metas e pesquisa (ADR-098): pedidos e anúncios do cliente só de quem já escreveu, consultados na hora pelo endpoint interno e nunca copiados para o CRM; meta só a informada pela equipe; pesquisa de satisfação só no encerramento de conversa atendida por pessoa, no máximo uma a cada 7 dias, nunca depois nem em lista; lista de novidades (ADR-099): só entra quem manda a mensagem do link pelo próprio WhatsApp, a equipe só pode tirar, sair funciona por mensagem, nunca ler participantes de grupo, e o CRM não envia para a lista; testes em `whatsapp-crm/tests` (`pytest`) precisam ficar verdes.
 23. **Site central e login central** (`hub-web/`, ADR-087): destino de login e de handoff só pela lista fechada `GoogleAuthController::FRONTS` (nunca URL vinda do navegador); handoff sempre com o código de uso único do login e auditado; site novo do ecossistema entra em `FRONTS`, no CORS (`*_FRONTEND_URL`) e em `hub-web/src/services/catalog.ts`; o site central não mostra número inventado — dado ao vivo só das APIs públicas, com aviso quando vazio. Apresentação (`/conheca`, ADR-106): vídeo só do YouTube pelo painel (`PresentationVideos::SLOTS`), espaço vazio não aparece, player só depois do toque; sem promessa de ganho, e história só de pessoa real com autorização.
 24. **Barbeiros da Quebrada** (`barbeiros-web/`, ADR-088): toda rota do painel chama `ShopAccess::member()` e confere a permissão (`BbCatalog::PERMS`); horário de agendamento sai sempre do motor `Engine\Slots` dentro de transação com trava no barbeiro; sinal só aprovado pelo webhook assinado; campanha só para `offers=true`, só como aviso no site, nunca WhatsApp/SMS/e-mail; telefone e e-mail de cliente não aparecem no painel; a loja só lê da Nuvemshop (`read_products`) e a compra é feita lá; preço e taxa nunca no código.
-25. **Integrações de marketing** (`/admin/marketing`, ADR-089): IDs e tokens só pelo painel do superadmin ou `.env` (`IntegrationSettings`, criptografados); token de servidor nunca vai ao navegador nem volta inteiro pela API. Nenhuma tag carrega sem consentimento (medição e publicidade separadas, cookie `dq_consent` do domínio), nem em painel, tela operacional, login ou link com token; página enviada sem query string. Matéria de política continua sem patrocínio e a tela de condução sem nada disso. Evento de servidor (CAPI, Events API, Measurement Protocol) só com consentimento de publicidade e sem dado pessoal em texto; plataforma nova entra em `IntegrationSettings::KEYS` + `MarketingCatalog` + `src/marketing/marketing.ts` dos 18 sites + CSP do nginx onde houver.
+25. **Integrações de marketing** (`/admin/marketing`, ADR-089): IDs e tokens só pelo painel do superadmin ou `.env` (`IntegrationSettings`, criptografados); token de servidor nunca vai ao navegador nem volta inteiro pela API. Nenhuma tag carrega sem consentimento (medição e publicidade separadas, cookie `dq_consent` do domínio), nem em painel, tela operacional, login ou link com token; página enviada sem query string. Matéria de política continua sem patrocínio e a tela de condução sem nada disso. Evento de servidor (CAPI, Events API, Measurement Protocol) só com consentimento de publicidade e sem dado pessoal em texto; plataforma nova entra em `IntegrationSettings::KEYS` + `MarketingCatalog` + `src/marketing/marketing.ts` dos 19 sites + CSP do nginx onde houver.
 26. **Conta central** (ADR-090, `config/connect.php`): Lojas da Quebrada e Loja na Rua entram com a conta Daquebrada, e a conta Daquebrada só entra pelo Google. Única exceção, pedida por Jones em 21/12/2026: o superadmin listado em `TEST_LOGIN_EMAILS` também entra com senha, cadastrada por ele no link de uso único (`auth:password-link`, 30 min); senha nunca em mensagem nem definida por outra pessoa. O outro sistema recebe só identificador próprio, nome e e-mail confirmado, nunca um token do Daquebrada; enviar outro dado exige aprovação. Endereço de retorno só da configuração, nunca do navegador; troca do código só de servidor para servidor, com segredo e PKCE. Primeira entrada sempre com aviso e confirmação. Conta antiga com o mesmo e-mail nunca é ligada sem a senha antiga. No ERP, nunca criar usuário, empresa ou permissão. Desligada por `CONNECT_ENABLED` até ser testada com os sistemas reais.
 27. **Painel de controle único** (`/admin`, ADR-091): tela ou aba nova do painel entra em `frontend/src/modules/admin/catalog.ts` com setor e papéis iguais aos do controller (o `tests/adminCatalog.test.ts` confere), e aba usa `useTab` (`?aba=`). Fila nova de moderação ou aprovação entra em `PendingWork` e em `PENDING`, só como contagem e só para quem pode tratá-la.
 28. **Botecos da Quebrada** (`botecos-web/`, ADR-100, tabelas `bt_*`): ficha de jurado enviada nunca muda, só é anulada com motivo (HMAC encadeado, `EvaluationService::verify`); nota individual e comentário de jurado nunca saem na API pública nem no painel do lojista; jurado não avalia estabelecimento próprio; conta nova de nota, desempate ou horário vai para `Engine/Scoring` ou `Engine/Hours` com caso feito à mão em `tests/Botecos/engine_cases.php` (`php scripts/botecos-selftest.php`). WhatsApp só por redirecionamento do servidor; responsável, e-mail e razão social só para o dono e a equipe; posição do visitante não é guardada e a do jurado vira só distância. Link do Google Meu Negócio não dá acesso à conta. Destaque pago sempre "Patrocinado"; preço de plano só no banco, sem cobrança simulada. Permissão da equipe em `BtCatalog::PERMS`. Região (ADR-101): cidade atendida só em `bt_cities`, pelo painel, nunca fixa no código; todo estabelecimento tem município e bairro; tela nova de primeiro nível no `botecos-web` entra em `BtRegion::RESERVED` e na lista do nginx; critérios, pesos e desempate são da edição, iguais em todos os municípios; coordenador municipal passa por `BtAccess::scope`/`handles`, só na própria cidade, e nunca vê nota nem muda regra, resultado ou prêmio.
@@ -547,6 +550,7 @@ Estas regras valem para qualquer agente ou pessoa que trabalhe neste repositóri
 30. **TV da Quebrada** (`tv-web/`, ADR-103, tabelas `tv_*`): "Ao vivo" só para transmissão ligada e com sinal na fonte (`TvStream`, conferida por `tv:signal`); programa gravado na grade é "No ar agora", e nunca simular live. O servidor não guarda nem retransmite vídeo: só provedor + referência pelo `Engine/Source`; MP4 e HLS só de domínio liberado pelo superadministrador; nunca HTML colado. Player do YouTube só depois do toque. Publicar exige responsável e base do direito de exibição; autorização vencida tira do ar. Permissão da equipe em `TvCatalog::PERMS`, publicação e aprovação só por `TvAccess`; transmissões, canais, banners, início, equipe e configurações só do superadministrador. Audiência só em somas do dia, sem IP nem pessoa. Tela nova de primeiro nível no `tv-web` entra em `TvCatalog::RESERVED` e na lista do nginx. Tudo funciona pelas setas (`app/remote.ts`), com foco visível. Conta nova de grade, fonte ou audiência vai para `Engine/` com caso em `tests/Tv/engine_cases.php` (`php scripts/tv-selftest.php`).
 31. **App da TV para Roku** (`tv-roku/`, ADR-104): só lê a API pública da TV, sempre por `api()` com `?aparelho=roku`; o que toca no app é decidido no servidor (`TvApp`), só MP4 e HLS. Nunca tentar tocar nem abrir o YouTube no app (regra da Roku) nem mostrar cartão que não toca. Sem login, sem dado pessoal enviado; histórico e lista só no aparelho. Mesma regra de "Ao vivo" e "No ar agora" da regra 30. Pacote até 4 MB; `npm run check` verde; subir `build_version` a cada envio. Exigência nova da Roku se confere em developer.roku.com, com a data no `docs/TV_ROKU.md`. Senha de assinatura e do aparelho nunca no repositório.
 32. **Envio de vídeo da TV** (ADR-105, `tv_uploads`): o arquivo vai do navegador direto ao serviço externo, sempre pela interface `Integrations/Tv/VideoHost`; nunca pelo nosso servidor. Chave da conta só no servidor, no `.env` ou no painel do superadministrador (`IntegrationSettings`, grupo `tv`). Aviso do serviço exige assinatura e só dispara consulta: vale o que a API do serviço responde. Vídeo em preparo não publica; apagar no serviço só por ação da pessoa e sem uso em programa. Contratar ou trocar de serviço exige aprovação de Jones.
+33. **Delivery Food da Quebrada** (`delivery-web/`, ADR-107, tabelas `dl_*`): toda rota do painel passa por `DlAccess::store()` com a permissão (`DlCatalog::MEMBER_PERMS`) e filtra pela loja; permissão da equipe em `DlCatalog::PERMS`. Estado do pedido só muda por `OrderService::move`, seguindo `Engine/OrderFlow`; preço, taxa e desconto sempre recalculados no servidor. O cliente paga à loja: cobrança só com o token do Mercado Pago daquela loja, tokens criptografados e nunca na API; aprovar só pela consulta à API (referência, valor, moeda e conta), nunca pela volta do navegador; pagamento pelo site desligado (`DELIVERY_CHECKOUT_ENABLED`) até teste com contas de teste; ligar a conta não garante split. Comissão, planos e valor da rede de entregadores só pelo painel; acerto (`dl_ledger`) só com lançamento novo. Loja fechada, pausada ou lotada nunca aparece aceitando pedido. Posição do entregador só com ele disponível, só a última, visível ao cliente só com o pedido a caminho e sempre com horário; nunca simular. Contato e endereço do cliente criptografados, fora do painel da equipe e da cozinha, apagados após 2 anos; documento do entregador apagado após a decisão. Aviso só é "enviado" quando o serviço aceita. Serviço de entrega de fora só por link da lista `TRACKING_HOSTS`. Conta nova vai para `Engine/` com caso feito à mão em `tests/Delivery/engine_cases.php` (`php scripts/delivery-selftest.php`). Tela nova de primeiro nível entra em `DlCatalog::RESERVED`.
 
 # Parte 3 — Arquitetura e decisões (ADRs)
 
@@ -682,6 +686,7 @@ flowchart LR
 - **ADR-087** Site central `daquebrada.app.br` (`hub-web/`) com login central. Site institucional em páginas (Início, Sobre, Serviços por área, Uma conta para tudo, Minha conta), com visual suave (fundo creme, amarelo só de destaque, mesma marca), cada página leva à seguinte; notícias e rádio ao vivo pelas APIs públicas só na área Informação. Login: Google com `?app=hub`; a ida para outro site já conectado usa `POST /auth/handoff {app}`, que gera o mesmo código de uso único do login (lista fechada `GoogleAuthController::FRONTS`, sem URL vinda do navegador, sem `hub`/app nativo, auditado `identity.handoff`) e manda para `/auth/retorno` do site, que já existia em todos — nenhum site foi alterado. `POST /auth/logout-all` encerra todos os tokens (auditado). A lista de destinos do login passou a ser uma constante (`FRONTS`), com o mesmo comportamento de antes. Nginx com `www` → raiz e CSP restrita à API.
 - **ADR-088** Barbeiros da Quebrada (`barbeiros.daquebrada.app.br`, `barbeiros-web/`, domínio `App\Domains\Barbearia`, tabelas `bb_*`, migração 000070). Marketplace de barbearias com agendamento (motor puro de horários livres em minutos do dia, fuso America/Sao_Paulo, reserva com `lockForUpdate` no barbeiro), fila pelo celular por token de 24 caracteres, caixa com comissão (desconto rateado, comissão arredondada para baixo) e fechamento do dia, clientes e campanhas só dentro do site e só para quem aceitou ofertas (`bb_follows.offers`, limite 4 a cada 30 dias), avaliações e feed de cortes (selo verificado por atendimento concluído; 3 denúncias escondem). Sinal pelo Mercado Pago com OAuth de cada barbearia (Checkout Pro com o token dela, taxa da plataforma zero, aprovação só por webhook assinado + consulta de `/v1/payments/{id}`), desligado por `BARBEARIA_CHECKOUT_ENABLED=false`. Loja de produtos masculinos por app Nuvemshop da plataforma (`read_products`, API 2025-03, cópia em `bb_store_products` a cada 30 min, compra feita na Nuvemshop pelo `canonical_url`; a Storefront API foi descartada por depender de liberação manual). Superadmin em `/admin/barbeiros` sem acesso a agenda, caixa ou clientes das barbearias.
 - **ADR-102** Mecânicos da Quebrada (`mecanicos.daquebrada.app.br`, `mecanicos-web/`, domínio `App\Domains\Mecanica`, tabelas `me_*`, migração 000085, papel `mechanic_admin`). Um frontend com site e painel da oficina; a equipe usa o `/admin` único. Agenda com o banco como fonte da verdade: motor puro `Engine/Slots`, trava da oficina na transação e chave de repetição no pedido; o Google Agenda entra como leitura de ocupado e cópia dos eventos, com fila de reenvio e conflito decidido pela pessoa. O login do Google da pessoa continua separado da autorização da agenda da oficina: mesmo cliente OAuth e mesmo endereço de retorno, com consentimento próprio, estado de uso único e conclusão feita por quem começou. Escopos mínimos `calendar.events.owned` e `calendar.calendarlist.readonly`. Do Places só fica o Place ID, porque os termos não deixam guardar o resto; a nota do Google só aparece com o mapa do Google pelo mesmo motivo, e sem a chave de navegador o mapa é MapLibre com OpenStreetMap. Verificação de propriedade só pelo Perfil da Empresa (desligada até o Google aprovar o acesso) ou por documento conferido pela equipe. Acompanhamento sem conta por link com HMAC. Descartado: iframe do Google Maps com a nota, raspagem de avaliações e mensagem automática de WhatsApp sem provedor oficial.
+- **ADR-107** Delivery Food da Quebrada (`deliveryfood.daquebrada.app.br`, `delivery-web/`, domínio `App\Domains\Delivery`, tabelas `dl_*`, migração 000088, papel `delivery_admin`). Um frontend com site, painel da loja e área do entregador; a equipe usa `/admin/delivery`. Entrada só com Google (escolha de Jones em 26/12/2026). O dinheiro vai direto à loja: cada uma liga a própria conta do Mercado Pago por OAuth, e a cobrança é criada com o token dela; por isso a comissão padrão é anotada no acerto (`dl_ledger`), e o split fica opcional, porque depende de conta elegível no Mercado Pago. Aprovação só por consulta à API depois do aviso assinado. Estados do pedido numa máquina única (`Engine/OrderFlow`), contas em `Engine/` sem Laravel. Entregador da loja, rede própria por cidade ou serviço de fora registrado à mão; nenhuma API de entrega contratada. Motorista e Delivery não dividem cadastro de entregador, porque os documentos e a aprovação são diferentes.
 - **ADR-106** Página de apresentação do ecossistema (`/conheca` no `hub-web/`), pedida por Jones em 26/12/2026. Os vídeos ficam no YouTube e o superadministrador cola o link em `/admin/apresentacao`; o servidor guarda só o código do vídeo por espaço, numa lista fechada (`PresentationVideos::SLOTS`), em `system_settings` (sem migração), e monta o endereço com o `CourseVideo`. Espaço vazio não vira player: a página mostra os ícones da área. Sem número de usuários, promessa de ganho ou depoimento que não seja real. `conheca.html` é gerado no build para a prévia do link, que não executa JavaScript.
 - **ADR-105** Envio de vídeo da TV por serviço externo (migração 000087, `tv_uploads`), escolha de Jones em 26/12/2026. Interface `Integrations\Tv\VideoHost`, com `BunnyVideoHost` (Bunny Stream): o servidor abre o vídeo e assina a autorização TUS (24 h, só daquele vídeo); o arquivo vai do navegador direto ao serviço, que prepara as qualidades e entrega HLS ao site e à Roku. A chave da conta nunca chega ao navegador. O aviso do serviço precisa de assinatura HMAC e só dispara uma consulta: vale a situação respondida pela API, também conferida a cada 5 min (`tv:uploads`). Vídeo que ainda está sendo preparado não publica. Apagar no serviço é ação da pessoa e só para vídeo sem uso. Sem as chaves, o envio fica desligado e o resto da TV funciona igual. Descartados: guardar vídeo na VPS (disco, banda e conversão) e Cloudflare Stream (cobra por minuto guardado e assistido, mais previsível e em geral mais caro para acervo).
 - **ADR-104** App da TV para Roku (`tv-roku/`, BrightScript e SceneGraph, sem biblioteca de terceiros no pacote). Usa a mesma API pública da TV com `?aparelho=roku`: `Support\TvApp` filtra tudo (início, canais, busca, grade, ao vivo) para o que toca no app, só MP4 e HLS, com cache separado, porque a Roku não oferece player do YouTube e proíbe abrir outro app. A API passou a mandar `time` pronto no fuso da TV, pois o aparelho não converte fuso de outra região, e `playable` na transmissão. Descartados: Direct Publisher (encerrado pela Roku), plataformas prontas pagas e um app que só espelha o site (a Roku não tem navegador). Histórico e lista ficam no aparelho; não há login no app.
@@ -1022,6 +1027,14 @@ Medidas em milímetros (inteiros), dinheiro em centavos, percentuais em pontos-b
 - Conteúdo: `me_photos` (categoria, ordem, principal, `hidden` pela equipe), `me_videos` (só o código do YouTube), `me_services` (preço "a partir de" em centavos, opcional; duração; recursos que ocupa).
 - Agenda: `me_resources`, `me_blocks`, `me_bookings` (código, `request_key` única, horários em UTC, dados do cliente criptografados, `sync_status` none/pending/synced/error/conflict), `me_booking_events` (histórico), `me_google_connections` (uma por oficina e finalidade, tokens criptografados), `me_google_busy` e `me_sync_logs` (60 dias).
 - Reputação e uso: `me_reviews` (uma por pessoa e oficina, cinco notas, ligada ao agendamento quando houve), `me_reports` (cópia do conteúdo denunciado), `me_notifications` (canal e resultado do envio), `me_metrics` (soma do dia, sem pessoa).
+
+#### Migração 000088 (Delivery Food da Quebrada, ADR-107)
+- Base: `dl_settings`, `dl_categories`, `dl_cities` (município atendido, rede de entregadores e valores), `dl_plans`, `dl_banners`.
+- Loja: `dl_stores` (responsável e documento criptografados, regra de taxa, horários, pausa), `dl_store_category`, `dl_members` (função na loja), `dl_zones` (taxa ou recusa por bairro), `dl_sections`, `dl_products` (preço em centavos, estoque), `dl_option_groups` e `dl_options`.
+- Pagamento: `dl_payment_accounts` (conta Mercado Pago de uma loja, tokens criptografados), `dl_payments`, `dl_payment_events` (aviso recebido, único por evento), `dl_commission_rules`, `dl_subscriptions`, `dl_ledger` (acerto com a loja, só lançamentos novos).
+- Pedido: `dl_orders` (código, chave única por pessoa, valores, cópia da regra de comissão, contato e endereço criptografados), `dl_order_items` (cópia de nome, preço e opções), `dl_order_events` (quem mudou e quando), `dl_coupons`, `dl_coupon_uses`, `dl_promotions`.
+- Entrega: `dl_couriers` (CPF criptografado, só a última posição), `dl_courier_docs` (arquivo privado, apagado após a decisão), `dl_store_couriers`, `dl_deliveries`, `dl_delivery_offers`.
+- Relação: `dl_addresses`, `dl_reviews`, `dl_reports`, `dl_favorites`, `dl_loyalty`, `dl_tickets`, `dl_ticket_messages`, `dl_notices` (canal e resultado do envio), `dl_push`, `dl_metrics` (soma do dia, sem pessoa).
 
 #### Migração 000086 (TV da Quebrada, ADR-103)
 - Conteúdo: `tv_categories` (canais, com `parent_id` nulo, e categorias; os seis canais pedidos entram na migração), `tv_people`, `tv_media` (provedor youtube/mp4/hls + referência, duração, responsável, base do direito e prazo; nunca o arquivo), `tv_programs` (`status` draft/review/rejected/published/unpublished, `publish_at`, classificação, destaque, patrocinador), `tv_program_people`, `tv_seasons`, `tv_episodes`. Programa avulso é um programa com um episódio.
@@ -1383,6 +1396,19 @@ VITE_REVERB_SCHEME=https
 - [ ] Fazer uma live de teste não listada, ligar e encerrar pelo painel
 - [ ] App Roku (ADR-104): publicar a API com `?aparelho=roku` (sem migração), limpar o cache da aplicação e abrir `https://api.daquebrada.app.br/api/v1/tv/inicio?aparelho=roku`. O app não fica na VPS
 - [ ] Envio de vídeo (ADR-105): `php artisan migrate --force` (000087), refazer `config` e `route`, build do `frontend`. As chaves entram depois pelo painel; sem elas, o botão não aparece
+
+#### Delivery Food da Quebrada (ADR-107)
+
+- [ ] DNS: registro A `deliveryfood` → `189.24.31.219` respondendo
+- [ ] Domínio na linha do Caddyfile e bloco do Nginx (`docs/PRODUCAO_VPS.md`, seção 2), `nginx -t` e recarregar
+- [ ] `DELIVERY_FRONTEND_URL=https://deliveryfood.daquebrada.app.br` no `backend/.env` e `VITE_API_URL` no `delivery-web/.env.production`. O `APP_URL` da API continua o de sempre
+- [ ] `php artisan migrate --force` (000088) e `php artisan db:seed --class=RolesAndPermissionsSeeder --force`. Se as quatro cidades não aparecerem, `php artisan db:seed --class=DeliveryRegionSeeder --force`
+- [ ] Refazer `config`, `route` e `event`, reiniciar Horizon, Reverb e o agendador
+- [ ] Build do `delivery-web` e, só depois, dos outros sites (o link já aparece neles)
+- [ ] Entrar com Google pelo site novo, cadastrar uma loja, aprovar em `/admin/delivery`, fazer um pedido pago na entrega até "Entregue" e apagar a loja de teste
+- [ ] Dar o papel em `/admin/delivery`, aba Usuários
+- [ ] 🟡 Mercado Pago: aplicação, URL de retorno, webhook e chaves (`docs/DELIVERY_FOOD_DA_QUEBRADA.md`); testar com contas de teste antes de `DELIVERY_CHECKOUT_ENABLED=true`
+- [ ] 🟡 Avisos no aparelho: chaves `WEBPUSH_VAPID_*`; e-mail: `MAIL_*`
 
 #### Mecânicos da Quebrada (ADR-102), nesta ordem
 - [x] Conferir que `mecanicos.daquebrada.app.br` já resolve para o IP da VPS (o DNS foi registrado) e ampliar o certificado (no servidor: domínio acrescentado na linha do Caddyfile, 26/12)
@@ -4297,6 +4323,7 @@ Os três sites usam **o mesmo bloco de tags, na mesma ordem**, e imagens de pré
 | politica.daquebrada.app.br | `politica-web/public/og-image.png` | as mesmas do portal de notícias, com `?portal=politica` |
 | botecos.daquebrada.app.br | `botecos-web/public/og-image.png` | fixas no `botecos-web/index.html` + dinâmicas por estabelecimento e por edição do concurso |
 | mecanicos.daquebrada.app.br | `mecanicos-web/public/og-image.png` | fixas no `mecanicos-web/index.html` + dinâmicas por oficina, cidade e especialidade |
+| deliveryfood.daquebrada.app.br | `delivery-web/public/og-image.png` | fixas no `delivery-web/index.html` + dinâmicas por loja, cidade e categoria |
 | tv.daquebrada.app.br | `tv-web/public/og-image.png` | fixas no `tv-web/index.html` + dinâmicas por programa, episódio e canal |
 
 As imagens são geradas por `python3 scripts/generate-og-images.py`: fundo escuro, marca à esquerda, nome em duas linhas, frase e faixa amarela com o endereço. Para mudar uma frase, edite a lista `SITES` e rode de novo.
@@ -4607,6 +4634,15 @@ Os testes Python cobrem:
 
 Data: 09/12/2026 · Ambiente: Ubuntu 24.04, PHP 8.3.6, Node 22.23, Redis 7.0 (MySQL ausente) · **Sem `vendor/` e sem `node_modules/`** (decisão do responsável).
 
+### 27/12/2026 — Delivery Food da Quebrada (ADR-107)
+
+- Rotas: 167 rotas `api.v1[.admin].delivery.*`, todas com controller. `audit-imports` e `audit-tenant` (que passou a conferir também as lojas, 474 métodos) sem achado do módulo. O `audit-db` confundia models de mesmo nome em domínios diferentes; corrigido, sem erro do módulo.
+- Testes: 24 de API (também no PostgreSQL 16) e 36 contas feitas à mão; 28 do painel.
+- Navegador (computador e celular): sacola, endereço com mapa, pedido, aceite, preparo, escolha do entregador, retirada, código e conclusão; todas as abas da loja e da equipe, sem rolagem lateral nem erro no console.
+- Corrigido na conferência: painel da loja quebrava com pedido em andamento; produto com preço só nas opções aparecia por R$ 0,00; vitrine e avisos do Mercado Pago caíam no limite geral da API (120 por minuto por IP).
+- Segurança: loja só enxerga o que é dela; tokens, documentos, contato e endereço criptografados e fora da API; valor sempre recalculado no servidor; pagamento só pela API do Mercado Pago após aviso assinado.
+- Não testado: Mercado Pago real, login Google no domínio novo, aviso no aparelho, e-mail, GPS e celular físicos e servidor de produção.
+
 ### 26/12/2026 — Página de apresentação do ecossistema (ADR-106)
 
 - 3 rotas novas (1 pública e 2 do painel), com controller e 3 testes no SQLite; 28 testes do painel; `audit-imports` sem achado.
@@ -4790,6 +4826,7 @@ Ambiente: PHP 8.3.6 com `vendor/` instalado, `php artisan route:list`, reflexão
 |---|---|---|
 | Produção (VPS) | Todos os sites no ar desde 26/12/2026 (commit `cc6d1fe`), atrás do Caddy do ERP | **Ligar o backup diário** (`daquebrada-backup.timer`, `infrastructure/backup/README.md`) e testar uma restauração: hoje só há o dump feito a cada publicação; cópia para fora da VPS (`BACKUP_RCLONE_REMOTE`); limpeza dos dumps antigos em `/var/backups/onibus-da-quebrada` |
 | Botecos, expansão regional (ADR-101) | Páginas das quatro cidades, concurso por município, coordenadores e indicadores prontos e testados; **no ar desde 25/12/2026** | Escolher os coordenadores (cada um entra uma vez com o Google e a equipe dá o acesso); conferir a lista de bairros de cada cidade; dizer no regulamento oficial se há prêmio por município |
+| Delivery Food da Quebrada (ADR-107) | API, site, painel da loja, área do entregador e painel da equipe prontos; testes verdes no SQLite e no PostgreSQL; pedido completo percorrido no navegador | **Publicar na VPS** (`docs/CHECKLIST_VPS.md`); **Mercado Pago não testado com credenciais reais**: Jones cria a aplicação e passa as chaves, testamos com contas de teste e só então ligamos o pagamento pelo site; comissão, planos e valores dos entregadores são definidos por Jones no painel; Uber Direct só com contrato |
 | Página de apresentação (ADR-106) | `/conheca` no site central e links dos vídeos em `/admin/apresentacao`, prontos e testados com vídeo simulado | Jones grava os vídeos, sobe no YouTube e cola os links; publicar API, `hub-web`, `frontend` e a linha `/conheca` no Nginx; conferir um vídeo real na página e a prévia do link no WhatsApp |
 | Envio de vídeo da TV (ADR-105) | Envio direto do navegador, andamento, lista, aviso assinado e chaves no painel; testes com serviço simulado | **Desligado até haver conta**: Jones cria a conta no Bunny Stream e preenche as chaves em `/admin/tv`, Configurações; **não testado com o serviço real** (envio grande, queda de internet, aviso, tocar no site e na Roku); conferir preço no site do serviço; miniaturas de avanço para a Roku |
 | TV da Quebrada na Roku (ADR-104) | App pronto e percorrido em simulador, com MP4, HLS e ao vivo de teste; API com teste no SQLite e no PostgreSQL | **Publicar a API na VPS** antes de instalar; testar em **aparelho Roku real** (`docs/TV_ROKU.md`); vídeos em MP4 ou HLS (só YouTube não aparece no app); **miniaturas de avanço** para vídeos com mais de 15 min, exigidas na certificação; link direto com o app aberto; envio à loja |
@@ -4949,7 +4986,7 @@ Cobertura completa do PROMPT MASTER, item a item: `docs/AUDITORIA_MARCENEIROS.md
 
 # Apêndice A — Rotas da API (de docs/openapi.yaml)
 
-Base: `https://api.daquebrada.app.br/api/v1`. 1481 operações documentadas em 40 grupos. “Login” = exige token (Sanctum). A fonte é `docs/openapi.yaml`; rotas internas que não estão lá aparecem em `backend/routes/api.php`.
+Base: `https://api.daquebrada.app.br/api/v1`. 1648 operações documentadas em 41 grupos. “Login” = exige token (Sanctum). A fonte é `docs/openapi.yaml`; rotas internas que não estão lá aparecem em `backend/routes/api.php`.
 
 ## Admin
 
@@ -5459,6 +5496,178 @@ Base: `https://api.daquebrada.app.br/api/v1`. 1481 operações documentadas em 4
 | GET | `/cursos/meus` | Meus cursos (começados e concluídos, com progresso) | sim |
 | GET | `/cursos/og/{slug}` | HTML com Open Graph do curso (para robôs de prévia de link) | não |
 | GET | `/cursos/{slug}` | Curso com aulas (iframe montado no servidor: youtube-nocookie ou plugin do Facebook) e meu progresso | não |
+
+## Delivery
+
+| Método | Caminho | Para que serve | Login |
+|---|---|---|---|
+| GET | `/admin/delivery` | admin overview | sim |
+| POST | `/admin/delivery/administradores` | admin admins store | sim |
+| DELETE | `/admin/delivery/administradores/{id}` | admin admins destroy | sim |
+| GET | `/admin/delivery/atendimento` | admin tickets | sim |
+| POST | `/admin/delivery/atendimento/{id}` | admin tickets answer | sim |
+| GET | `/admin/delivery/auditoria` | admin audit | sim |
+| GET | `/admin/delivery/avaliacoes` | admin reviews | sim |
+| GET | `/admin/delivery/banners` | admin banners | sim |
+| POST | `/admin/delivery/banners` | admin banners store | sim |
+| DELETE | `/admin/delivery/banners/{id}` | admin banners destroy | sim |
+| POST | `/admin/delivery/banners/{id}` | admin banners update | sim |
+| GET | `/admin/delivery/categorias` | admin categories | sim |
+| POST | `/admin/delivery/categorias` | admin categories store | sim |
+| PUT | `/admin/delivery/categorias/ordem` | admin categories order | sim |
+| DELETE | `/admin/delivery/categorias/{id}` | admin categories destroy | sim |
+| PUT | `/admin/delivery/categorias/{id}` | admin categories update | sim |
+| GET | `/admin/delivery/cidades` | admin cities | sim |
+| POST | `/admin/delivery/cidades` | admin cities store | sim |
+| PUT | `/admin/delivery/cidades/{id}` | admin cities update | sim |
+| GET | `/admin/delivery/comercial` | admin commercial | sim |
+| POST | `/admin/delivery/comissoes` | admin rules store | sim |
+| PUT | `/admin/delivery/comissoes/{id}` | admin rules update | sim |
+| GET | `/admin/delivery/configuracoes` | admin settings | sim |
+| PUT | `/admin/delivery/configuracoes` | admin settings update | sim |
+| POST | `/admin/delivery/conteudo/{target}/{id}/ocultar` | admin content hide | sim |
+| GET | `/admin/delivery/cupons` | admin coupons | sim |
+| POST | `/admin/delivery/cupons` | admin coupons store | sim |
+| DELETE | `/admin/delivery/cupons/{id}` | admin coupons destroy | sim |
+| PUT | `/admin/delivery/cupons/{id}` | admin coupons update | sim |
+| GET | `/admin/delivery/denuncias` | admin reports | sim |
+| POST | `/admin/delivery/denuncias/{id}` | admin reports decide | sim |
+| GET | `/admin/delivery/documentos/{id}` | admin couriers doc | sim |
+| GET | `/admin/delivery/entregadores` | admin couriers | sim |
+| GET | `/admin/delivery/entregadores/{id}` | admin couriers show | sim |
+| POST | `/admin/delivery/entregadores/{id}/decidir` | admin couriers decide | sim |
+| GET | `/admin/delivery/integracoes` | admin integrations | sim |
+| GET | `/admin/delivery/lojas` | admin stores | sim |
+| POST | `/admin/delivery/lojas` | admin stores store | sim |
+| DELETE | `/admin/delivery/lojas/{id}` | admin stores destroy | sim |
+| GET | `/admin/delivery/lojas/{id}` | admin stores show | sim |
+| POST | `/admin/delivery/lojas/{id}/decidir` | admin stores decide | sim |
+| POST | `/admin/delivery/lojas/{id}/destaque` | admin stores feature | sim |
+| POST | `/admin/delivery/lojas/{id}/licenca` | admin stores license | sim |
+| GET | `/admin/delivery/lojas/{store}/acerto` | admin ledger | sim |
+| POST | `/admin/delivery/lojas/{store}/acerto` | admin ledger act | sim |
+| GET | `/admin/delivery/pagamentos` | admin payments | sim |
+| POST | `/admin/delivery/pagamentos/{id}/conferir` | admin payments recheck | sim |
+| GET | `/admin/delivery/pedidos` | admin orders | sim |
+| GET | `/admin/delivery/pedidos/{id}` | admin orders show | sim |
+| POST | `/admin/delivery/pedidos/{id}/cancelar` | admin orders cancel | sim |
+| POST | `/admin/delivery/planos` | admin plans store | sim |
+| PUT | `/admin/delivery/planos/{id}` | admin plans update | sim |
+| GET | `/admin/delivery/relatorios` | admin report | sim |
+| GET | `/admin/delivery/relatorios/{what}.csv` | admin report export | sim |
+| GET | `/admin/delivery/usuarios` | admin people | sim |
+| GET | `/delivery/avisos` | account notices | sim |
+| DELETE | `/delivery/avisos/aparelho` | account push destroy | sim |
+| POST | `/delivery/avisos/aparelho` | account push store | sim |
+| POST | `/delivery/avisos/lidos` | account notices read | sim |
+| GET | `/delivery/bairros` | neighborhoods | não |
+| GET | `/delivery/catalogo` | catalog | não |
+| GET | `/delivery/cidades/{slug}` | cities show | não |
+| POST | `/delivery/convites/{id}` | invites answer | sim |
+| GET | `/delivery/cupons` | coupons | não |
+| GET | `/delivery/enderecos` | account addresses | sim |
+| POST | `/delivery/enderecos` | account addresses store | sim |
+| DELETE | `/delivery/enderecos/{id}` | account addresses destroy | sim |
+| PUT | `/delivery/enderecos/{id}` | account addresses update | sim |
+| GET | `/delivery/entregador` | courier show | sim |
+| PUT | `/delivery/entregador` | courier save | sim |
+| POST | `/delivery/entregador/disponivel` | courier online | sim |
+| POST | `/delivery/entregador/documentos/{kind}` | courier docs store | sim |
+| POST | `/delivery/entregador/entregas/{id}/concluir` | courier jobs finish | sim |
+| POST | `/delivery/entregador/entregas/{id}/desistir` | courier jobs release | sim |
+| POST | `/delivery/entregador/entregas/{id}/retirar` | courier jobs pickup | sim |
+| POST | `/delivery/entregador/enviar` | courier submit | sim |
+| GET | `/delivery/entregador/historico` | courier history | sim |
+| POST | `/delivery/entregador/lojas/{id}` | courier links answer | sim |
+| POST | `/delivery/entregador/ofertas/{id}` | courier offers answer | sim |
+| POST | `/delivery/entregador/posicao` | courier position | sim |
+| POST | `/delivery/entregador/recebimentos/{store}` | courier pay confirm | sim |
+| GET | `/delivery/favoritos` | account favorites | sim |
+| PUT | `/delivery/favoritos` | account favorites save | sim |
+| GET | `/delivery/inicio` | home | não |
+| GET | `/delivery/lojas` | stores index | não |
+| GET | `/delivery/lojas/{slug}` | stores show | não |
+| GET | `/delivery/lojas/{slug}/avaliacoes` | stores reviews | não |
+| POST | `/delivery/lojas/{slug}/cotacao` | stores quote | não |
+| POST | `/delivery/lojas/{slug}/denuncias` | account reports store | sim |
+| GET | `/delivery/lojas/{slug}/ir/{target}` | stores go | não |
+| POST | `/delivery/lojas/{slug}/pedidos` | account orders store | sim |
+| POST | `/delivery/lojas/{slug}/toque` | stores touch | não |
+| GET | `/delivery/mapa` | map | não |
+| GET | `/delivery/mercadopago/retorno` | mercadopago return | não |
+| POST | `/delivery/mercadopago/webhook` | mercadopago webhook | não |
+| GET | `/delivery/minha-conta` | account show | sim |
+| GET | `/delivery/og/categoria/{slug}` | og category | não |
+| GET | `/delivery/og/cidade/{slug}` | og city | não |
+| GET | `/delivery/og/loja/{slug}` | og store | não |
+| GET | `/delivery/painel` | panel mine | sim |
+| POST | `/delivery/painel` | panel store | sim |
+| DELETE | `/delivery/painel/{store}` | panel destroy | sim |
+| GET | `/delivery/painel/{store}` | panel show | sim |
+| PATCH | `/delivery/painel/{store}` | panel update | sim |
+| GET | `/delivery/painel/{store}/atendimento` | panel tickets | sim |
+| POST | `/delivery/painel/{store}/atendimento/{id}` | panel tickets answer | sim |
+| GET | `/delivery/painel/{store}/avaliacoes` | panel reviews | sim |
+| PUT | `/delivery/painel/{store}/avaliacoes/{id}/resposta` | panel reviews reply | sim |
+| PUT | `/delivery/painel/{store}/bairros` | panel zones | sim |
+| GET | `/delivery/painel/{store}/cardapio` | panel menu | sim |
+| PUT | `/delivery/painel/{store}/cardapio/ordem` | panel menu reorder | sim |
+| POST | `/delivery/painel/{store}/cupons` | panel coupons store | sim |
+| DELETE | `/delivery/painel/{store}/cupons/{id}` | panel coupons destroy | sim |
+| PUT | `/delivery/painel/{store}/cupons/{id}` | panel coupons update | sim |
+| GET | `/delivery/painel/{store}/entregadores` | panel couriers | sim |
+| POST | `/delivery/painel/{store}/entregadores` | panel couriers store | sim |
+| DELETE | `/delivery/painel/{store}/entregadores/{id}` | panel couriers destroy | sim |
+| POST | `/delivery/painel/{store}/entregadores/{id}/pago` | panel couriers paid | sim |
+| POST | `/delivery/painel/{store}/enviar` | panel submit | sim |
+| GET | `/delivery/painel/{store}/equipe` | panel team | sim |
+| POST | `/delivery/painel/{store}/equipe` | panel team invite | sim |
+| DELETE | `/delivery/painel/{store}/equipe/{id}` | panel team destroy | sim |
+| PATCH | `/delivery/painel/{store}/funcionamento` | panel operation | sim |
+| POST | `/delivery/painel/{store}/imagem/{which}` | panel image | sim |
+| GET | `/delivery/painel/{store}/pagamentos` | panel payments | sim |
+| POST | `/delivery/painel/{store}/pagamentos/conectar` | panel payments connect | sim |
+| DELETE | `/delivery/painel/{store}/pagamentos/conta` | panel payments disconnect | sim |
+| POST | `/delivery/painel/{store}/pausar` | panel pause | sim |
+| GET | `/delivery/painel/{store}/pedidos` | panel orders | sim |
+| GET | `/delivery/painel/{store}/pedidos/{id}` | panel orders show | sim |
+| POST | `/delivery/painel/{store}/pedidos/{id}/aceitar` | panel orders accept | sim |
+| POST | `/delivery/painel/{store}/pedidos/{id}/cancelar` | panel orders cancel | sim |
+| POST | `/delivery/painel/{store}/pedidos/{id}/concluir` | panel orders finish | sim |
+| POST | `/delivery/painel/{store}/pedidos/{id}/entrega-externa` | panel orders external | sim |
+| POST | `/delivery/painel/{store}/pedidos/{id}/entregador` | panel orders assign | sim |
+| POST | `/delivery/painel/{store}/pedidos/{id}/preparar` | panel orders prepare | sim |
+| POST | `/delivery/painel/{store}/pedidos/{id}/pronto` | panel orders ready | sim |
+| POST | `/delivery/painel/{store}/pedidos/{id}/rede` | panel orders network | sim |
+| POST | `/delivery/painel/{store}/pedidos/{id}/reembolso` | panel orders refund | sim |
+| POST | `/delivery/painel/{store}/pedidos/{id}/saiu` | panel orders send | sim |
+| POST | `/delivery/painel/{store}/produtos` | panel products store | sim |
+| DELETE | `/delivery/painel/{store}/produtos/{id}` | panel products destroy | sim |
+| PATCH | `/delivery/painel/{store}/produtos/{id}` | panel products quick | sim |
+| PUT | `/delivery/painel/{store}/produtos/{id}` | panel products update | sim |
+| POST | `/delivery/painel/{store}/produtos/{id}/duplicar` | panel products duplicate | sim |
+| POST | `/delivery/painel/{store}/produtos/{id}/foto` | panel products photo | sim |
+| GET | `/delivery/painel/{store}/promocoes` | panel promos | sim |
+| POST | `/delivery/painel/{store}/promocoes` | panel promotions store | sim |
+| DELETE | `/delivery/painel/{store}/promocoes/{id}` | panel promotions destroy | sim |
+| PUT | `/delivery/painel/{store}/promocoes/{id}` | panel promotions update | sim |
+| GET | `/delivery/painel/{store}/relatorios` | panel reports | sim |
+| GET | `/delivery/painel/{store}/relatorios/{what}.csv` | panel reports export | sim |
+| POST | `/delivery/painel/{store}/secoes` | panel sections store | sim |
+| DELETE | `/delivery/painel/{store}/secoes/{id}` | panel sections destroy | sim |
+| PUT | `/delivery/painel/{store}/secoes/{id}` | panel sections update | sim |
+| GET | `/delivery/pedidos` | account orders | sim |
+| GET | `/delivery/pedidos/{code}` | account orders show | sim |
+| GET | `/delivery/pedidos/{code}/ajuda` | account orders tickets | sim |
+| POST | `/delivery/pedidos/{code}/ajuda` | account orders tickets store | sim |
+| POST | `/delivery/pedidos/{code}/avaliacao` | account orders review | sim |
+| POST | `/delivery/pedidos/{code}/cancelar` | account orders cancel | sim |
+| POST | `/delivery/pedidos/{code}/conferir` | account orders check | sim |
+| POST | `/delivery/pedidos/{code}/pagar` | account orders pay | sim |
+| POST | `/delivery/pedidos/{code}/reembolso` | account orders refund | sim |
+| GET | `/delivery/pedidos/{code}/repetir` | account orders repeat | sim |
+| GET | `/delivery/produtos` | products index | não |
+| GET | `/delivery/sitemap.xml` | sitemap | não |
 
 ## Empresa
 
